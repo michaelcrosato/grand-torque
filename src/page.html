@@ -1,0 +1,804 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><script>{{page/session.js}}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="hub:play-start" content="1">
+<title>Grand Torque by GPT-6.3 Astra persistent — Race the coast. Build your collection.</title>
+<meta name="description" content="Tune five cars and race on the coast of Cala Sera. Drive alone, race friends or enter a team event in changing weather.">
+<meta name="theme-color" content="#DA412B">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iODAiIGhlaWdodD0iODAiIHZpZXdCb3g9IjAgMCA4MCA4MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBmaWxsPSJub25lIj4KPHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiByeD0iMTQiIGZpbGw9IiMxMDE2MWMiLz48cGF0aCBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNS41IiBkPSJNMTQuNSA2MkEzNCAzNCAwIDEgMSA2NS41IDYyIi8+CjxwYXRoIHN0cm9rZT0iI2ZmZiIgb3BhY2l0eT0iLjY0IiBzdHJva2Utd2lkdGg9IjUiIHN0cm9rZS1kYXNoYXJyYXk9IjIgNi4yIiBkPSJNMjAgNTNBMjQuMyAyNC4zIDAgMSAxIDYxIDUzIi8+CjxwYXRoIGZpbGw9IiNmZjUwMzUiIGQ9Ik0zNSAzNyA2NSAxOCA0NCA0NyAxNiA2MVoiLz4KPGNpcmNsZSBjeD0iNDAiIGN5PSI0MSIgcj0iNi42IiBmaWxsPSIjZmZmIi8+PHBhdGggc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjUiIGQ9Ik0yNSA2N2gzMCIvPgo8L3N2Zz4K">
+<meta name="hub:catalogue" content="1">
+<meta name="hub:type" content="Game">
+<meta name="hub:genre" content="Racing">
+<meta name="hub:tags" content="3d, vehicles, gamepad, touch, race">
+<meta name="hub:controls" content="WASD to drive P1; arrows to drive P2; left stick to steer; R2 to accelerate; L2 to brake; C to change view; Esc to pause; touch to drive">
+<meta name="hub:model" content="GPT-6.3 Astra">
+<meta name="hub:harness" content="Codex CLI">
+<meta name="hub:session" content="1">
+<meta name="hub:source" content="Gran Turismo 7">
+<meta name="hub:series" content="Gran Turismo">
+<meta name="hub:players" content="1-4">
+<meta name="hub:multiplayer" content="parallel 1-4, ghost 2-4, shared-world co-op 2-4, shared-world versus 2-4, moments 1-4, same-screen co-op 2, same-screen versus 2, split-screen co-op 2-4, split-screen versus 2-4">
+<meta name="hub:dualsense" content="light bar, adaptive triggers, haptics, motion, touchpad, speaker">
+<meta name="hub:session-players" content="1-4">
+<meta name="hub:session-mode" content="parallel">
+<meta name="hub:session-goal" content="Complete one lap in the shortest time.">
+<meta name="hub:session-howto" content="WASD to drive; left stick to steer; R2 to accelerate; L2 to brake">
+<meta name="hub:session-minutes" content="3">
+<meta name="hub:session-goal-ghost" content="Race the other ghosts for one lap.">
+<meta name="hub:session-goal-versus" content="Finish two laps first.">
+<meta name="hub:session-goal-co-op" content="Finish two laps. Beat the other team on points.">
+<meta name="hub:session-minutes-co-op" content="5">
+<meta name="hub:session-minutes-versus" content="5">
+<meta name="hub:session-goal-moments" content="Complete the driving tests.">
+<meta name="hub:moment" content="launch reach 16 Reach 110 km/h before the 220 m line.">
+<meta name="hub:moment" content="box stop 18 Stop inside the marked box.">
+<meta name="hub:moment" content="weave steer 24 Drive through all six gates.">
+<meta name="hub:moment" content="apex steer 26 Pass both gates and stay on the road.">
+<meta name="hub:moment" content="draft reach 24 Stay in the slipstream for two seconds.">
+<meta name="hub:moment" content="pass race 26 Pass the blue car without contact.">
+<meta name="hub:moment" content="rain dodge 26 Avoid the three pools. Stay on the road.">
+<meta name="hub:moment" content="summit race 32 Cross the hill sector without hitting the barriers.">
+<meta name="hub:moment" content="pulse race 16 Cross three gates when the lights flash.">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/lib/vendor/three/0.180.0/build/three.webgpu.min.js",
+    "three/webgpu": "/lib/vendor/three/0.180.0/build/three.webgpu.min.js",
+    "three/tsl": "/lib/vendor/three/0.180.0/build/three.tsl.min.js",
+    "three/addons/": "/lib/vendor/three/0.180.0/examples/jsm/",
+    "@dimforge/rapier3d-compat": "/lib/vendor/rapier/0.19.3/rapier3d-compat/rapier.mjs",
+    "three/examples/jsm/": "/lib/vendor/three/0.180.0/examples/jsm/",
+    "three/src/": "/lib/vendor/three/0.180.0/src/"
+  },
+  "scopes": {
+    "/lib/vendor/three/0.180.0/": {
+      "three": "/lib/vendor/three/0.180.0/build/three.webgpu.min.js",
+      "three/webgpu": "/lib/vendor/three/0.180.0/build/three.webgpu.min.js",
+      "three/tsl": "/lib/vendor/three/0.180.0/build/three.tsl.min.js",
+      "three/addons/": "/lib/vendor/three/0.180.0/examples/jsm/",
+      "three/examples/jsm/": "/lib/vendor/three/0.180.0/examples/jsm/",
+      "three/src/": "/lib/vendor/three/0.180.0/src/",
+      "https://cdn.jsdelivr.net/npm/lottie-web@5.13.0/+esm": "/lib/vendor/extras/lottie-web/5.13.0/index.mjs",
+      "https://cdn.jsdelivr.net/npm/mp4box@0.5.3/+esm": "/lib/vendor/extras/mp4box/0.5.3/index.mjs",
+      "https://cdn.jsdelivr.net/npm/mp4box@2.3.0/+esm": "/lib/vendor/extras/mp4box/2.3.0/index.mjs",
+      "https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/+esm": "/lib/vendor/extras/opentype.js/1.3.4/index.mjs"
+    }
+  }
+}
+</script>
+<script>{{page/shakedown.js}}</script>
+<script>{{page/graphics.js}}</script>
+<script id="ready-made">{{page/ready.js}}</script>
+<script type="application/json" id="game-lines">{{data/lines.json}}</script>
+<script type="application/json" id="game-translations">{{data/translations.json}}</script>
+<script>{{page/language.js}}</script>
+
+<script>window.roundPromise=AIHub.connect({mode:["parallel","ghost","shared-world","moments"],seats:[1,4]});</script>
+<style>{{page/style.css}}</style></head><body><div id="loader"><div id="brand"><svg viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" fill="none">
+<path stroke="currentColor" stroke-width="5.5" d="M14.5 62A34 34 0 1 1 65.5 62"/><path pathLength="1" class="sweep" stroke="currentColor" stroke-width="5.5" d="M14.5 62A34 34 0 1 1 65.5 62"/>
+<path stroke="currentColor" opacity=".64" stroke-width="5" stroke-dasharray="2 6.2" d="M20 53A24.3 24.3 0 1 1 61 53"/>
+<path fill="#ff5035" d="M35 37 65 18 44 47 16 61Z"/>
+<circle cx="40" cy="41" r="6.6" fill="currentColor"/><path stroke="currentColor" stroke-width="5" d="M25 67h30"/>
+</svg>
+<div id="loadname">Grand Torque<span>by GPT-6.3 Astra persistent</span></div></div><svg viewBox="0 0 1000 338" xmlns="http://www.w3.org/2000/svg" id="section" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round" fill="none">
+ <defs>
+  <linearGradient id="sectionPaint" x2="0" y2="1">
+   <stop offset="0" stop-color="#d54132"/>
+   <stop offset=".365" stop-color="#ee5133"/>
+   <stop offset=".478" stop-color="#b51815"/>
+   <stop offset=".62" stop-color="#6e1516"/>
+   <stop offset=".91" stop-color="#421015"/>
+   <stop offset="1" stop-color="#ad2518"/>
+  </linearGradient>
+  <linearGradient id="sectionGlass" x2=".4" y2=".8">
+   <stop stop-color="#485d6c"/>
+   <stop offset=".5" stop-color="#152432"/>
+   <stop offset="1" stop-color="#0d1721"/>
+  </linearGradient>
+  <path id="sectionSkin" d="M54 230Q43 226 43 216L61 192 65 159Q64 143 79 139L132 132Q163 129 185 119L303 65Q351 44 411 44C503 43 517 52 568 82L638 126Q683 128 717 131C802 129 837 148 871 161L922 179Q935 188 938 200L936 214 942 251 948 265 951 274 837 277 829 267 828 231A73 73 0 0 0 682 234L681 279 326 279 325 231A73 73 0 0 0 179 233L177 272 115 263 107 256 64 250 49 242Z"/>
+  <path id="sectionWindow" d="M230 124L315 74Q363 51 422 54Q495 54 536 79L615 130Q528 142 443 139Q365 137 230 124Z"/>
+  <path id="sectionSpoke" d="M-7-10-18-46-12-48 1-17 11-28 16-45 21-43 18-22 8-8 6 3" stroke="currentColor" stroke-width="2.3"/>
+  <g id="sectionWheel" stroke="currentColor" stroke-width="1.65">
+   <circle r="64.5" fill="#0d151e" stroke-width="2.45"/>
+   <circle r="59" stroke-dasharray="1 7" opacity=".63"/>
+   <circle r="52"/>
+   <circle r="48" stroke-width="2"/>
+   <circle r="38" opacity=".54"/>
+   <circle r="33.5" stroke-dasharray="2 5" opacity=".58"/>
+   <circle r="15"/>
+   <circle r="10" stroke-width="4.5" stroke-dasharray="3 9.565"/>
+   <circle r="6"/>
+   <use href="#sectionSpoke"/><use href="#sectionSpoke" transform="rotate(72)"/><use href="#sectionSpoke" transform="rotate(144)"/><use href="#sectionSpoke" transform="rotate(216)"/><use href="#sectionSpoke" transform="rotate(288)"/>
+  </g>
+  <g id="sectionFinish" stroke="currentColor">
+   <path d="M70 168 140 152Q236 124 313 139C433 156 552 155 685 143Q791 134 851 157L898 177M330 262 680 262M335 268 666 268" stroke-width="2" opacity=".84"/>
+   <path d="M155 134Q209 119 245 108M193 143Q266 127 323 144M63 190 173 182M118 195 164 189M59 226 111 226 142 247 171 253M50 234 99 238M785 148Q857 158 924 187M845 185 895 202 935 203M906 214 934 224 932 245 901 254 898 227 906 214ZM906 228 934 234M904 236 934 241M847 268 945 265M841 259 893 259" stroke-width="1.9"/>
+   <path d="M409 54C374 119 366 150 361 187L356 225Q354 251 379 258M599 134Q616 143 622 163L614 238 602 258M352 256 615 256 653 251M586 111 598 120M377 161 408 162 399 168 377 167Z" stroke-width="2.1"/>
+   <path d="M380 244Q441 235 509 234Q558 232 602 212L603 234 380 244Z" opacity=".57"/>
+   <path d="M573 128Q567 112 578 111L603 113Q610 115 605 126L595 128 614 135 599 137Z" fill="#15242d" stroke-width="2"/>
+   <path d="M278 130 339 83Q380 66 402 64L381 133M394 136 414 60Q476 56 514 75L588 113M316 76 333 87M227 125 176 129M514 56 615 116 664 132M642 242 655 182M648 244 661 184M654 246 667 186"/>
+   <path d="M642 157Q732 134 786 148M175 220Q205 119 298 174M114 151 82 160M496 136 549 129" opacity=".68"/>
+   <circle cx="150" cy="169" r="13" stroke-width="1.5"/>
+   <path d="M71 151Q119 142 143 143L115 160 71 165Z" stroke-width="2.8"/>
+   <path d="M853 163Q898 175 926 191L914 195 859 180Z" fill="#15242d" stroke-width="2.5"/>
+   <path d="M870 174 899 183M881 179 886 185M891 182 896 188M901 185 906 191" stroke-width="2.4"/>
+   <use href="#sectionSkin" stroke-width="3.65"/>
+   <use href="#sectionWindow" stroke-width="2.8"/>
+  </g>
+ </defs>
+ <g stroke="#86afc2" opacity=".43">
+  <path d="M0 303H1000M16 142H984M252 12V331M755 12V331M53 240H949M42 46H958" stroke-dasharray="14 6 2 6"/>
+  <path d="M28 133V282M967 133V284M252 324H755M209 318H288M719 318H798M242 333 262 314M745 333 765 314M15 143 38 143M15 275 38 275M956 143H980M956 275H980M488 33V58M488 288V313"/>
+  <circle cx="252" cy="239" r="82" stroke-dasharray="4 5"/>
+  <circle cx="755" cy="239" r="82" stroke-dasharray="4 5"/>
+ </g>
+ <g color="#aec3cd" opacity=".87"><use href="#sectionFinish"/></g>
+ <g class="develop">
+  <use href="#sectionSkin" fill="url(#sectionPaint)"/>
+  <use href="#sectionWindow" fill="url(#sectionGlass)"/>
+  <use href="#sectionFinish" color="#f4c0a7"/>
+  <path d="M73 157 124 149" stroke="#fe7061" stroke-width="6"/>
+  <path d="M870 172 916 189" stroke="#fff8ed" stroke-width="5"/>
+ </g>
+ <g color="#adbec7">
+  <g transform="translate(252 239)"><g class="spin"><use href="#sectionWheel"/></g><path d="M-28-20Q-41-3-30 20" stroke-width="9" stroke="#fc573c"/></g>
+  <g transform="translate(755 239)"><g class="spin"><use href="#sectionWheel"/></g><path d="M-28-20Q-41-3-30 20" stroke-width="9" stroke="#fc573c"/></g>
+ </g>
+ <path d="M39 304H960" stroke="currentColor" stroke-width="2" opacity=".72"/>
+</svg>
+<div id="loadinfo" role="status" aria-live="polite"><span id="stage"></span><span aria-hidden="true" id="step"></span></div><div id="trackbar" role="progressbar" aria-labelledby="stage" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div><div id="work"><div id="activity"></div><div id="future"></div></div><div id="radioTip">
+<strong><svg viewBox="0 0 22 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+<path d="M2 6v4M20 5v6"/><path d="M6.5 3v10M15.5 4v8"/><path d="M11 1v14"/></svg><span id="speaker"></span></strong>
+<span id="advice"></span></div>
+<div id="driveSlot"><button type="button" id="preloadVR" hidden><svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5h26q3 0 3 4v8q0 3-3 3h-6c-4 0-3-5-7-5s-3 5-7 5H5q-3 0-3-3V9q0-4 3-4z"/><circle cx="10" cy="12" r="3"/><circle cx="26" cy="12" r="3"/></svg><span></span></button><span id="raceReady" hidden role="status"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="m5.5 10 3 3 6-6"/></svg><span></span></span><button type="button" id="startDrive" hidden><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" aria-hidden="true"><path d="m3 4 8 8-8 8m10-16 8 8-8 8"/></svg></button></div><button hidden id="retry"></button></div><main id="stage3d"></main><div id="ui"><div id="hud"></div><div id="touch"></div><div id="menu"></div><div id="notices"></div><div id="diag"></div><div hidden id="practice"></div></div><script>window.__torqueText.write();</script>
+<script>"use strict";
+(() => {
+  // src/platform/locale.ts
+  // Which language it is was settled in the head: see page/language.js.
+  var own = (bag, id) => bag && typeof bag === "object" && Object.hasOwn(bag, id) ? bag[id] : void 0;
+  var { source, add, base, requested, pseudo, key, languages, lang } = window.__torqueText;
+  var rtl = /^(ar|fa|ur|he|ps|sd|ug|yi|ckb|dv)\b/i.test(lang);
+  var dir = rtl ? "rtl" : "ltr";
+  var isFake = pseudo.includes(lang);
+  var entry = lang === base || isFake ? null : own(add, lang);
+  var table = entry?.lines || {};
+  var number = new Intl.NumberFormat(lang);
+  var englishNumber = new Intl.NumberFormat(base);
+  var names = new Set(Array.isArray(source.names) ? source.names : []);
+  var plural = new Intl.PluralRules(lang);
+  var enPlural = new Intl.PluralRules(base);
+  var joined = /^(ar|fa|ur|ps|sd|ug|ckb)\b/i.test(lang);
+  var grapheme = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(lang, { granularity: "grapheme" }) : null;
+  var segment = joined && grapheme ? new Intl.Segmenter(lang, { granularity: "word" }) : grapheme;
+  function pieces(v) {
+    return v.split(/(\{[^{}]*\})/g).flatMap((s, i) => i % 2 ? [s] : segment ? [...segment.segment(s)].map((a) => a.segment) : Array.from(s)).filter(Boolean);
+  }
+  function width(v) {
+    const text = v.replace(/\{[^{}]*\}/g, "");
+    return (grapheme ? [...grapheme.segment(text)].map((s) => s.segment) : Array.from(text)).reduce((n, g) => n + (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uffef]/u.test(g) ? 2 : 1), 0);
+  }
+  var accents = { a: "á", e: "é", i: "í", o: "ó", u: "ú", n: "ñ", c: "ç", A: "Á", E: "É", I: "Í", O: "Ó", U: "Ú", N: "Ñ", C: "Ç" };
+  var han = "的一是不了人我在有他这中大来上国个到说们为子和你地出道也时年得就那要下以生会自着去之过家学对";
+  var arabic = "ابتثجحخدذرزسشصضطظعغفقكلمنهوي";
+  function fake(v, max) {
+    const out = v.split(/(\{[^{}]*\})/).map((s, i) => {
+      if (i % 2) return s;
+      if (lang === "zh-XC") return s.replace(/[\p{L}\p{M}]+/gu, (w) => Array.from({ length: Math.ceil([...w].length / 2) }, (_, k) => han[(w.codePointAt(k) * 7 + k) % han.length]).join("")).replace(/[,.!?:;]/g, (p) => "，。！？：；"[",.!?:;".indexOf(p)]).replace(/[ \t]+/g, "");
+      if (lang === "ar-XB") return s.replace(/\p{L}\p{M}*/gu, (c) => arabic[c.codePointAt(0) % arabic.length]);
+      return s.replace(/[aeiounc]/gi, (c) => accents[c] || c);
+    }).join("");
+    if (lang !== "en-XA") return out;
+    if (max) return "[" + out + "·".repeat(Math.max(0, max - width(out) - 2)) + "]";
+    return out.split("\n").map((p) => "[" + p + " " + "·".repeat(Math.ceil(width(p) * 0.4)) + "]").join("\n");
+  }
+  function name(code) {
+    try {
+      const n = new Intl.DisplayNames([code], { type: "language" }).of(code) || code;
+      return n[0].toLocaleUpperCase(code) + n.slice(1);
+    } catch {
+      return code;
+    }
+  }
+  function choose(code) {
+    if (requested !== null || window.AIHub.active || !languages.includes(code)) return;
+    try {
+      localStorage.setItem(key, code);
+      location.reload();
+    } catch {
+      const u = new URL(location.href);
+      u.searchParams.set("lang", code);
+      location.replace(u.href);
+    }
+  }
+  var isolate = (value) => rtl ? "⁨" + value + "⁩" : value;
+  var tags = (s) => (s.match(/\{[^{}]*\}/g) || []).sort().join(" ");
+  var cache = /* @__PURE__ */ new Map();
+  function original(id, count = 0) {
+    const value = own(source.lines, id);
+    if (typeof value === "string") return value;
+    if (!value || Array.isArray(value)) return "";
+    const form = count === 0 && own(value, "zero") || own(value, enPlural.select(count)) || own(value, "other");
+    return typeof form === "string" ? form : "";
+  }
+  function proper(v) {
+    if (!v || !entry) return v;
+    const key2 = names.has(v) ? v : v.split(" ")[0];
+    if (!names.has(key2)) return v;
+    const value = own(entry.names, key2);
+    return typeof value === "string" && value.trim() && !/[{}\n]/.test(value) ? value + v.slice(key2.length) : v;
+  }
+  function t(id, values = {}) {
+    const count = Number(own(values, "count")) || 0, dev = id.startsWith("dev.");
+    const main = own(source.lines, id);
+    if (!main) return id;
+    if (typeof main === "string" && (id.startsWith("dev.book.") || id === "identity.name")) return main;
+    const form = typeof main === "string" ? "" : plural.select(count);
+    const key2 = form ? id + "|" + (count === 0 ? "0" : form) + "|" + enPlural.select(count) : id;
+    let item = cache.get(key2);
+    if (!item) {
+      const english = original(id, count);
+      if (!english) return id;
+      const candidate = own(table, id);
+      const wanted = !form ? candidate : candidate && typeof candidate === "object" && !Array.isArray(candidate) ? (count === 0 ? own(candidate, "zero") : void 0) ?? own(candidate, form) ?? own(candidate, "other") : null;
+      const valid = !dev && typeof wanted === "string" && !!wanted.trim() && tags(wanted) === tags(english) && !/[{}]/.test(wanted.replace(/\{[^{}]*\}/g, ""));
+      const translated = valid || isFake && !dev;
+      const line = valid ? wanted : translated ? fake(english, own(source.max, id)) : rtl ? isolate(english) : english;
+      item = { line, translated };
+      cache.set(key2, item);
+    }
+    const fmt = item.translated ? number : englishNumber;
+    return item.line.replace(/\{(key:)?(\w+)\}/g, (match, control, k) => {
+      const value = control ? L.control(k) : own(values, k);
+      return value === void 0 ? match : isolate(typeof value === "number" ? fmt.format(value) : String(value));
+    });
+  }
+  var L = {
+    t,
+    original,
+    proper,
+    lang,
+    dir,
+    rtl,
+    joined,
+    languages,
+    canChoose: requested === null && languages.length > 1 && !window.AIHub.active,
+    name,
+    choose,
+    number,
+    pieces,
+    control: (s) => s,
+    has: (s) => !!own(source.lines, s)
+  };
+  document.documentElement.lang = lang;
+  document.documentElement.classList.toggle("joined", joined);
+  document.documentElement.classList.toggle("expanded", isFake);
+  window.L = L;
+})();
+"use strict";
+(() => {
+  // src/content/clips.json
+  var clips_default = [
+    {
+      id: "doors",
+      seconds: 8,
+      shots: [
+        [
+          0,
+          "rim"
+        ],
+        [
+          2,
+          "reveal"
+        ]
+      ]
+    },
+    {
+      id: "launch",
+      seconds: 10,
+      shots: [
+        [
+          0,
+          "grid"
+        ],
+        [
+          1.24,
+          "lamps"
+        ],
+        [
+          3,
+          "sprint"
+        ],
+        [
+          5,
+          "chase"
+        ]
+      ]
+    },
+    {
+      id: "school",
+      seconds: 8,
+      shots: [
+        [
+          0,
+          "slalom"
+        ],
+        [
+          3,
+          "hands"
+        ]
+      ]
+    },
+    {
+      id: "ridge",
+      seconds: 11,
+      shots: [
+        [
+          0,
+          "high"
+        ],
+        [
+          5,
+          "hairpin"
+        ]
+      ]
+    },
+    {
+      id: "squall",
+      seconds: 10,
+      shots: [
+        [
+          0,
+          "storm"
+        ],
+        [
+          6,
+          "pit"
+        ]
+      ]
+    },
+    {
+      id: "service",
+      seconds: 8,
+      shots: [
+        [
+          0,
+          "jack"
+        ],
+        [
+          1.29,
+          "exchange"
+        ],
+        [
+          3.79,
+          "lower"
+        ],
+        [
+          5,
+          "tunnel"
+        ]
+      ]
+    },
+    {
+      id: "duel",
+      seconds: 10,
+      shots: [
+        [
+          0,
+          "pair"
+        ],
+        [
+          6,
+          "overtake"
+        ]
+      ]
+    },
+    {
+      id: "return",
+      seconds: 9,
+      shots: [
+        [
+          0,
+          "flag"
+        ],
+        [
+          3,
+          "lineup"
+        ],
+        [
+          6,
+          "table"
+        ]
+      ]
+    }
+  ];
+
+  // src/platform/boot.ts
+  var q = new URLSearchParams(location.search);
+  var $ = (id) => document.getElementById(id);
+  var { t, dir } = window.L;
+  var names = ["engine", "road", "cars", "light", "music", "ready"];
+  var box = $("loader");
+  var bar = $("trackbar");
+  var retry = $("retry");
+  box.dir = dir;
+  retry.textContent = t("boot.retry");
+  var caption = t("identity.name");
+  var at = caption.lastIndexOf(" by ");
+  $("loadname").replaceChildren();
+  if (at < 1) $("loadname").textContent = caption;
+  else {
+    const maker = document.createElement("span");
+    maker.textContent = caption.slice(at + 1);
+    $("loadname").append(caption.slice(0, at), maker);
+  }
+  $("loadname").dir = "ltr";
+  window.playQueue = [];
+  window.attract = { clips: clips_default.map((c) => c.id), play: (name) => new Promise((finish, reject) => {
+    if (!clips_default.some((c) => c.id === name)) {
+      reject(new RangeError(name));
+      return;
+    }
+    if (window.boot?.failed) {
+      finish();
+      return;
+    }
+    window.playQueue.splice(0).forEach((c) => c.finish());
+    window.playQueue.push({ name, finish });
+  }) };
+  var slow = 0;
+  var replacing = false;
+  var activeStep = -1;
+  let safeRetry = false;
+  function offer(graphics = false) {
+    if (window.AIHub.active) return;
+    safeRetry = graphics && !globalThis.__matrixSafe;
+    retry.textContent = t("boot.retry") + (safeRetry ? " · WebGL2" : "");
+    if (!retry.hidden) return;
+    retry.hidden = false;
+    const restart = () => {
+      if (retry.hidden || replacing) return;
+      replacing = true;
+      retry.disabled = true;
+      if (safeRetry || globalThis.__torqueVR) {
+        globalThis.__torqueGraphics.recover();
+        const url = new URL(location.href);
+        url.searchParams.delete("vr");
+        url.searchParams.set("graphics", "safe");
+        location.replace(url);
+      } else location.reload();
+    };
+    retry.onclick = restart;
+    try {
+      retry.focus({ preventScroll: true });
+    } catch {
+    }
+    const down = (e) => {
+      if (retry.hidden || replacing) return;
+      if ((e.code === "Enter" || e.code === "NumpadEnter") && !e.repeat) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        restart();
+      }
+    };
+    window.addEventListener("keydown", down, true);
+    let last = true;
+    const poll = () => {
+      if (retry.hidden || replacing) {
+        window.removeEventListener("keydown", down, true);
+        return;
+      }
+      let pressed = false;
+      try {
+        pressed = Array.from(navigator.getGamepads?.() || []).some((p) => p?.buttons[0]?.pressed);
+      } catch {
+      }
+      if (pressed && !last) restart();
+      last = pressed;
+      if (!replacing) requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  }
+  let painted = -Infinity;
+  async function paint() {
+    // Nobody needs to see more than a dozen steps a second, and every one is a wait for the screen.
+    if (performance.now() - painted > 80) await new Promise((res) => {
+      if (window.AIHub.active) {
+        setTimeout(res, 0);
+        return;
+      }
+      const timer = setTimeout(res, 160);
+      requestAnimationFrame(() => {
+        clearTimeout(timer);
+        setTimeout(res, 0);
+      });
+    }).then(() => { painted = performance.now(); });
+    if (window.boot.failed) throw new Error("Startup stopped");
+  }
+  // Once the race itself is ready, Enter, a tap or a fresh controller
+  // confirmation can take the driver straight to the grid. Film requests
+  // from the host always keep their place in the queue.
+  const direct = $("startDrive");
+  const headset = $("preloadVR");
+  direct.firstElementChild.textContent = t("menu.drive");
+  const controls = new AbortController();
+  function dismissDrive() {
+    controls.abort();
+    direct.hidden = true;
+    $("raceReady").hidden = true;
+    headset.hidden = true;
+  }
+  function offerDrive(unlock) {
+    if (window.playQueue.length || window.boot.noui || window.AIHub.active || window.boot.failed) return;
+    const {signal} = controls;
+    const go = () => {
+      if (signal.aborted || window.playQueue.length || window.boot.failed) return;
+      window.boot.drive = true;
+      headset.hidden = true;
+      direct.disabled = true;
+      controls.abort();
+      unlock();
+    };
+    $("raceReady").lastElementChild.textContent = t("event.drive") + " · " + t("boot.ready");
+    $("raceReady").hidden = false;
+    direct.hidden = false;
+    direct.addEventListener("click", go, {signal});
+    window.addEventListener("keydown", e => {
+      if (e.target !== headset && !e.repeat && !e.metaKey && !e.altKey && !e.ctrlKey && (e.code === "Enter" || e.code === "NumpadEnter")) {
+        e.preventDefault();
+        go();
+      }
+    }, {signal});
+    let held = true;
+    const poll = () => {
+      if (signal.aborted) return;
+      if (window.playQueue.length) return dismissDrive();
+      let pad;
+      try {
+        pad = Array.from(navigator.getGamepads?.() || []).find(p => p?.buttons[0]?.pressed);
+      } catch {}
+      if (pad && !held) {
+        window.boot.pad = pad.index;
+        return go();
+      }
+      held = !!pad;
+      requestAnimationFrame(poll);
+    };
+    requestAnimationFrame(poll);
+  }
+  // Use the existing translations, including the game's current input hints.
+  // Percentages are completed work units. No timer advances the progress bar.
+  const percent = new Intl.NumberFormat(window.L.lang, { style: "percent" });
+  const milestones = window.AIHub.active ? [0, 20, 40, 60, 80, 100] : [0, 4, 16, 22, 98, 100];
+  const tips = ["tour.quay", "hud.startpad", "radio.draft", "control.reverse", "radio.fall", "setting.brakehelp", "radio.ridge"];
+  let tip = 0;
+  $("speaker").textContent = window.L.proper("Iva");
+  function advice() {
+    let id = tips[tip++ % tips.length];
+    if (id === "hud.startpad") {
+      if (window.L.control("camera") === "camera") id = "radio.left";
+      else if (window.L.control("camera") === t("hud.camera")) id = "local.helptouch";
+      else {
+        try {
+          if (Array.from(navigator.getGamepads?.() || []).some(p => p?.connected)) id = "local.helppad";
+        } catch {}
+      }
+    }
+    $("advice").textContent = globalThis.__torqueVR && window.L.lang === "en" && tip % 2
+      ? (tip % 4 === 1 ? "Preparing the cockpit and mirrors now keeps the first lap smoother." : "Sit facing forward. Press C or Y / △ to center the view.")
+      : t(id);
+  }
+  advice();
+  let tipTimer = setInterval(advice, 4800);
+  let completed = -1, nextTask = "";
+  function mark(units) {
+    if (window.boot.failed) return;
+    // The menu opens after the opening view, before the second course or reel.
+    if ((globalThis.__matrixLite || window.boot.brief) && !window.AIHub.active && units <= 52) units *= 96 / 52;
+    const done = Math.max(completed, Math.min(100, Math.floor(units)));
+    if (done === completed) return;
+    completed = done;
+    // Some devices stop completing GPU work without reporting a loss.
+    // Offer a way out on a stall, never advance progress or restart on a timer.
+    if (activeStep === 3 && !window.AIHub.active) {
+      clearTimeout(slow);
+      if (!retry.hidden) $("future").textContent = nextTask;
+      retry.hidden = true;
+      if (done < 98) slow = window.setTimeout(() => {
+        if (window.boot.failed || window.boot.drive || !direct.hidden) return;
+        $("future").textContent = t("boot.slow");
+        offer(true);
+      }, 20000);
+    }
+    box.style.setProperty("--advance", String(done / 100));
+    $("step").textContent = percent.format(done / 100);
+    bar.setAttribute("aria-valuenow", String(done));
+  }
+  function status(task, detail, next) {
+    const text = t("boot." + task);
+    if ($("stage").textContent !== text) $("stage").textContent = text;
+    const backend = document.body.dataset.renderer;
+    const device = backend && globalThis.__matrixLite ? backend + " · " + t("option.low") : backend;
+    $("activity").textContent = task === "road_light" && device ? device + " · " + detail : detail || "";
+    nextTask = next ? t("boot.next", {task: t("boot." + next)}) : "";
+    $("future").textContent = nextTask;
+  }
+  // The companion can ask for the present state even if it missed the
+  // beginning of the load. Only a human race after the countdown has control.
+  let playPhase = "signal";
+  const signal = detail => window.dispatchEvent(new CustomEvent("52in1:activity", { detail }));
+  window.addEventListener("52in1:check", () => {
+    signal("signal");
+    if (document.body.dataset.ready === "true" && playPhase !== "loaded") signal("loaded");
+    if (playPhase !== "signal") signal(playPhase);
+  });
+  signal("signal");
+  window.boot = {
+    activity(phase) {
+      if (playPhase !== phase) signal(playPhase = phase);
+    },
+    // Only the landing page's Play link can ask its frame for the rain race.
+    rain: window.parent !== window && q.get("first-race") === "rain" &&
+      !window.AIHub.active && !["aihub", "matrixTest", "noui", "vr"].some(key => q.has(key)),
+    noui: q.has("noui"),
+    failed: false,
+    stage: async (n) => {
+      if (window.boot.failed) throw new Error("Startup stopped");
+      clearTimeout(slow);
+      activeStep = n;
+      status(names[n], "", names[n + 1]);
+      mark(milestones[n]);
+      retry.hidden = true;
+      if (n === 0 && !window.AIHub.active) slow = window.setTimeout(() => {
+        if (activeStep !== 0 || window.boot.failed) return;
+        $("future").textContent = t("boot.slow");
+        offer();
+      }, 11e3);
+      await paint();
+    },
+    detail: async (task, done, detail, next) => {
+      if (window.boot.failed) throw new Error("Startup stopped");
+      status(task, detail, next);
+      mark(done);
+      await paint();
+    },
+    drive: false,
+    offerDrive,
+    offerVR(enabled, enter) {
+      if (controls.signal.aborted || window.boot.drive || window.boot.failed || window.playQueue.length) return;
+      headset.hidden = !enabled;
+      if (!enabled) return;
+      const en = window.L.lang === "en", detail = document.createElement("small");
+      detail.textContent = en ? "Reload in WebGL2" : t("menu.restart") + " · WebGL2";
+      headset.lastElementChild.replaceChildren(en ? "Prepare VR" : "VR", detail);
+      headset.onclick = () => {
+        if (headset.hidden || window.boot.drive || window.playQueue.length) return;
+        dismissDrive();
+        enter();
+      };
+    },
+    // Reuse the animated loading screen for a newly selected car or circuit.
+    preflight: () => {
+      window.boot.activity("pause");
+      clearTimeout(slow);
+      clearInterval(tipTimer);
+      completed = activeStep = -1;
+      retry.hidden = true;
+      advice();
+      tipTimer = setInterval(advice, 4800);
+      box.hidden = false;
+      mark(0);
+    },
+    mark,
+    ready: () => {
+      if (window.boot.failed) return;
+      clearTimeout(slow);
+      clearInterval(tipTimer);
+      dismissDrive();
+      box.hidden = true;
+      document.body.dataset.ready = "true";
+      window.boot.activity("loaded");
+    },
+    fail: (err, kind) => {
+      if (window.boot.failed) return;
+      window.boot.failed = true;
+      window.boot.activity("pause");
+      clearInterval(tipTimer);
+      dismissDrive();
+      clearTimeout(slow);
+      const msg = err instanceof Error ? err.message : String(err || "");
+      const why = kind || (/imported module|load module|module script|dynamically imported|importing|fetch.*module/i.test(msg) ? "network" : activeStep === 0 ? "graphics" : "help");
+      const label = t("boot." + why);
+      $("activity").textContent = "";
+      const running = document.body.dataset.ready === "true";
+      document.body.dataset.ready = "false";
+      window.playQueue.splice(0).forEach((c) => c.finish());
+      try {
+        window.boot.onStop?.();
+      } catch (e) {
+        console.warn(e);
+      }
+      if (window.AIHub.active) {
+        window.AIHub.fail(label);
+        return;
+      }
+      box.hidden = false;
+      box.classList.add("failure");
+      box.dataset.cause = why;
+      $("ui").hidden = true;
+      $("stage").textContent = t(running ? "boot.interrupt" : "boot.error");
+      $("step").textContent = "!";
+      $("future").textContent = label;
+      offer(why === "device" || why === "graphics" || (why === "help" && !running && activeStep === 3));
+    }
+  };
+  void window.boot.stage(0).catch(() => {
+  });
+})();
+</script>
+<!--
+MIT License
+
+Copyright (c) 2026 Michael Crosato
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<script id="mga-engine" data-mga-revision="d8aa4e5e8c62a5e165985e08d96193f19b8cf308df82810b32f1cec5af27d21d">{{page/engine.js}}</script>
+<script>
+// The music engine may be a file of its own, which the race doesn't wait for.
+window.__torqueSound = new Promise((done) => {
+  const tag = document.getElementById("mga-engine"), ready = () => done(window.MyGameAudio);
+  if (window.MyGameAudio || !tag.src) ready();
+  else {
+    tag.addEventListener("load", ready);
+    tag.addEventListener("error", ready);
+  }
+});
+</script>
+<script type="application/json" id="mga-score-pit-lane" data-mode="loop">{"title":"Pit Lane","style":"Lounge","key":"C major","bpm":83,"meter":[4,4],"grid":16,"seed":214,"tail":2.4,"form":["Keys","Workshop","Turntable","Vista","Return"],"sections":{"Keys":{"bars":4,"parts":{"chords":"| [E4 G4 C5]:6 .:4 [E4 G4 C5]:3? .:3 | [D4 A4 D5]:5 . [D4 A4 D5]:3? .:7 | [D4 G4 D5]:7 .:4 [D4 G4 D5]:2 .:3 | [E4 G4 C5]:9 .:7 |","high":"| .:2 G4:2 C5:2 E5:4 .:2 C5:2 G4:2 | .:2 A4:2 D5:2 F5:4 .:6 | .:2 G4:2 D5:2 F5:4 . G4 D5:2 F5:2 | .:2 G4:2 C5:2 E5:8 .:2 |","floor":"| C2:6 .:2 C2:3 .:5 | C2:6 C3:2 .:2 C2:3 .:3 | B1:7 . B1:2 .:2 G2:2 .:2 | C2:6 .:2 C2:4 .:4 |","room":"| [E4 G4 C5]:14 .:2 | [D4 A4 D5]:14 .:2 | [D4 G4 D5]:14 .:2 | [E4 G4 C5]:14 .:2 |","beat":"| k:3 . r:2 .:4 k:2 r:2 .:2 | k:2 .:2 r:2 k:2 .:4 r:2 .:2 | k:2 .:2 r:2 .:2 k:2 . k? r:2 .:2 | k:2 .:2 r:2 .:2 k:2 .:2 r:2 .:2 |","brush":"| h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h h? h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h h? h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 .:2 |"}},"Workshop":{"bars":4,"parts":{"chords":"| [E4 A4 E5]:6 .:4 [E4 A4 E5]:3? .:3 | [D4 F#4 A4]:5 . [D4 F#4 A4]:3? .:7 | [D4 G4 D5]:7 .:4 [D4 G4 D5]:2 .:3 | [C4 E4 G4]:9 .:7 |","high":"| .:2 A4 E5 A5 A4 E5 A5 .:8 | .:2 F#4 A4 D5 F#4 A4 D5 .:8 | .:2 G4 D5 G5 G4 D5 G5 .:8 | .:2 E4 G4 C5 E4 G4 C5 .:8 |","floor":"| C2:6 .:2 C2:3 .:5 | C2:6 C3:2 .:2 C2:3 .:3 | B1:7 . B1:2 .:2 G2:2 .:2 | B1:6 .:2 B1:4 .:4 |","room":"| [E4 A4 E5]:14 .:2 | [D4 F#4 A4]:14 .:2 | [D4 G4 D5]:14 .:2 | [C4 E4 G4]:14 .:2 |","beat":"| k:3 . r:2 .:4 k:2 r:2 .:2 | k:2 .:2 r:2 k:2 .:4 r:2 .:2 | k:2 .:2 r:2 .:2 k:2 . k? r:2 .:2 | k:2 .:2 r:2 .:2 k:2 .:2 r:2 .:2 |","brush":"| h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h h? h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h h? h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 .:2 |"}},"Turntable":{"bars":4,"parts":{"chords":"| [C4 E4 G4]:6 .:4 [C4 E4 G4]:3? .:3 | [A3 D4 F#4]:5 . [A3 D4 F#4]:3? .:7 | [B3 D4 G4]:7 .:4 [B3 D4 G4]:2 .:3 | [Bb3 E4 G4]:9 .:7 |","high":"| .:2 E4 G4 C5 E4 G4 C5 .:8 | .:2 D4 F#4 C5 D4 F#4 C5 .:8 | .:2 D4 G4 B4 D4 G4 B4 .:8 | .:2 E4 G4 C#5 E4 G4 C#5 .:8 |","floor":"| A1:6 .:2 A1:3 .:5 | D2:6 D3:2 .:2 D2:3 .:3 | G2:7 . G2:2 .:2 D2:2 .:2 | G2:6 .:2 G2:4 .:4 |","room":"| [C4 E4 G4]:14 .:2 | [A3 D4 F#4]:14 .:2 | [B3 D4 G4]:14 .:2 | [Bb3 E4 G4]:14 .:2 |","beat":"| k:3 . r:2 .:4 k:2 r:2 .:2 | k:2 .:2 r:2 k:2 .:4 r:2 .:2 | k:2 .:2 r:2 .:2 k:2 . k? r:2 .:2 | k:2 .:2 r:2 .:2 k:2 .:2 r:2 .:2 |","brush":"| h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h h? h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h h? h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 .:2 |"}},"Vista":{"bars":4,"parts":{"chords":"| [A3 D4 A4]:6 .:4 [A3 D4 A4]:3? .:3 | [Ab3 D4 F4]:5 . [Ab3 D4 F4]:3? .:7 | [G3 C4 G4]:7 .:4 [G3 C4 G4]:2 .:3 | [F3 A3 C4]:9 .:7 |","high":"| .:2 D4:2 A4:2 D5:4 .:2 A4:2 D4:2 | .:2 D4:2 F4:2 B4:4 .:6 | .:2 C4:2 G4:2 C5:4 . C4 G4:2 C5:2 | .:2 A3:2 C4:2 F4:8 .:2 |","floor":"| F2:6 .:2 F2:3 .:5 | F2:6 F3:2 .:2 F2:3 .:3 | E2:7 . E2:2 .:2 C2:2 .:2 | E2:6 .:2 E2:4 .:4 |","room":"| [A3 D4 A4]:14 .:2 | [Ab3 D4 F4]:14 .:2 | [G3 C4 G4]:14 .:2 | [F3 A3 C4]:14 .:2 |","beat":"| k:3 . r:2 .:4 k:2 r:2 .:2 | k:2 .:2 r:2 k:2 .:4 r:2 .:2 | k:2 .:2 r:2 .:2 k:2 . k? r:2 .:2 | k:2 .:2 r:2 .:2 k:2 .:2 r:2 .:2 |","brush":"| h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h h? h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h h? h:2 | h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 .:2 |"}},"Return":{"bars":2,"parts":{"chords":"| [F3 A3 C4]:6 .:4 [F3 A3 C4]:3? .:3 | [D3 G3 B3]:5 . [D3 G3 B3]:3? .:7 |","high":"| .:2 A3:2 C4:2 F4:4 .:2 C4:2 A3:2 | .:2 G3:2 B3:2 F4:4 .:6 |","floor":"| D2:6 .:2 D2:3 .:5 | G2:6 G3:2 .:2 G2:3 .:3 |","room":"| [F3 A3 C4]:14 .:2 | [D3 G3 B3]:14 .:2 |","beat":"| k:3 . r:2 .:4 k:2 r:2 .:2 | k:2 .:2 r:2 k:2 .:4 r:2 .:2 |","brush":"| h?:2 h:2 h?:2 h:2 h?:2 h:2 h?:2 h:2 | h?:2 h:2 h?:2 h h? h?:2 h:2 h?:2 h:2 |"}}},"layers":{"groove":["beat","brush"]},"instruments":{"piano":{"type":"piano","tone":"concert","decay":0.92,"bright":0.94,"after":0.11,"damp":0.26,"maxLen":4},"bass":{"type":"va","osc":"tri","filter":{"type":"lp24","cutoff":192,"res":0.09,"env":1.12,"key":0.16,"a":0.014,"d":0.234,"s":0.33},"amp":{"a":0.026,"d":0.59,"s":0.52,"r":0.17}},"pad":{"type":"va","osc":"tri","unison":3,"spread":0.77,"detune":6,"amp":{"a":0.24,"d":1.3,"s":0.52,"r":0.54},"filter":{"type":"lp12","cutoff":1250,"res":0.14,"key":0.44,"env":0.43}},"kit":{"type":"drums","kit":{"k":{"type":"kick","f0":59,"f1":102,"pd":0.029,"d":0.216,"click":0.045,"drive":1.13,"gain":0.68},"r":{"type":"snare","tone":[412,780],"td":0.073,"nd":0.061,"nf":[940,5100],"snap":0.33,"bodyMix":0.85,"noiseMix":0.3,"gain":0.41},"h":{"type":"metal","d":0.068,"bp":7520,"hp":5150,"metal":0.32,"gain":0.26,"pan":0.15}}}},"parts":{"chords":{"inst":"piano","pan":-0.13,"gain":-0.2,"velVar":0.075,"humanize":0.005,"sends":{"room":-12},"fx":[["eq",[["hp",110,0.7],["peak",400,0.9,-2.2],["lp",5400,0.7]]]]},"high":{"inst":"piano","pan":0.23,"gain":2.1,"velVar":0.095,"humanize":0.007,"sends":{"room":-9,"echo":-16},"fx":[["eq",[["lp",4400,0.7]]]]},"floor":{"inst":"bass","mono":true,"gain":-11.6,"velVar":0.068,"humanize":0.002,"fx":[["eq",[["hp",38,0.77],["lp",521,0.8]]]]},"room":{"inst":"pad","pan":0,"gain":-16.2,"sends":{"room":-7}},"beat":{"inst":"kit","mono":true,"gain":-7,"humanize":0.002,"velVar":0.08},"brush":{"inst":"kit","gain":-6,"humanize":0.006,"velVar":0.16,"sends":{"room":-17}}},"buses":{"room":{"type":"reverb","rt60":1.74,"hf":0.44,"size":0.8,"lowCut":205,"highCut":6600,"predelay":0.015,"er":0.29},"echo":{"type":"delay","time":"3/16","feedback":0.23,"lowCut":430,"highCut":3690}},"master":{"eq":[["hp",31,0.74],["peak",380,0.72,-3.5]],"comp":{"threshold":-16,"ratio":1.6,"attack":0.023,"release":0.25},"lufs":-16,"ceiling":-2.2},"credit":{"id":"bach-prelude-and-fugue-c","composer":"Johann Sebastian Bach","title":"The Well-Tempered Clavier: Prelude and Fugue in C major","year":"1722","source":{"corpus":"PDMX","url":"https://zenodo.org/records/15571083","path":"mxl/17/28/QmZkzoT5d8K6ccxJsPEQCxG9DaUEnQsdRBP2iPB2aDpBG4.mxl","title":"Prelude and Fugue 1 - OpenWTC","musescore":"https://musescore.com/opengoldberg/scores/719631","transcriber":"OpenGoldberg","licence":"CC0-1.0","museScoreDuration":"02:55"},"file":"scores/bach-prelude-and-fugue-c.mxl","sha256":"1d7b5d81143ba8ba03d99ba95250b28195c382a2834e72a444ef2cba78cf8f48","arrangement":"pit-lane"},"source":"Johann Sebastian Bach, The Well-Tempered Clavier: Prelude and Fugue in C major (1722). PDMX, CC0-1.0. https://musescore.com/opengoldberg/scores/719631 Garage or setup menu. The first 18 bars of Bach’s Prelude in C over soft bass. Lower the groove layer to fade the drums."}</script>
+<script type="application/json" id="mga-score-night-run" data-mode="loop">{"title":"Night Run","style":"Breakbeat","key":"E minor","bpm":166,"grid":16,"meter":[4,4],"seed":43,"tail":2,"form":["Launch","Climb","Redline","Turn"],"sections":{"Launch":{"bars":4,"parts":{"rhythm":"| . B2 E3 G3 B3 E3 G3 B3 E4 G3 B3 E4 G4 B3 E4 G4 | B4 E4 G4 B4 E5 G4 B4 E5 G5 B4 E5 G5 .:4 | . B2 Eb3 F#3 B3 Eb3 F#3 B3 Eb4 F#3 B3 Eb4 F#4 B3 Eb4 F#4 | B4 Eb4 F#4 B4 Eb5 F#4 B4 Eb5 F#5 B4 Eb5 F#5 .:4 |","bottom":"| E2:3 . E2:2 E2:3 . E2:2 . E2:2 . | E2:3 . E2:2 . E2:3 E2:2 . E2:2 . | Eb2:3 . Eb2:2 Eb2:3 . Eb2:2 . Eb2:2 . | Eb2:3 . Eb2:2 . Eb2:3 Eb2:2 . Eb2:2 . |","kick":"| k . . . . . k . . . k . . . . . | k . . . . . . k . . k . . k . . | k . . k . . . . . . k . . . . . | k . . . . . k . . . k . . . k . |","hats":"| c . h? . h . h? . h . h? . o . h? . | h . h? . h . h? . h . h? . o . h? . | h . h? . o . h? . h . h? . o . h? . | h . h? . h . h? h? h . h? . o . h? h? |","snare":"| . . . . s . . . . . . . s . . . | . . . . s . . . . s? . . s . . . | . . . . s . . . . . . . s . . s? | . . . . s . . s? . . . . s . . s |","air":"| B4:12_ G4:4_ | E4:16_ | F#4:12 D#4:4_ | B3:16_ |","guitar":"| . B2 E3 G3 B3 E3 G3 B3 E4 G3 B3 E4 G4 B3 E4 G4 | B4 E4 G4 B4 E5 G4 B4 E5 G5 B4 E5 G5 .:4 | . B2 Eb3 F#3 B3 Eb3 F#3 B3 Eb4 F#3 B3 Eb4 F#4 B3 Eb4 F#4 | B4 Eb4 F#4 B4 Eb5 F#4 B4 Eb5 F#5 B4 Eb5 F#5 .:4 |","sting":"| .:16 | .:12 [E4 G4 B4]:2! [E4 G4 B4]:2^ | .:16 | .:12 [Eb4 F#4 B4]:2! [Eb4 F#4 B4]:2^ |"},"dyn":{"air":"| mp\u003c | mf | mf\u003c | f |"}},"Climb":{"bars":4,"parts":{"rhythm":"| . E3 Ab3 B3 E4 Ab3 B3 E4 Ab4 B3 E4 Ab4 B4 E4 Ab4 B4 | E5 Ab4 B4 E5 Ab5 B4 E5 Ab5 B5 E5 Ab5 B5 .:4 | . E3 A3 C4_ E4^ E4 A4 C5_ E5^ E5 A5 C6_ .:4 | . E3 G3 Bb3 E4^ E4 G4 Bb4_ E5^ E5 G5 Bb5_ .:4 |","bottom":"| D2:3 . D2:2 D2:3 . D2:2 . D2:2 . | D2:3 . D2:2 . D2:3 D2:2 . D2:2 . | C2:3 . C2:2 C2:3 . C2:2 . C2:2 . | C2:3 . C2:2 . C2:3 C2:2 . C2:2 . |","kick":"| k . . . . . k . . . k . . . . . | k . . . . . . k . . k . . k . . | k . . k . . . . . . k . . . . . | k . . . . . k . . . k . . . . . |","hats":"| h . h? . h . h? . h . h? . o . h? . | h . h? . h . h? . h . h? . o . h? . | c . h? . h . h? . h . h? . o . h? . | h . h? . h . h? h? h . h? . o . h? h? |","snare":"| . . . . s . . . . . . . s . . . | . . . . s . . . . s? . . s . . . | . . . . s . . . . . . . s . . s? | . . . . s . . s? . . s . s s s? s |","air":"| B4:12 G#4:4_ | E4:16_ | A4:6_ B4:2 C5:8 | B4:12_ A#4:4_ |","guitar":"| . E3 Ab3 B3 E4 Ab3 B3 E4 Ab4 B3 E4 Ab4 B4 E4 Ab4 B4 | E5 Ab4 B4 E5 Ab5 B4 E5 Ab5 B5 E5 Ab5 B5 .:4 | . E3 A3 C4_ E4^ E4 A4 C5_ E5^ E5 A5 C6_ .:4 | . E3 G3 Bb3 E4^ E4 G4 Bb4_ E5^ E5 G5 Bb5_ .:4 |","sting":"| .:16 | .:12 [E4 G#4 B4]:2! [E4 G#4 B4]:2^ | .:12 [E4 A4 C5]:2! [E4 A4 C5]:2^ | .:12 [E4 G4 Bb4]:2! [E4 G4 Bb4]:2^ |"},"dyn":{"air":"| mp\u003c | mf | mf\u003c | f |"}},"Redline":{"bars":4,"parts":{"rhythm":"| .:2 B3 B4 B3 B4 C#4 B4 Eb4 B4 E4 B4 F#4 B4 Eb4 B4 | F#4 B4 E4 B4 A4 B4 G4 B4 F#4 B4 E4 B4 Eb4 B4 C4 Bb4 | B3 B4 B3 B4 B3 B4 C#4 B4 Eb4 B4 E4 B4 F#4 B4 Eb4 B4 | F#4 B4 E4 B4 A4 B4 G4 B4 F#4 B4 E4 B4 Eb4 B4 C4 Bb4 |","bottom":"| B1:3 . B1:2 B1:3 . B1:2 . B1:2 . | B1:3 . B1:2 . B1:3 B1:2 . B1:2 . | B1:3 . B1:2 B1:3 . B1:2 . B1:2 . | B1:3 . B1:2 . B1:3 B1:2 . B1:2 . |","kick":"| k . . k . . . . . . k . . . . . | k . . . . . k . . . k . . . k . | k . . . . . k . . . k . . . . . | k . . . . . . k . . k . . k . . |","hats":"| c . h? . h . h? . h . h? . o . h? . | h . h? . h . h? . h . h? . o . h? . | h . h? . o . h? . h . h? . o . h? . | h . h? . h . h? h? h . h? . o . h? h? |","snare":"| . . . . s . . . . . . . s . . . | . . . . s . . . . s? . . s . . . | . . . . s . . . . . . . s . . s? | . . . . s . . s? . . . . s . . s |","air":"| B4:16 | F#4:8 B4:8_ | D#5:16 | E5:8 D#5:8_ |","guitar":"| .:2 B3 B4 B3 B4 C#4 B4 Eb4 B4 E4 B4 F#4 B4 Eb4 B4 | F#4 B4 E4 B4 A4 B4 G4 B4 F#4 B4 E4 B4 Eb4 B4 C4 Bb4 | B3 B4 B3 B4 B3 B4 C#4 B4 Eb4 B4 E4 B4 F#4 B4 Eb4 B4 | F#4 B4 E4 B4 A4 B4 G4 B4 F#4 B4 E4 B4 Eb4 B4 C4 Bb4 |","line":"| .:2 Eb4:2^ Eb4:2 E4:2 F#4:2 G4:2 A4:2 F#4:2 | A4:2 G4:2 C5:2 B4:2 A4:2 G4:2 F#4:2 E4:2 | Eb4:2 Eb4:2^ Eb4:2 E4:2 F#4:2 G4:2 A4:2 F#4:2 | A4:2 G4:2 C5:2 B4:2 A4:2 G4:2 F#4:2 E4:2 |"},"dyn":{"air":"| mp\u003c | mf | mf\u003c | f |"}},"Turn":{"bars":4,"parts":{"rhythm":"| .:2 B3 B4 B3 B4 C#4 B4 Eb4 B4 E4 B4 F#4 B4 Eb4 B4 | F#4 B4 E4 B4 A4 B4 G4 B4 F#4 B4 E4 B4 Eb4 B4 C4 Bb4 | B3 B4 C4 Bb4 B3 B4 C4 Bb4 B3 B4 C4 Bb4 B3 B4 C4 Bb4 | .:16 |","bottom":"| B1:3 . B1:2 B1:3 . B1:2 . B1:2 . | B1:3 . B1:2 . B1:3 B1:2 . B1:2 . | B1:3 . B1:2 B1:3 . B1:2 . B1:2 . | B1:6! .:10 |","kick":"| k . . k . . . . . . k . . . . . | k . . . . . k . . . k . . . k . | k . . . k . . . k . . . k . . . | k . . . . . k . . . . . . . . . |","hats":"| h . h? . h . h? . h . h? . o . h? . | h . h? . h . h? . h . h? . o . h? . | h . h . h . h . h . h . h . h . | c . . . . . . . . . . . . . . . |","snare":"| . . . . s . . . . . . . s . . . | . . . . s . . . . s? . . s . . . | . . . . s . . . s? . s? . s . s . | . . . . s . . . s? s s s . . . . |","air":"| F#5:8 E5:4 D#5:4_ | C5:8 B4:8_ | [B4 F#5]:16 | [B4 D#5]:6! .:10 |","guitar":"| .:2 B3 B4 B3 B4 C#4 B4 Eb4 B4 E4 B4 F#4 B4 Eb4 B4 | F#4 B4 E4 B4 A4 B4 G4 B4 F#4 B4 E4 B4 Eb4 B4 C4 Bb4 | B3 B4 C4 Bb4 B3 B4 C4 Bb4 B3 B4 C4 Bb4 B3 B4 C4 Bb4 | .:16 |","sting":"| .:16 | .:16 | .:16 | [B3 Eb4 B4]:5! .:11 |","line":"| .:2 Eb4:2^ Eb4:2 E4:2 F#4:2 G4:2 A4:2 F#4:2 | A4:2 G4:2 C5:2 B4:2 A4:2 G4:2 F#4:2 E4:2 | .:16 | .:16 |"},"dyn":{"air":"| mp\u003c | mf | mf\u003c | f |"}}},"layers":{"push":["guitar","air"]},"instruments":{"rhythm":{"type":"va","osc":"saw","unison":3,"detune":7,"spread":0.38,"filter":{"type":"lp24","cutoff":585,"res":0.22,"env":2.3,"key":0.45,"a":0.002,"d":0.119,"s":0.15},"amp":{"a":0.003,"d":0.15,"s":0.55,"r":0.085}},"sting":{"type":"va","osc":"saw","unison":5,"detune":15,"spread":0.69,"filter":{"type":"lp24","cutoff":2500,"res":0.18,"env":1.2,"key":0.22,"a":0.004,"d":0.23,"s":0.19},"amp":{"a":0.008,"d":0.24,"s":0.48,"r":0.32}},"lead":{"type":"va","osc":"saw","unison":3,"detune":9,"spread":0.48,"filter":{"type":"lp24","cutoff":710,"res":0.21,"env":1.55,"key":0.4,"a":0.008,"d":0.23,"s":0.27},"amp":{"a":0.009,"d":0.2,"s":0.64,"r":0.17}},"bottom":{"type":"va","osc":"saw","unison":3,"detune":8,"sub":0.18,"filter":{"type":"lp24","cutoff":415,"res":0.24,"env":1.64,"key":0.34,"a":0.005,"d":0.22,"s":0.45},"amp":{"a":0.004,"d":0.33,"s":0.9,"r":0.07}},"kit":{"type":"drums","kit":{"k":{"type":"kick","f0":61,"f1":198,"pd":0.017,"d":0.186,"click":0.72,"drive":2.8,"gain":1.1,"thump":0.39},"s":{"type":"snare","tone":[181,324],"td":0.09,"nd":0.139,"nf":[900,7650],"snap":0.6,"gate":[0.55,0.2,0.03],"len":0.42,"gain":0.95,"bodyMix":0.95,"noiseMix":0.7},"h":{"type":"metal","d":0.069,"bp":9400,"hp":5400,"metal":0.33,"gain":0.32,"pan":0.25},"o":{"type":"metal","d":0.246,"bp":9500,"hp":5600,"metal":0.47,"gain":0.26,"pan":0.25},"c":{"type":"metal","d":2.4,"bp":6500,"hp":3500,"q":0.6,"metal":0.45,"scale":1.4,"gain":0.42,"pan":-0.2}}},"strings":{"type":"strings","players":3,"spread":0.34,"attack":0.067,"detune":4.4,"noise":0.033,"vib":[5.5,0.09,0.27],"release":0.23,"bright":[3,13],"timing":0.011},"guitar":{"type":"pluck","bright":0.7,"pick":0.13,"decay":6,"damp":0.18,"muteT":0.08,"vib":[5.6,0.28,0.22],"rangeName":"guitar"}},"parts":{"rhythm":{"inst":"rhythm","gain":-6.25,"fx":[["eq",[["hp",154,0.7]]],["duck",{"source":"kick","token":"k","depth":0.27,"release":0.1}]],"sends":{"room":-16,"echo":-16},"pan":-0.18},"sting":{"inst":"sting","gain":-10.3,"fx":[["eq",[["hp",175,0.7],["peak",2300,0.68,-2]]]],"sends":{"room":-9,"echo":-12}},"line":{"inst":"lead","gain":-10.7,"sends":{"room":-13,"echo":-17}},"bottom":{"inst":"bottom","gain":0.15,"mono":true,"fx":[["drive",{"gain":7.5,"pre":[["hp",39,0.68]],"level":-9}],["eq",[["lp",2200,0.72],["peak",121,0.87,-3.1],["peak",480,0.66,1.3]]],["duck",{"source":"kick","token":"k","depth":0.66,"release":0.122}]]},"kick":{"inst":"kit","mono":true,"gain":-3.8},"snare":{"inst":"kit","gain":-5.5,"sends":{"room":-12},"fx":[["eq",[["peak",4000,1,-3],["ls",335,0.72,3]]]]},"hats":{"inst":"kit","gain":-2.1,"sends":{"room":-19},"humanize":0.0019},"air":{"inst":"strings","gain":-10.8,"pan":0.18,"sends":{"room":-7},"fx":[["eq",[["hp",150,0.75],["peak",410,0.9,-4],["lp",4200,0.67]]]]},"guitar":{"inst":"guitar","mono":true,"gain":-6,"pan":0.19,"sends":{"echo":-18,"room":-13},"fx":[["drive",{"gain":36,"bias":0.12,"pre":[["hp",200,0.7],["peak",900,0.8,5],["lp",7000,0.7]],"level":-20}],["cab","lead"]]}},"buses":{"room":{"type":"reverb","rt60":1.18,"size":0.78,"predelay":0.015,"hf":0.5,"er":0.48,"lowCut":250,"highCut":8200},"echo":{"type":"delay","time":"3/16","feedback":0.23,"lowCut":520,"highCut":5100}},"master":{"eq":[["hp",31,0.71],["peak",320,0.87,-1.7],["hs",7500,0.8,1.1],["ls",128,0.75,-2.1]],"comp":{"threshold":-16,"ratio":2.8,"attack":0.018,"release":0.12},"lufs":-16,"ceiling":-2.1},"credit":{"id":"beethoven-moonlight-iii","composer":"Ludwig van Beethoven","title":"Moonlight Sonata, III. Presto agitato","year":"1801","source":{"corpus":"PDMX","url":"https://zenodo.org/records/15571083","path":"mxl/3/7/Qmd8nfVoRXZckQi5XMygRbKDmLRSa4PZif38hSyGCFif7X.mxl","title":"3rd Mov. Op.27 No.2, Sonate No.14, Moonlight, Beethoven","musescore":"https://musescore.com/user/29404695/scores/5221671","transcriber":"Chugun","licence":"CC0-1.0","museScoreDuration":"06:25"},"file":"scores/beethoven-moonlight-iii.mxl","sha256":"728a1a049bba9febcbed5805589861488b49ded499e75fcdf654dede62635546","arrangement":"night-run"},"source":"Ludwig van Beethoven, Moonlight Sonata, III. Presto agitato (1801). PDMX, CC0-1.0. https://musescore.com/user/29404695/scores/5221671 Race loop. Beethoven’s rising runs from bars 1–13 in E minor over a breakbeat. Bring up the push layer for the last lap."}</script>
+<script>
+const gameScores = Object.fromEntries(Array.from(document.querySelectorAll('script[id^="mga-score-"]'),
+  node => [node.id.slice(10), JSON.parse(node.textContent)]));
+</script>
+<script>
+/* The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+ */
+</script>
+<script type="module">{{game}}</script>
+<script type="application/json" id="my-game-matrix-run">{{data/run.json}}</script>
+</body></html>

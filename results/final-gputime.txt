@@ -1,0 +1,20 @@
+== full  WebGPU  nvidia ampere   stamps true
+full  chase    640x360    gpu 1.374 ms at 1935 MHz = 1.399 at 1900  cpu 2.91 ms  all 3.57 ms  passes 29.7  draws 1232  tris 13060k
+full  chase    1920x1080  gpu 2.619 ms at 1965 MHz = 2.709 at 1900  cpu 2.90 ms  all 3.88 ms  passes 29.7  draws 1232  tris 13062k
+full  cockpit  640x360    gpu 1.822 ms at 1965 MHz = 1.885 at 1900  cpu 3.51 ms  all 4.30 ms  passes 31.0  draws 1688  tris 18785k
+full  cockpit  1920x1080  gpu 3.838 ms at 1935 MHz = 3.908 at 1900  cpu 3.72 ms  all 5.21 ms  passes 31.0  draws 1688  tris 18789k
+== lite  WebGPU  nvidia ampere   stamps true
+lite  chase    640x360    gpu 0.436 ms at 1245 MHz = 0.286 at 1900  cpu 1.38 ms  all 1.90 ms  passes 2.0  draws 962  tris 7781k
+lite  chase    1920x1080  gpu 0.697 ms at 1920 MHz = 0.704 at 1900  cpu 1.31 ms  all 1.88 ms  passes 2.0  draws 958  tris 7770k
+lite  cockpit  640x360    gpu 0.436 ms at 1935 MHz = 0.444 at 1900  cpu 1.63 ms  all 2.15 ms  passes 3.0  draws 1234  tris 10221k
+lite  cockpit  1920x1080  gpu 0.952 ms at 1965 MHz = 0.985 at 1900  cpu 1.64 ms  all 2.28 ms  passes 2.9  draws 1142  tris 9490k
+original  == full  WebGPU  nvidia ampere   stamps true
+original  full  chase    640x360    gpu 3.810 ms at 945 MHz = 1.895 at 1900  cpu 13.30 ms  all 14.56 ms  passes 58.7  draws 4957  tris 18131k
+original  full  chase    1920x1080  gpu 4.382 ms at 1485 MHz = 3.425 at 1900  cpu 13.04 ms  all 14.48 ms  passes 58.7  draws 4957  tris 18131k
+original  full  cockpit  640x360    gpu 4.690 ms at 1140 MHz = 2.814 at 1900  cpu 16.18 ms  all 17.30 ms  passes 59.7  draws 5901  tris 31045k
+original  full  cockpit  1920x1080  gpu 6.040 ms at 1515 MHz = 4.816 at 1900  cpu 16.77 ms  all 18.25 ms  passes 59.7  draws 5901  tris 31045k
+original  == lite  WebGPU  nvidia ampere   stamps true
+original  lite  chase    640x360    gpu 0.993 ms at 1305 MHz = 0.682 at 1900  cpu 7.05 ms  all 7.73 ms  passes 4.2  draws 3923  tris 8863k
+original  lite  chase    1920x1080  gpu 2.076 ms at 870 MHz = 0.951 at 1900  cpu 7.68 ms  all 8.74 ms  passes 4.2  draws 3923  tris 8863k
+original  lite  cockpit  640x360    gpu 2.376 ms at 720 MHz = 0.900 at 1900  cpu 9.26 ms  all 10.36 ms  passes 5.4  draws 4734  tris 14943k
+original  lite  cockpit  1920x1080  gpu 3.108 ms at 930 MHz = 1.521 at 1900  cpu 9.52 ms  all 10.88 ms  passes 5.2  draws 4734  tris 14943k

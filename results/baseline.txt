@@ -1,0 +1,46 @@
+before    phone    4g    v0 html  1327  first  1480  parsed  1532  drive      -  shown  15699  1514 KB  WebGPU lite 915,412  heap 269 MB  load 9.05
+before    phone    4g    v0 html  1198  first  1352  parsed  1407  drive      -  shown  14949  1514 KB  WebGPU lite 915,412  heap 286 MB  load 8.56
+before    phone    4g    v0 html  1199  first  1360  parsed  1409  drive      -  shown  15256  1514 KB  WebGPU lite 915,412  heap 239 MB  load 8.62
+before    budget   4g    v0 html  1198  first  1484  parsed  1530  drive      -  shown  20953  1514 KB  WebGPU lite 915,412  heap 269 MB  load 8.48
+before    budget   4g    v0 html  1197  first  1436  parsed  1522  drive      -  shown  20442  1514 KB  WebGPU lite 915,412  heap 269 MB  load 8.71
+before    budget   4g    v0 html  1198  first  1436  parsed  1535  drive      -  shown  19705  1514 KB  WebGPU lite 915,412  heap 239 MB  load 8.04
+before    ipad     4g    v0 html  1198  first  1344  parsed  1368  drive      -  shown  14402  1514 KB  WebGPU lite 831,623  heap 225 MB  load 8.25
+before    ipad     4g    v0 html  1199  first  1348  parsed  1371  drive      -  shown  15143  1514 KB  WebGPU lite 831,623  heap 286 MB  load 9.91
+before    ipad     4g    v0 html  1200  first  1352  parsed  1374  drive      -  shown  14398  1514 KB  WebGPU lite 831,623  heap 269 MB  load 10.37
+before    desktop  4g    v0 html  1199  first  1300  parsed  1290  drive  10961  shown  23028  1514 KB  WebGPU 1920,1080  heap 1070 MB  load 9.11
+before    desktop  4g    v0 html  1199  first  1304  parsed  1298  drive  11097  shown  23313  1514 KB  WebGPU 1920,1080  heap 894 MB  load 8.92
+before    desktop  4g    v0 html  1198  first  1300  parsed  1299  drive  10862  shown  22523  1514 KB  WebGPU 1920,1080  heap 1000 MB  load 8.1
+
+medians
+budget|4g|0|before           first 1436  html 1198  parsed 1530  drive -  shown 20442  1514 KB
+desktop|4g|0|before          first 1300  html 1199  parsed 1298  drive 10961  shown 23028  1514 KB
+ipad|4g|0|before             first 1348  html 1199  parsed 1371  drive -  shown 14402  1514 KB
+phone|4g|0|before            first 1360  html 1199  parsed 1409  drive -  shown 15256  1514 KB
+before    phone    slow  v0 html  6998  first  7200  parsed  7253  drive      -  shown  21883  1514 KB  WebGPU lite 915,412  heap 225 MB  load 8.07
+before    phone    weak  v0 html  3176  first  3332  parsed  3385  drive      -  shown  20002  1514 KB  WebGPU lite 915,412  heap 254 MB  load 15.33
+before    phone    chase      30.1 fps  gaps p95 33.5 p99 50.1 worst 83.4 (6 over 50)  work 32.38 ms/frame p95 37.5 p99 41.6  thread 100.3%  1089 draws 2393k tris  253 m  WebGPU lite 915,412  heap 77  load 12.89
+before    phone    chase      29.9 fps  gaps p95 50 p99 66.7 worst 133.3 (15 over 50)  work 32.56 ms/frame p95 40.4 p99 66  thread 100.2%  1086 draws 2010k tris  255 m  WebGPU lite 915,412  heap 68  load 11.4
+before    phone    chase      28.6 fps  gaps p95 50 p99 66.6 worst 100 (11 over 50)  work 33.96 ms/frame p95 41.1 p99 55.4  thread 100.1%  1088 draws 2219k tris  253 m  WebGPU lite 915,412  heap 80  load 18.06
+before    phone    cockpit    20.3 fps  gaps p95 66.7 p99 83.4 worst 116.7 (54 over 50)  work 48.03 ms/frame p95 54.8 p99 85.3  thread 100.3%  1380 draws 3719k tris  259 m  WebGPU lite 915,412  heap 62  load 15.3
+before    phone    cockpit    21.9 fps  gaps p95 50.1 p99 83.3 worst 116.6 (40 over 50)  work 44.73 ms/frame p95 49.4 p99 76.1  thread 100.6%  1385 draws 3718k tris  257 m  WebGPU lite 915,412  heap 58  load 12.14
+before    phone    cockpit    22.6 fps  gaps p95 50.1 p99 66.7 worst 83.4 (39 over 50)  work 43.38 ms/frame p95 48.1 p99 65  thread 100.6%  1386 draws 3762k tris  255 m  WebGPU lite 915,412  heap 75  load 9.85
+before    budget   chase      18.5 fps  gaps p95 66.7 p99 66.8 worst 133.4 (100 over 50)  work 52.8 ms/frame p95 59.3 p99 65.7  thread 100.6%  1084 draws 1766k tris  258 m  WebGPU lite 915,412  heap 77  load 8.94
+before    budget   chase      18.6 fps  gaps p95 66.8 p99 83.4 worst 133.4 (111 over 50)  work 51.67 ms/frame p95 69.2 p99 80.2  thread 100%  1082 draws 1766k tris  260 m  WebGPU lite 915,412  heap 67  load 8.32
+before    budget   chase      19.4 fps  gaps p95 66.7 p99 66.8 worst 99.9 (85 over 50)  work 50.12 ms/frame p95 56.3 p99 63  thread 100.5%  1084 draws 1766k tris  260 m  WebGPU lite 915,412  heap 67  load 6.62
+before    budget   cockpit    15.1 fps  gaps p95 83.3 p99 100 worst 116.7 (212 over 50)  work 64.83 ms/frame p95 72.5 p99 105.4  thread 100.8%  1378 draws 3720k tris  264 m  WebGPU lite 915,412  heap 64  load 5.44
+before    budget   cockpit    16.8 fps  gaps p95 83.3 p99 100 worst 116.6 (151 over 50)  work 57.9 ms/frame p95 72.4 p99 102.2  thread 100.8%  1378 draws 3718k tris  263 m  WebGPU lite 915,412  heap 82  load 4.4
+before    budget   cockpit    15.5 fps  gaps p95 83.4 p99 116.6 worst 216.7 (172 over 50)  work 61.53 ms/frame p95 78.1 p99 106  thread 99.4%  1383 draws 3718k tris  258 m  WebGPU lite 915,412  heap 81  load 4.85
+before    desktop  chase      41.3 fps  gaps p95 33.4 p99 33.4 worst 33.5 (0 over 50)  work 22.98 ms/frame p95 28.4 p99 30.5  thread 96.8%  1351 draws 5140k tris  245 m  WebGPU 1920,1080  heap 232  load 5.23
+before    desktop  chase      59.6 fps  gaps p95 16.7 p99 16.8 worst 83.4 (1 over 50)  work 14.25 ms/frame p95 16.6 p99 21.8  thread 87.6%  1359 draws 5141k tris  245 m  WebGPU 1920,1080  heap 263  load 6.21
+before    desktop  chase      49.1 fps  gaps p95 33.4 p99 50 worst 83.3 (7 over 50)  work 19.58 ms/frame p95 37.7 p99 43.1  thread 98.4%  1357 draws 5134k tris  248 m  WebGPU 1920,1080  heap 246  load 13.43
+before    desktop  cockpit      47 fps  gaps p95 33.4 p99 33.4 worst 83.3 (3 over 50)  work 20.84 ms/frame p95 23 p99 30.3  thread 100.2%  1699 draws 8821k tris  248 m  WebGPU 1920,1080  heap 250  load 11.58
+before    desktop  cockpit    44.9 fps  gaps p95 33.4 p99 66.7 worst 233.2 (8 over 50)  work 20.9 ms/frame p95 23.1 p99 39.2  thread 95%  1696 draws 8794k tris  239 m  WebGPU 1920,1080  heap 411  load 11.03
+before    desktop  cockpit    50.9 fps  gaps p95 33.4 p99 33.4 worst 66.7 (2 over 50)  work 19.23 ms/frame p95 20.8 p99 29.5  thread 100.2%  1700 draws 8821k tris  247 m  WebGPU 1920,1080  heap 231  load 9.54
+
+medians
+budget|chase|before          fps 18.6  gap95 66.7  gap99 66.8  worst 133.4  work 51.67  work95 59.3  work99 65.7  draws 1084
+budget|cockpit|before        fps 15.5  gap95 83.3  gap99 100  worst 116.7  work 61.53  work95 72.5  work99 105.4  draws 1378
+desktop|chase|before         fps 49.1  gap95 33.4  gap99 33.4  worst 83.3  work 19.58  work95 28.4  work99 30.5  draws 1357
+desktop|cockpit|before       fps 47  gap95 33.4  gap99 33.4  worst 83.3  work 20.84  work95 23  work99 30.3  draws 1699
+phone|chase|before           fps 29.9  gap95 50  gap99 66.6  worst 100  work 32.56  work95 40.4  work99 55.4  draws 1088
+phone|cockpit|before         fps 21.9  gap95 50.1  gap99 83.3  worst 116.6  work 44.73  work95 49.4  work99 76.1  draws 1385

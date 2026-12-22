@@ -1,0 +1,306 @@
+// src/view/geo.ts
+const T3=__webgpu;
+var V = (x = 0, y = 0, z = 0) => new T3.Vector3(x, y, z);
+var mat = (color5, roughness = 0.6, metalness = 0, props = {}) => new T3.MeshStandardMaterial({ color: color5, roughness, metalness, ...props });
+var unlit = (color5, props = {}) => new T3.MeshBasicMaterial({ color: color5, ...props });
+var glow = (color5, amount = 1) => unlit(new T3.Color(color5).multiplyScalar(amount));
+var at = (o, parent, x = 0, y = 0, z = 0) => {
+  o.position.set(x, y, z);
+  parent.add(o);
+  return o;
+};
+function group(p, x = 0, y = 0, z = 0) {
+  return at(new T3.Group(), p, x, y, z);
+}
+// Materials used to carry their map's id in their shader's key. sharing.ts now compares what the code reads.
+function keyedMap(m) {
+  return m;
+}
+function mesh(parent, g, m, x = 0, y = 0, z = 0, shadow = true) {
+  const v = at(new T3.Mesh(g, keyedMap(m)), parent, x, y, z);
+  v.castShadow = shadow && !m.transparent;
+  v.receiveShadow = true;
+  return v;
+}
+function roundGeo(w, h, d, r, n = 2) {
+  r = Math.min(r, 0.5 * Math.min(w, h, d));
+  const seg = n * 2 + 1;
+  const geo = new T3.BoxGeometry(w, h, d, seg, seg, seg);
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  const p = V(), ctr = V(), radii = V(w * 0.5 - r, h * 0.5 - r, d * 0.5 - r);
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i);
+    for (const k of ["x", "y", "z"]) {
+      const s = Math.sign(p[k]), a = Math.abs(p[k]) / (radii[k] + r);
+      ctr[k] = s * radii[k];
+      p[k] = s * clamp((a * seg - 1) / (seg - 1));
+    }
+    p.normalize();
+    nor.setXYZ(i, p.x, p.y, p.z);
+    p.multiplyScalar(r).add(ctr);
+    pos.setXYZ(i, p.x, p.y, p.z);
+  }
+  return geo;
+}
+/** A phone's picture has a quarter of a desktop's pixels or less: `lean` pieces there for what a desktop draws with `many`. */
+var few = (many, lean) => globalThis.__matrixLite ? lean : many;
+var budget = false;
+function buildCompact(enabled, fn) {
+  const old = budget;
+  budget = enabled || globalThis.__matrixLite;
+  try {
+    fn();
+  } finally {
+    budget = old;
+  }
+}
+function box(p, m, w, h, d, x = 0, y = 0, z = 0, r = 0) {
+  return mesh(p, r && (!budget || r > 0.016) ? roundGeo(w, h, d, r, budget ? 1 : 2) : new T3.BoxGeometry(w, h, d), m, x, y, z);
+}
+function sphere(p, m, rx, ry, rz, x = 0, y = 0, z = 0, n = 16) {
+  const ob = mesh(p, new T3.SphereGeometry(1, budget ? Math.min(9, n) : n, budget ? 5 : Math.max(5, n / 2)), m, x, y, z);
+  ob.scale.set(rx, ry, rz);
+  return ob;
+}
+function cyl(p, m, r, h, x = 0, y = 0, z = 0, side2 = "y", n = 24, r2 = r, open = false) {
+  const obj = mesh(p, new T3.CylinderGeometry(r, r2, h, budget ? Math.min(14, n) : few(n, Math.min(20, n)), 1, open), m, x, y, z);
+  if (side2 === "x") obj.rotation.z = -Math.PI / 2;
+  if (side2 === "z") obj.rotation.x = Math.PI / 2;
+  return obj;
+}
+function ring(p, m, rad, tube, x = 0, y = 0, z = 0, side2 = "z", n = 40) {
+  const ob = mesh(p, new T3.TorusGeometry(rad, tube, budget ? 4 : few(8, 4), budget ? Math.min(17, n) : few(n, n > 48 ? n >> 1 : n)), m, x, y, z);
+  if (side2 === "x") ob.rotation.y = Math.PI * 0.5;
+  if (side2 === "y") ob.rotation.x = Math.PI * 0.5;
+  return ob;
+}
+function rod(p, m, a, b, r, r2 = r, n = 10) {
+  const start2 = V(...a), end2 = V(...b), v = end2.clone().sub(start2), mid2 = start2.lerp(end2, 0.5);
+  const ob = cyl(p, m, r2, v.length(), mid2.x, mid2.y, mid2.z, "y", n, r);
+  ob.quaternion.setFromUnitVectors(V(0, 1, 0), v.normalize());
+  return ob;
+}
+function line(p, m, points, r, n = 5, samples = points.length, loop = false) {
+  const curve = new T3.CatmullRomCurve3(points.map((a) => V(...a)), loop);
+  return mesh(p, new T3.TubeGeometry(curve, budget ? Math.ceil(samples * 0.63) : samples, r, budget ? 4 : n, loop), m);
+}
+function gridGeo(n, k, point, reverse = false, uv8) {
+  const g = new T3.BufferGeometry(), verts = new Float32Array((n + 1) * (k + 1) * 3), tex = new Float32Array((n + 1) * (k + 1) * 2);
+  const indices = [];
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) {
+    const ix = i * (k + 1) + j;
+    verts.set(point(i, j), ix * 3);
+    tex.set(uv8 ? uv8(i, j) : [i / n, j / k], ix * 2);
+    if (i === n || j === k) continue;
+    const a = ix, b = a + k + 1, c = b + 1, d = a + 1;
+    if (reverse) indices.push(a, c, b, a, d, c);
+    else indices.push(a, b, c, a, c, d);
+  }
+  g.setAttribute("position", new T3.BufferAttribute(verts, 3));
+  g.setAttribute("uv", new T3.BufferAttribute(tex, 2));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  return g;
+}
+/** The same shape with each corner kept once: Three's round ones repeat theirs for every face that meets there. */
+function weld(g) {
+  if (g.index) return g;
+  const keys = Object.keys(g.attributes), n = g.attributes.position.count, at = /* @__PURE__ */ new Map(), kept = [], indices = [];
+  for (let i = 0; i < n; i++) {
+    let key2 = "";
+    for (const k of keys) {
+      const { array, itemSize } = g.attributes[k];
+      for (let c = i * itemSize; c < (i + 1) * itemSize; c++) key2 += Math.round(array[c] * 8192) + " ";
+    }
+    if (!at.has(key2)) at.set(key2, kept.push(i) - 1);
+    indices.push(at.get(key2));
+  }
+  for (const k of keys) {
+    const { array, itemSize } = g.attributes[k], out2 = new Float32Array(kept.length * itemSize);
+    kept.forEach((i, j) => out2.set(array.subarray(i * itemSize, (i + 1) * itemSize), j * itemSize));
+    g.setAttribute(k, new T3.BufferAttribute(out2, itemSize));
+  }
+  g.setIndex(indices);
+  return g;
+}
+function grid(p, m, n, k, point, flip = false) {
+  return mesh(p, gridGeo(n, k, (i, j) => point(i / n, j / k), flip), m);
+}
+function pixels(ctx, tex) {
+  const w = ctx.canvas.width, h = ctx.canvas.height;
+  const a = ctx.getImageData(0, 0, w, h).data;
+  const dst = tex.image.data;
+  for (let j = 0; j < h; j++) dst.set(a.subarray(j * w * 4, (j + 1) * w * 4), (h - j - 1) * w * 4);
+  tex.needsUpdate = true;
+}
+/**
+ * A texture drawn here, or on a phone the same drawing ready made: the few that take a phone long to draw come as
+ * pictures in one small file (see tools/ready.mjs). `made` is its name there. If it hasn't come, it's drawn.
+ */
+function fabric(w, h, draw, srgb = true, live = false, made = "") {
+  const picture = made && globalThis.__torqueReady?.take(made);
+  if (picture) {
+    const tex = new T3.Texture(picture);
+    tex.flipY = false;
+    if (srgb) tex.colorSpace = T3.SRGBColorSpace;
+    tex.minFilter = T3.LinearMipmapLinearFilter;
+    tex.magFilter = T3.LinearFilter;
+    tex.anisotropy = globalThis.__matrixLite ? 2 : 8;
+    tex.needsUpdate = true;
+    return tex;
+  }
+  const el5 = document.createElement("canvas");
+  el5.width = w;
+  el5.height = h;
+  const ctx = el5.getContext("2d", { willReadFrequently: true });
+  draw(ctx, w, h);
+  // Keep the dashboard's live canvas at its authored size. Downsample
+  // static artwork before the CPU readback and the upload to the device.
+  let surface = ctx;
+  if (globalThis.__matrixLite && !live && Math.max(w, h) > 512) {
+    const smaller = document.createElement("canvas");
+    const scale = 512 / Math.max(w, h);
+    smaller.width = w = Math.max(1, Math.round(w * scale));
+    smaller.height = h = Math.max(1, Math.round(h * scale));
+    surface = smaller.getContext("2d", {willReadFrequently: true});
+    surface.drawImage(el5, 0, 0, w, h);
+    el5.width = el5.height = 1;
+  }
+  const tex = new T3.DataTexture(new Uint8Array(w * h * 4), w, h);
+  if (srgb) tex.colorSpace = T3.SRGBColorSpace;
+  tex.minFilter = T3.LinearMipmapLinearFilter;
+  tex.magFilter = T3.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = globalThis.__matrixLite ? 2 : 8;
+  pixels(surface, tex);
+  if (live) tex.userData.surface = ctx;
+  else {
+    surface.canvas.width = surface.canvas.height = 1;
+  }
+  return tex;
+}
+function tile(tex, x = 1, y = 1) {
+  tex.wrapS = tex.wrapT = T3.RepeatWrapping;
+  tex.repeat.set(x, y);
+  return tex;
+}
+function smoothLookup(curve, x, j) {
+  const last = curve.length - 1;
+  if (x <= curve[0][0]) return curve[0][j];
+  if (x >= curve[last][0]) return curve[last][j];
+  let i = 0;
+  while (i + 1 < last && x > curve[i + 1][0]) i++;
+  const a = curve[i], b = curve[i + 1], d = b[0] - a[0], t2 = (x - a[0]) / d;
+  const slope2 = (k) => (curve[k + 1][j] - curve[k][j]) / (curve[k + 1][0] - curve[k][0]);
+  const mean = (u, v) => u * v <= 0 ? 0 : 2 * u * v / (u + v);
+  const m = slope2(i), ma = i === 0 ? m : mean(slope2(i - 1), m), mb = i + 1 === last ? m : mean(m, slope2(i + 1));
+  return a[j] + d * t2 * (ma + t2 * (3 * m - 2 * ma - mb + t2 * (ma + mb - 2 * m)));
+}
+function batch(parent, descend = false, combine3) {
+  const groups2 = /* @__PURE__ */ new Map();
+  parent.updateWorldMatrix(true, true);
+  const parentInv = parent.matrixWorld.clone().invert();
+  const gather = (v) => {
+    if (!(v instanceof T3.Mesh) || v instanceof T3.InstancedMesh || Array.isArray(v.material) || v.userData.live) return;
+    const key2 = combine3?.(v.material) ?? v.material, list = groups2.get(key2) || [];
+    list.push(v);
+    groups2.set(key2, list);
+  };
+  if (descend) parent.traverse(gather);
+  else parent.children.forEach(gather);
+  for (const [m, objects] of groups2) {
+    if (objects.length < 2 && !m.vertexColors) continue;
+    let count2 = 0, ic = 0;
+    for (const ob of objects) {
+      count2 += ob.geometry.attributes.position.count;
+      ic += ob.geometry.index?.count || ob.geometry.attributes.position.count;
+    }
+    const pos = new Float32Array(count2 * 3), nor = new Float32Array(count2 * 3), uv8 = new Float32Array(count2 * 2), idx = count2 > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
+    const colors2 = m.vertexColors ? new Float32Array(count2 * 3) : null;
+    let offset = 0, first = 0, casts = false, receives = false;
+    const point = V(), matrix = new T3.Matrix4(), normal = new T3.Matrix3();
+    for (const v of objects) {
+      matrix.multiplyMatrices(parentInv, v.matrixWorld);
+      normal.getNormalMatrix(matrix);
+      const g2 = v.geometry, p = g2.attributes.position, n = g2.attributes.normal, tex = g2.attributes.uv;
+      for (let i = 0; i < p.count; i++) {
+        const addr = (offset + i) * 3;
+        point.fromBufferAttribute(p, i).applyMatrix4(matrix);
+        pos[addr] = point.x;
+        pos[addr + 1] = point.y;
+        pos[addr + 2] = point.z;
+        if (colors2) v.material.color.toArray(colors2, addr);
+        if (n) {
+          point.fromBufferAttribute(n, i).applyNormalMatrix(normal);
+          nor[addr] = point.x;
+          nor[addr + 1] = point.y;
+          nor[addr + 2] = point.z;
+        }
+        if (tex) {
+          uv8[(offset + i) * 2] = tex.getX(i);
+          uv8[(offset + i) * 2 + 1] = tex.getY(i);
+        }
+      }
+      if (g2.index) for (let j = 0; j < g2.index.count; j++) idx[first++] = offset + g2.index.getX(j);
+      else for (let j = 0; j < p.count; j++) idx[first++] = offset + j;
+      offset += p.count;
+      casts ||= v.castShadow;
+      receives ||= v.receiveShadow;
+      v.removeFromParent();
+    }
+    const g = new T3.BufferGeometry();
+    for (const [key2, arr, size4] of [["position", pos, 3], ["normal", nor, 3], ["uv", uv8, 2]]) g.setAttribute(key2, new T3.BufferAttribute(arr, size4));
+    if (colors2) g.setAttribute("color", new T3.BufferAttribute(colors2, 3));
+    g.setIndex(new T3.BufferAttribute(idx, 1));
+    const merged = mesh(parent, g, m, 0, 0, 0, casts);
+    merged.receiveShadow = receives;
+  }
+}
+var prints = /* @__PURE__ */ new Map();
+var images = /* @__PURE__ */ new WeakSet();
+var holdings = /* @__PURE__ */ new WeakMap();
+function sharedTexture(owner, id, draw) {
+  let sheet = prints.get(id);
+  if (!sheet) {
+    const texture10 = draw();
+    images.add(texture10);
+    sheet = { id, texture: texture10, users: 0 };
+    prints.set(id, sheet);
+  }
+  let set2 = holdings.get(owner);
+  if (!set2) {
+    set2 = /* @__PURE__ */ new Set();
+    holdings.set(owner, set2);
+  }
+  if (!set2.has(sheet)) {
+    sheet.users++;
+    set2.add(sheet);
+  }
+  return sheet.texture;
+}
+function destroy(root, materials = true) {
+  const mats = /* @__PURE__ */ new Set(), geos = /* @__PURE__ */ new Set(), maps = /* @__PURE__ */ new Set();
+  root.traverse((obj) => {
+    const set2 = holdings.get(obj);
+    if (set2 && materials) {
+      for (const sheet of set2) if (--sheet.users === 0) {
+        prints.delete(sheet.id);
+        maps.add(sheet.texture);
+      }
+      holdings.delete(obj);
+    }
+    if (obj instanceof T3.Mesh || obj instanceof T3.Line || obj instanceof T3.Points) {
+      geos.add(obj.geometry);
+      if (obj instanceof T3.InstancedMesh) obj.dispose();
+      if (materials) for (const m of Array.isArray(obj.material) ? obj.material : [obj.material]) if (!m.userData.shared) mats.add(m);
+    }
+  });
+  for (const g of geos) g.dispose();
+  for (const m of mats) {
+    for (const value of Object.values(m)) if (value instanceof T3.Texture && !value.isRenderTargetTexture && !images.has(value)) maps.add(value);
+    m.dispose();
+  }
+  for (const t2 of maps) t2.dispose();
+  root.removeFromParent();
+}
+

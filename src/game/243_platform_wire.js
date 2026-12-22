@@ -115,7 +115,7 @@ var limits = [
 var carFields = new Fields(limits);
 function row(c, ack = 0, ghost = false) {
   const t2 = c.timing, j = c.service, f = c.wheels, command = c.raw;
-  const bits2 = +t2.armed + 2 * +t2.clean + 4 * +t2.missed + 8 * +(c.shield > 0) + 16 * +command.hand + 32 * +c.canReverse + c.serial % 1024 * 64;
+  const bits2 = +t2.armed + 2 * +t2.clean + 8 * +(c.shield > 0) + 16 * +command.hand + 32 * +c.canReverse + c.serial % 1024 * 64;
   const condition = round(clamp(f.reduce((v, d) => v + d.temp, 0) * 0.25, 0, 299)) * 101 + round(clamp(f.reduce((v, d) => v + d.wear, 0) * 0.25) * 100);
   const last = t2.laps.at(-1), first = t2.lap > 1 ? t2.laps.at(-2) : void 0;
   const sector = Number(t2.valid) + Number(!!last?.legal) * 2 + (t2.section << 2) + 16 * round(clamp(t2.off * 100, 0, 255)) + 4096 * round(clamp(t2.wrong * 100, 0, 255)) + Number(!!first?.legal) * 1048576;
@@ -394,7 +394,6 @@ function adopt(w, c, p) {
   else c.service.jack = 0;
   t2.armed = !!(p[12] & 1);
   t2.clean = !!(p[12] & 2);
-  t2.missed = !!(p[12] & 4);
   t2.finish = p[15] < 0 ? -1 : p[15] / HZ;
   t2.lapStart = p[23] / HZ;
   const lap = p[14] >> 7, gate = p[14] % 128, marked = p[42];

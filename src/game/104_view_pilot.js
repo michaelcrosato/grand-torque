@@ -165,9 +165,9 @@ function gloves(parent, suit, glove, canvas, decal2) {
   }
   return result;
 }
-function driveArms(arms, e2, q2) {
+function driveArms(arms, e2, q2, hands) {
   for (const a of arms) {
-    const pose4 = grasp(e2, q2, a.side);
+    const pose4 = grasp(e2, q2, a.side, hands?.[a.side < 0 ? 0 : 1]);
     between(a.arm, pose4.shoulder, pose4.elbow);
     between(a.sleeve, pose4.elbow, pose4.wrist);
     between(a.wrist, pose4.wrist, pose4.point);

@@ -3,7 +3,8 @@ function nextGate(c, r) {
   const t2 = c.timing;
   return t2.armed ? t2.lap * r.L + r.gates[t2.gate] : 0;
 }
-function legalLane(c, r) {
+/** On the road, or in the pit lane where that belongs to the car. */
+function onCourse(c, r) {
   if (Math.abs(c.d) <= c.p.half + 0.08) return true;
   const rel = r.rel(c.s), d = c.d * r.dir;
   return r.id !== "yard" && d >= 0 && d < c.p.right + c.p.left && inPitSpan(rel) && (c.service.state !== "out" || Math.abs(rel) > 113 && d < 12);
@@ -17,62 +18,47 @@ function arm(c, t2) {
   a.valid = true;
   a.gate = 0;
 }
+// The course is lined with barriers all the way round, so nobody can cut it short. A line counts however it's crossed: on
+// the road, on the grass or sideways. Leaving the road costs what the grass costs, and nothing else.
 function gates(w, c, old, dt = DT, metres = dt * c.speed) {
   const r = w.track, a = c.timing;
   if (a.finish >= 0) return;
-  const legal = legalLane(c, r);
   const delta = c.s - old;
   a.wrong = delta < -3e-3 && c.speed > 1.4 ? a.wrong + dt : Math.max(0, a.wrong - dt * 2);
-  if (!legal) {
-    a.off += dt;
-    a.clean = false;
-    a.valid = false;
-    if (a.off === dt) emit(w, "cut", c);
-  } else a.off = 0;
-  const g = nextGate(c, r);
-  const continuous = Math.abs(delta) < Math.max(4, c.speed * dt * 2 + 0.4);
-  const crossing = delta > 0 && old <= g && c.s >= g;
-  const passed = crossing && legal && continuous;
-  if (passed) {
-    const t2 = Math.max(0, w.time - dt + dt * (g - old) / delta);
+  a.off = onCourse(c, r) ? 0 : a.off + dt;
+  for (let g = nextGate(c, r); delta > 0 && c.s >= g; g = nextGate(c, r)) {
+    const t2 = Math.max(0, w.time - dt + dt * clamp((g - old) / delta));
     a.gateS = g;
-    a.missed = false;
     emit(w, "gate", c, g, -1, t2);
     if (!a.armed) {
       arm(c, t2);
       a.gridTime = t2;
-    } else {
-      const local2 = r.gates[a.gate++];
-      if (local2 === r.sections[0] || local2 === r.sections[1] || local2 === r.L) {
-        a.splits.push(t2 - a.sectionStart);
-        a.section++;
-        a.sectionStart = t2;
-        emit(w, "split", c, a.section, -1, t2);
-      }
-      if (local2 === r.L) {
-        const time = t2 - a.lapStart;
-        const legal2 = a.valid && (a.lap !== 0 || c.entry.station <= 0);
-        a.laps.push({ start: a.lapStart, end: t2, time, sectors: a.splits.slice(), legal: legal2 });
-        if (legal2) a.best = Math.min(a.best, time);
-        a.lap++;
-        emit(w, "lap", c, a.lap, -1, t2);
-        if (a.lap === w.spec.laps && w.spec.laps > 0 && w.spec.rule !== "trial" && w.spec.rule !== "practice" && !w.goal) {
-          a.finish = t2 + a.penalty;
-          a.atFlag = { distance: Math.max(0, c.dist - clamp((w.time - t2) / dt) * metres), tyre: c.setup.tyre };
-          emit(w, "finish", c, a.finish, -1, t2);
-        }
-        arm(c, t2);
-      }
+      continue;
     }
-  } else if (crossing || c.s > g + 0.05) {
-    if (!a.missed) emit(w, "cut", c);
-    a.missed = true;
-    a.valid = a.clean = false;
+    const local2 = r.gates[a.gate++];
+    if (local2 === r.sections[0] || local2 === r.sections[1] || local2 === r.L) {
+      a.splits.push(t2 - a.sectionStart);
+      a.section++;
+      a.sectionStart = t2;
+      emit(w, "split", c, a.section, -1, t2);
+    }
+    if (local2 !== r.L) continue;
+    const time = t2 - a.lapStart;
+    // Only a lap from line to line is one: not the rest of the lap for a car that set off half-way round.
+    const legal2 = a.valid && (a.lap !== 0 || c.entry.station <= 0);
+    a.laps.push({ start: a.lapStart, end: t2, time, sectors: a.splits.slice(), legal: legal2 });
+    if (legal2) a.best = Math.min(a.best, time);
+    a.lap++;
+    emit(w, "lap", c, a.lap, -1, t2);
+    if (a.lap === w.spec.laps && w.spec.laps > 0 && w.spec.rule !== "trial" && w.spec.rule !== "practice" && !w.goal) {
+      a.finish = t2 + a.penalty;
+      a.atFlag = { distance: Math.max(0, c.dist - clamp((w.time - t2) / dt) * metres), tyre: c.setup.tyre };
+      emit(w, "finish", c, a.finish, -1, t2);
+    }
+    arm(c, t2);
+    if (a.finish >= 0) break;
   }
-  const n = nextGate(c, r);
-  if (!legal || a.missed || !continuous) return;
-  const limit = passed ? c.s : Math.min(c.s, a.credit + Math.max(0, delta));
-  a.credit = clamp(limit, a.gateS, Math.max(a.gateS, n - 1e-3));
+  a.credit = clamp(c.s, a.gateS, Math.max(a.gateS, nextGate(c, r) - 1e-3));
   if (Math.abs(c.d) < c.p.half - 1.1 && Math.abs(angle(c.yaw - c.p.yaw)) < 0.55 && c.speed > 0.9 && !c.shield && c.service.state === "out" && delta >= 0) {
     a.safe = Math.min(c.s, a.credit);
   }
@@ -84,11 +70,10 @@ function reset(w, c) {
   const { s, d } = clearSpace(w, c, limit);
   c.shield = protectedSeconds;
   place(c, w.track, s, d, 0);
-  t2.valid = t2.clean = false;
-  t2.missed = false;
+  // Whoever drives it starts afresh too, and doesn't go on backing out of where it was.
+  Object.assign(c.brain, { side: 0, until: 0, stuck: 0, back: 0, mark: -Infinity });
   t2.wrong = 0;
   t2.credit = clamp(c.s, t2.gateS, nextGate(c, w.track) - 1e-3);
-  if (!w.spec.online && ["race", "versus", "team"].includes(w.spec.rule)) t2.penalty += w.tune.penalty;
   c.reset = -1;
   emit(w, "reset", c);
 }

@@ -596,16 +596,16 @@ var HUD = class {
     }
     if (w.spec.service && a.finish < 0 && ui.count >= 0 && !ui.tile) this.draw.stop(w, c, ui, top3);
     let warning = "", bg = "#a8281ce5", protectedCar = false;
-    const off = a.off > 0.78 || Math.abs(c.d) > c.p.half + 1.84;
+    // Running wide is part of racing. Help is for whoever is stuck out there.
+    const stuck = a.off > 2 && c.speed < 4;
     if (a.finish >= 0) {
       warning = t("hud.over");
       bg = dark;
     } else if (c.reset > 0) {
       warning = t("hud.resetting");
       bg = "#132631f0";
-    } else if (a.missed) warning = t("hud.missed") + "   " + t("hud.recover");
-    else if (a.wrong > 0.8) warning = t("hud.wrong");
-    else if (off && c.service.state === "out") warning = t("hud.recover");
+    } else if (a.wrong > 0.8) warning = t("hud.wrong");
+    else if (stuck && c.service.state === "out") warning = t("hud.recover");
     else if (c.shield > 0) {
       warning = protectedLabel(c);
       bg = "#063b40ef";
@@ -618,10 +618,10 @@ var HUD = class {
       const slim = touch && tall;
       const hold = a.finish < 0 && c.reset > 0;
       const width = Math.min(middleSpace, W * (slim ? 0.482 : 0.74), Math.max(hold ? 244 : 165, warning.length * 14 + 51));
-      const two = slim && (!hold && a.missed || protectedCar && a.penalty > 0), y = stacked ? Math.max(w.grace > 0 ? 298 : 268, H * 0.286) : H * 0.286;
+      const two = slim && protectedCar && a.penalty > 0, y = stacked ? Math.max(w.grace > 0 ? 298 : 268, H * 0.286) : H * 0.286;
       q2.block(mid2 - width / 2, y, width, two ? 65 : 43, bg, 4);
-      if (two) q2.text(t(protectedCar ? "hud.protected" : "hud.missed"), mid2, y + 18, 22, paper, "center", 700, false, width - 22);
-      q2.text(two ? protectedCar ? protectedLabel(c, true) : t("hud.recover") : warning, mid2, y + (two ? 47 : 23), two ? 21 : 24, paper, "center", 700, false, width - 23);
+      if (two) q2.text(t("hud.protected"), mid2, y + 18, 22, paper, "center", 700, false, width - 22);
+      q2.text(two ? protectedLabel(c, true) : warning, mid2, y + (two ? 47 : 23), two ? 21 : 24, paper, "center", 700, false, width - 23);
       if (hold) {
         q2.block(mid2 - width / 2, y + 41, width, 5, "#1e313c", 1);
         q2.block(mid2 - width / 2, y + 41, clamp(c.reset / holdReset) * width, 5, amber2, 1);

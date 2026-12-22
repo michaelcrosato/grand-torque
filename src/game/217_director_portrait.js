@@ -57,7 +57,8 @@ var PortraitCamera = class {
   // pre-existing collection if an older save has only the five car records.
   prepare(done) {
     const g = this.game, p = g.profile;
-    if (!p.portrait || this.current) {
+    // The picture is taken on the flat screen. With a headset on it waits until the player is back there.
+    if (!p.portrait || this.current || g.vr.active) {
       done();
       return;
     }

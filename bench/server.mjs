@@ -10,10 +10,10 @@
 import { createServer } from 'node:http';
 import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { beside } from './beside.mjs';
 import { gzipSync } from 'node:zlib';
 
-export const HUB = process.env.HUB || fileURLToPath(new URL('../../../../52in1', import.meta.url));
+export const HUB = process.env.HUB || beside('52in1');
 const COMPANION = '<script src="/lib/hub/companion.js"></script>';
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.bin': 'application/octet-stream', '.wasm': 'application/wasm', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png', '.jpg': 'image/jpeg', '.ktx2': 'image/ktx2', '.txt': 'text/plain; charset=utf-8' };
 const TEXT = /^\.(html?|m?js|css|json|svg|txt|xml|wasm)$/;

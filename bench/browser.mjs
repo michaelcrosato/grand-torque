@@ -3,11 +3,11 @@ import { createRequire } from 'node:module';
 import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { beside } from './beside.mjs';
 
 const WORK = process.env.BENCH_TMP || path.join(tmpdir(), 'grand-torque-bench');
 mkdirSync(WORK, { recursive: true });
-export const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || fileURLToPath(new URL('../../../../my-game-audio/node_modules/playwright-core', import.meta.url)));
+export const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT || beside('my-game-audio/node_modules/playwright-core'));
 export const GPU = ['--enable-gpu', '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--enable-features=Vulkan', '--use-angle=vulkan', '--autoplay-policy=no-user-gesture-required', '--disable-background-networking'];
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 const IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';

@@ -39,14 +39,19 @@ function controls(e2, v) {
 var upper = 0.293;
 var lower = 0.264;
 var gripAngle = 1.021;
-function grasp(e2, q2, side2) {
+/** Where an arm is. `own`: a player's own hand in a headset, held out where it really is or, once it has hold of it, on the rim. */
+function grasp(e2, q2, side2, own) {
   const [x, y, z] = cars_default[e2.model].cockpit;
-  const digital = e2.model === "vela", a = side2 * gripAngle;
+  const digital = e2.model === "vela", a = own?.rim ?? side2 * gripAngle;
   const rotation2 = tilt.clone().multiply(around(q2.turn));
   const rim3 = rimPoint(digital, a).applyQuaternion(rotation2).add(q2.hub);
   const palm = rotation2.multiply(around(a - side2 * Math.PI * 0.5));
-  const h = side2 > 0 ? q2.reach : 0, j = side2 > 0 ? q2.take : 0;
+  const h = side2 > 0 && !own ? q2.reach : 0, j = side2 > 0 && !own ? q2.take : 0;
   const point = rim3.clone();
+  if (own && own.on < 1) {
+    point.lerp(V(x, y + eyeRise(e2.model), z).add(own.point), 1 - own.on);
+    palm.slerp(own.palm, 1 - own.on);
+  }
   if (j > 0) {
     const hold = new T4.Quaternion().setFromAxisAngle(Z, q2.pull - Math.PI * 0.5);
     hold.multiply(new T4.Quaternion().setFromAxisAngle(Y, 0.278));

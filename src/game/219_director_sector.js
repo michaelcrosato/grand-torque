@@ -47,11 +47,9 @@ var Notebook = class {
   event(w, e2) {
     const a = this.active;
     if (!a || a.result || e2.actor !== w.cars[0].entry.id) return;
-    if (e2.kind === "reset" || e2.kind === "cut" || e2.kind === "rail") a.valid = false;
     if (e2.kind !== "gate" || Math.abs(e2.value - a.end) > 1e-4) return;
     this.check(w);
     const c = w.cars[0];
-    a.valid &&= c.timing.clean;
     a.result = { time: e2.t, speed: c.speed * 3.6, setup: { ...w.spec.grid[0].setup } };
     if (!a.adjusted) {
       const key2 = sameConditions(a.test);

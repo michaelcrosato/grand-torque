@@ -91,7 +91,6 @@ function timing(track, s) {
     penalty: 0,
     finish: -1,
     wrong: 0,
-    missed: false,
     off: 0,
     rank: 1,
     prior: 1,
@@ -143,7 +142,7 @@ function spawn(track, entry4, index2 = 0) {
     ghost: entry4.ghost,
     serial: 0,
     shield: 0,
-    brain: { side: 0, until: 0, pace: 1, stuck: 0, back: 0, command: neutral(), aim: 0 }
+    brain: { side: 0, until: 0, pace: 1, stuck: 0, back: 0, mark: -Infinity, since: 0, command: neutral(), aim: 0 }
   };
   place(c, track, entry4.station, entry4.lateral, entry4.speed);
   return c;

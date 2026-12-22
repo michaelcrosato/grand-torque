@@ -240,7 +240,7 @@ var View = class {
     this.setLight(w);
     if (this.road) this.road.version = -1;
   }
-  sync(w, f, t2, override, seatDetail, gripTurn) {
+  sync(w, f, t2, override, seatDetail, seat2) {
     if (w !== this.active) this.setWorld(w);
     if (this.surround) this.surround.active.value = 0;
     const sweep = wiper(t2 + w.weather.offset, w.weather.rain, w.weather.kind, w.tune.rain);
@@ -263,7 +263,7 @@ var View = class {
         car2.pose(p);
       } else {
         if (!seatDetail) car2.interior(false);
-        car2.sync(p, t2, w.weather.rain * (1 - shelter(w.track, p.s)), p.fitted ?? c.setup.tyre, p.fitted && p.booking ? p.booking : c.service.tyre, sweep, w.track, w.spec.service ? c.service.box : void 0, !!seatDetail, i ? void 0 : gripTurn);
+        car2.sync(p, t2, w.weather.rain * (1 - shelter(w.track, p.s)), p.fitted ?? c.setup.tyre, p.fitted && p.booking ? p.booking : c.service.tyre, sweep, w.track, w.spec.service ? c.service.box : void 0, !!seatDetail, i ? void 0 : seat2);
       }
       car2.m.white.color.set(14809343).multiplyScalar(1.96 + lightNeed(w, p) * 5.26);
       return p;

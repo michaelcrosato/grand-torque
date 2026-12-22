@@ -73,7 +73,6 @@ function followClock(tape, now, c, i) {
         if (e2.t >= t2.lapStart) t2.valid = false;
         t2.clean = false;
       }
-      if (e2.kind === "reset" && ["race", "team", "versus"].includes(tape.spec.rule) && !tape.spec.online) t2.penalty += defaults.penalty;
       if (e2.kind === "finish") {
         t2.finish = e2.value;
         t2.penalty = Math.max(0, e2.value - e2.t);

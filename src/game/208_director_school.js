@@ -274,7 +274,6 @@ var School = class {
       custom: body,
       defaultIndex: 0
     });
-    if (g.vr.active) g.vr.finish();
   }
 };
 

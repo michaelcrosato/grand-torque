@@ -8,8 +8,9 @@
 <meta name="hub:catalogue" content="1">
 <meta name="hub:type" content="Game">
 <meta name="hub:genre" content="Racing">
-<meta name="hub:tags" content="3d, vehicles, gamepad, touch, race">
-<meta name="hub:controls" content="WASD to drive P1; arrows to drive P2; left stick to steer; R2 to accelerate; L2 to brake; C to change view; Esc to pause; touch to drive">
+<meta name="hub:tags" content="3d, vehicles, gamepad, touch, vr, race">
+<meta name="hub:vr" content="controllers">
+<meta name="hub:controls" content="WASD to drive P1; arrows to drive P2; left stick to steer; R2 to accelerate; L2 to brake; C to change view; Esc to pause; touch to drive; grip to steer in VR">
 <meta name="hub:model" content="GPT-6.3 Astra">
 <meta name="hub:harness" content="Codex CLI">
 <meta name="hub:session" content="1">
@@ -461,7 +462,7 @@
       if (safeRetry || globalThis.__torqueVR) {
         globalThis.__torqueGraphics.recover();
         const url = new URL(location.href);
-        url.searchParams.delete("vr");
+        url.searchParams.set("vr", "0");
         url.searchParams.set("graphics", "safe");
         location.replace(url);
       } else location.reload();
@@ -582,9 +583,7 @@
         } catch {}
       }
     }
-    $("advice").textContent = globalThis.__torqueVR && window.L.lang === "en" && tip % 2
-      ? (tip % 4 === 1 ? "Preparing the cockpit and mirrors now keeps the first lap smoother." : "Sit facing forward. Press C or Y / △ to center the view.")
-      : t(id);
+    $("advice").textContent = globalThis.__torqueVR && tip % 2 ? t("vr.hold") : t(id);
   }
   advice();
   let tipTimer = setInterval(advice, 4800);
@@ -595,7 +594,7 @@
     if ((globalThis.__matrixLite || window.boot.brief) && !window.AIHub.active && units <= 52) units *= 96 / 52;
     const done = Math.max(completed, Math.min(100, Math.floor(units)));
     if (done === completed) return;
-    completed = done;
+    completed = window.boot.done = done;
     // Some devices stop completing GPU work without reporting a loss.
     // Offer a way out on a stall, never advance progress or restart on a timer.
     if (activeStep === 3 && !window.AIHub.active) {
@@ -636,7 +635,7 @@
       if (playPhase !== phase) signal(playPhase = phase);
     },
     // Only the landing page's Play link can ask its frame for the rain race.
-    rain: window.parent !== window && q.get("first-race") === "rain" &&
+    rain: window.parent !== window && q.get("first-race") === "rain" && !globalThis.__torqueVR &&
       !window.AIHub.active && !["aihub", "matrixTest", "noui", "vr"].some(key => q.has(key)),
     noui: q.has("noui"),
     failed: false,
@@ -662,18 +661,26 @@
     },
     drive: false,
     offerDrive,
-    offerVR(enabled, enter) {
+    // `door`: the page is made for a headset, and this is the way in. It stays, should the headset come off again.
+    offerVR(enabled, enter, words, detail, door = false) {
       if (controls.signal.aborted || window.boot.drive || window.boot.failed || window.playQueue.length) return;
       headset.hidden = !enabled;
+      headset.classList.toggle("door", door);
       if (!enabled) return;
-      const en = window.L.lang === "en", detail = document.createElement("small");
-      detail.textContent = en ? "Reload in WebGL2" : t("menu.restart") + " · WebGL2";
-      headset.lastElementChild.replaceChildren(en ? "Prepare VR" : "VR", detail);
+      const small = document.createElement("small");
+      small.textContent = detail;
+      headset.lastElementChild.replaceChildren(words, ...detail ? [small] : []);
       headset.onclick = () => {
         if (headset.hidden || window.boot.drive || window.playQueue.length) return;
-        dismissDrive();
+        if (!door) dismissDrive();
         enter();
       };
+    },
+    /** What detail() says, for a player who can't see the page: nothing to wait for. */
+    report(task, done, detail, next) {
+      if (window.boot.failed) throw new Error("Startup stopped");
+      status(task, detail, next);
+      mark(done);
     },
     // Reuse the animated loading screen for a newly selected car or circuit.
     preflight: () => {
@@ -681,6 +688,7 @@
       clearTimeout(slow);
       clearInterval(tipTimer);
       completed = activeStep = -1;
+      window.boot.done = 0;
       retry.hidden = true;
       advice();
       tipTimer = setInterval(advice, 4800);

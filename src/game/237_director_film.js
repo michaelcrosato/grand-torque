@@ -81,7 +81,7 @@ var Films = class {
     };
   }
   start(id, idle = false, finish) {
-    if (this.game?.vr.busy || this.game?.vr.active || this.game?.vr.pending || this.game?.phase === "vrgrid") return finish?.();
+    if (globalThis.__torqueVR) return finish?.();
     if (this.game?.rest) return this.game.finish(() => this.start(id, idle, finish));
     const { view: v, sound: a } = this.host;
     const clip = clips_default.find((c) => c.id === id);

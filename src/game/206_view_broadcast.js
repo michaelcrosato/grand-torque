@@ -87,8 +87,8 @@ var Broadcast = class {
       const speed = a.finish >= 0 ? t("hud.over") : t("hud.speedguide", { speed: Math.round(c.speed * 3.6) });
       q2.text(speed, x + 21, yy + 26, 26, paper, "left", 750, false, rw * 0.56);
       const hold = c.reset > 0;
-      const labelRight = hold ? t("hud.resetting") : a.missed ? t("hud.missed") : a.wrong > 0.8 ? t("hud.wrong") : c.shield > 0 ? protectedLabel(c, true) : t("hud.gear") + " " + (c.gear < 0 ? "R" : c.gear);
-      q2.text(labelRight, x + rw - 16, yy + 26, 22, a.missed ? amber2 : c.shield > 0 ? green : muted, "right", 600, false, rw * 0.361);
+      const labelRight = hold ? t("hud.resetting") : a.wrong > 0.8 ? t("hud.wrong") : c.shield > 0 ? protectedLabel(c, true) : t("hud.gear") + " " + (c.gear < 0 ? "R" : c.gear);
+      q2.text(labelRight, x + rw - 16, yy + 26, 22, c.shield > 0 ? green : muted, "right", 600, false, rw * 0.361);
       if (hold) q2.block(x, yy + 48, rw * clamp(c.reset / holdReset), 4, amber2, 1);
     }
     const edge3 = y;

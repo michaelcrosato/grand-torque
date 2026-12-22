@@ -96,7 +96,10 @@ var Menu = class {
   get current() {
     return this.choices[this.index];
   }
+  /** Lines that have no place where the menu shows now: see vr/session.ts. */
+  barred = null;
   open(panel5) {
+    if (this.barred) panel5 = { ...panel5, choices: panel5.choices.filter((c) => !this.barred.has(c.key)) };
     this.wake();
     this.strip?.close();
     this.strip = void 0;

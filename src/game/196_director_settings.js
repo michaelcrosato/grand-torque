@@ -38,9 +38,12 @@ var Preferences = class {
     this.store.save();
     this.onApply();
   };
+  /** The page of settings for a headset, while there is one. */
+  headset = null;
   open = (back, restart, paused = false) => {
     const again = () => this.open(back, restart, paused), menu = this.menu;
     menu.open({ name: "settings", back, choices: [
+      ...this.headset?.active ? [button("vroptions", () => this.headset.options(again), "VR")] : [],
       button("display", () => this.display(again, paused)),
       button("assists", () => this.assists(again, restart)),
       button("controls", () => this.controls(again)),
@@ -116,14 +119,11 @@ var Preferences = class {
       const pixels = canvas.width + " × " + canvas.height + " · " + document.body.dataset.renderer;
       return en ? pixels + " · Changes immediately." : pixels;
     });
-    const graphics = globalThis.__torqueVR ? {
-      ...button("graphics", () => {}, en ? "Graphics" : t("setting.effects"), en ? "Return to the title and choose Standard graphics to restore your settings." : t("menu.title")),
-      disabled:true
-    } : button("graphics", () => this.graphics(() => this.display(back, paused), paused),
+    const graphics = button("graphics", () => this.graphics(() => this.display(back, paused), paused),
       en ? "Graphics" : t("setting.effects"), en ? "Changes scenery, shadows and reflections. Requires a reload." : t("menu.restart"));
     this.menu.open({ name: "display", back, choices: [
       resolution,
-      { ...graphics, tag: globalThis.__torqueVR ? "VR · WebGL2" : status },
+      { ...graphics, tag: status },
       cycle("hud", t("setting.hud"), [0, 1], () => s.hud, (v) => this.set("hud", v), (v) => t(v ? "option.minimal" : "option.full")),
       this.flag("large"),
       this.flag("contrast"),

@@ -2,8 +2,9 @@
 
 Grand Torque by GPT-6.3 Astra persistent (`GrandTourDeTorque-GranTurismo7-gpt-6.3-astra-persistent-20261212-062233`, on
 52in1 as Grand Torque) as it stood there on 20 December 2026, with its touch and VR controls and its rainy first race.
-Same game, same cars, courses, rules, sound and 80 languages. What changed is how fast it opens, how much it downloads
-and how smoothly it runs, on phones first.
+Same game, same cars, courses, sound and 80 languages. First changed was how fast it opens, how much it downloads and
+how smoothly it runs, on phones first. Then, on 22 December, everything about playing it in a headset, and the track
+rules, both of which the owner found frustrating.
 
 Nothing here is recorded as a run: the folder is outside `runs/`. 52in1 serves what `build.mjs` makes, so the game is
 changed here and built again, never in 52in1's copy.
@@ -66,6 +67,48 @@ tools/to-hub.sh ~/dev/52in1-worktree        # into a checkout of 52in1, whose CL
 `src/game/` holds the game, one file per source file of the original, in the order they're joined; all of them share one
 scope. `src/page.html` is the page with a `{{file}}` where each part goes. `node build.mjs --quick` leaves the served
 code readable.
+
+## With a headset on
+
+VR is a whole visit, not one race. A headset's own browser gets the VR page by itself (`?vr=0` is the flat one): one
+button that's there after a second or two, and everything after it happens in the headset, loading included. The player
+arrives in the club's garage with the game's own menu, races from the driver's seat, and is back in the garage after
+that. Only "Leave VR" ends it, or the headset itself, and a race it interrupts waits for them.
+
+| | |
+|---|---|
+| Wheel | Squeeze one grip or both to take hold of it, near the rim or with the hands in the lap. Let go whenever: it straightens itself, as in any car, and nothing pauses |
+| Stick | The left one steers at any time, for whoever doesn't want the wheel |
+| Pedals | Right trigger gas, left trigger brake and reverse |
+| Buttons | A handbrake, B pause and back, X tyres in races with a pit stop, Y held puts the car back on the road, a stick held down looks straight ahead anew |
+| Menus | Point and pull the trigger, or use the sticks and A and B. All of the game's are there, in every language, but for replays, photos, the album and playing with others |
+| Something else | A keyboard or a gamepad takes over from its first press, and the controllers from theirs |
+
+`240b` to `240f` in `src/game/`: the scenery a headset draws, the hands and the wheel, the boards the menus are drawn on
+(they read the page's own menu, so there's only one of each), the places, and the session. Settings, VR has the rest:
+how far the wheel turns, seat height, a comfort view, sharpness.
+
+**As sharp as it stays smooth.** The garage and the road each find their own picture size from how many pictures come
+late, and remember it. If a smaller picture doesn't help, there's simpler scenery instead (`measure` in `240f`).
+
+**What a headset does that an emulator doesn't.** Its browser may stop the page's own clock (`requestAnimationFrame`)
+while somebody is in VR, as Quest's has been reported to, and three.js r180 waits for that one to learn that its shaders
+are ready: without `PageClock` (`240e`) loading in the headset would then never end. `bench/headset.mjs` stops the clock
+as well, so every check runs that way.
+Under WebGL three.js also forgets a picture's depth buffer each time its size changes and never frees vertex arrays
+(`clearUp`), and it numbers buffers so that no two shaders are ever alike (`keepShaders`).
+
+## The rules
+
+Nothing is held against a driver any more: no gates to hit, no invalid laps, no time added for leaving the road or being
+put back on it, in any kind of race. The course has barriers all the way round, so there's no short cut to guard
+against, and grass is slow enough by itself. Laps count from line to line however they were driven. The bonus for a clean
+race depends on contact with other cars alone. Driving tests keep what they are about: cones to drive between, a box to
+stop in, pools to avoid.
+
+Rivals wait for nobody forever: two side by side no longer brake for each other, and one that gets nowhere for eight
+seconds is put back on the road. Before, six test races out of six ended in a pile-up that nobody ever left
+(`bench/rules.mjs`).
 
 ## What was slow, and what was done
 
@@ -135,7 +178,8 @@ They use Playwright from my-game-audio and 52in1's library shelf, checked out be
 | `drive.mjs`, `lap.mjs` | Frames while racing, and the first lap of a visit |
 | `gputime.mjs` | What a frame costs the graphics chip itself |
 | `looks.mjs` | The same moments in both, compared pixel by pixel |
-| `vr.mjs` | The headset version, with Meta's emulator |
+| `vr.mjs` | A whole visit with a headset on, in Meta's emulator (`headset.mjs`): the controls, every menu and event, leaving at bad moments, standstills, memory |
+| `rules.mjs` | Races and lessons driven through the simulation: laps on the grass count, resets cost nothing, rivals get to the flag |
 | `engines.mjs` | Safari's and Firefox's engines: menu, race, and what the shakedown makes of them |
 | `shaders.mjs`, `draws.mjs`, `textures.mjs`, `profile.mjs`, `tree.mjs`, `timeline.mjs` | Where the time goes |
 

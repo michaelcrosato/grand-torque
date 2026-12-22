@@ -1,18 +1,5 @@
 // src/view/first.ts
 const T2=__webgpu;
-async function programs(r, scene, cam) {
-  const before = r.getRenderTarget();
-  const target = r._getFrameBufferTarget?.();
-  if (!target) return;
-  scene.updateMatrixWorld();
-  cam.updateMatrixWorld();
-  r.setRenderTarget(target);
-  try {
-    await r.compileAsync(scene, cam);
-  } finally {
-    r.setRenderTarget(before);
-  }
-}
 // Work against the live renderer, scene, lights and camera. Three r180 caches
 // render objects by those identities and by the target's attachment format.
 // A single grid view misses everything behind the car or around the corner.
@@ -26,9 +13,9 @@ async function loadTurn() {
 }
 let breathed = 0;
 /** Lets the loading screen draw and answer, but no more often than an eye could tell. */
-async function breathe() {
+async function breathe(every = 70) {
   const now = performance.now();
-  if (now - breathed < 70) return;
+  if (now - breathed < every) return;
   if (globalThis.scheduler?.postTask) await scheduler.postTask(() => {}, { priority: "user-visible" });
   else await new Promise((resolve) => setTimeout(resolve, 0));
   breathed = performance.now();
@@ -39,8 +26,8 @@ async function breathe() {
  * the browser compiles on other threads while the next part of the game is put together here.
  */
 const brewed = /* @__PURE__ */ new WeakMap();
-async function brew(view, roots, progress) {
-  const { r, scene } = view, studio = view instanceof Garage, camera = studio ? view.cam : view.camera;
+async function brew(view, roots, progress, eyes) {
+  const { r, scene } = view, studio = view instanceof Garage, camera = eyes ?? (studio ? view.cam : view.camera);
   let known = brewed.get(scene);
   if (!known) brewed.set(scene, known = /* @__PURE__ */ new Set());
   const chosen = [], lights = [], loose = roots.filter((o) => o !== scene && !o.parent);
@@ -90,7 +77,7 @@ async function brew(view, roots, progress) {
       });
     }
     progress?.((i + some.length) / chosen.length);
-    await breathe();
+    await breathe(eyes ? 7 : 70);
   }
   const done = Promise.all(jobs).finally(() => targets.forEach((target) => target.dispose()));
   done.catch(() => {});
@@ -197,25 +184,6 @@ async function buildRace(v, w, skipSweep, say, hidden) {
   }
   await r.waitForGPU();
 }
-// For a headset, and for whoever wants the films first.
-async function buildGrid(v, w) {
-  const {boot} = window;
-  await boot.stage(1);
-  await boot.detail("road", 4, t("course.coast"), "cars");
-  await buildRoad(v, w.track, 4, 10);
-  v.setCourse(w);
-  await boot.detail("road", 10, t("location.club"), "cars");
-  const garage = v.garage = new Garage(v.r);
-  await boot.stage(2);
-  v.setLight(w);
-  garage.mount();
-  for (const [i, car] of w.cars.entries()) {
-    await boot.detail("cars", 16 + i * 6 / w.cars.length, t("event.drive"), "road_light");
-    v.prepareCar(car, i);
-  }
-  v.setCars(w);
-  await boot.stage(3);
-}
 function smallDraw(v, draw) {
   // A resize can happen between any two batches. Keep the viewport override
   // local to one synchronous draw so it cannot undo a new orientation.
@@ -227,10 +195,10 @@ function smallDraw(v, draw) {
     r.setViewport(port);
   }
 }
-async function compileViews(view, roots, from, to, stereo, halted = () => window.boot.drive) {
+async function compileViews(view, roots, from, to, halted = () => window.boot.drive) {
   const {r, scene, light} = view;
   const studio = view instanceof Garage;
-  const camera = stereo || (studio ? view.cam : view.camera);
+  const camera = studio ? view.cam : view.camera;
   const objects = [], lights = [], culled = [];
   const collect = o => {
     if (o.geometry) objects.push(o);
@@ -249,7 +217,7 @@ async function compileViews(view, roots, from, to, stereo, halted = () => window
   const jobs = [];
   let problem;
   try {
-    for (const o of objects) if ((!globalThis.__matrixLite || stereo) && o.frustumCulled) {
+    for (const o of objects) if (!globalThis.__matrixLite && o.frustumCulled) {
       culled.push(o);
       o.frustumCulled = false;
     }
@@ -264,7 +232,7 @@ async function compileViews(view, roots, from, to, stereo, halted = () => window
       for (let j = i; j < objects.length; j += count) objects[j].layers.enable(warmLayer);
       for (const target of targets) {
         r.setRenderTarget(target);
-        if (globalThis.__matrixLite && !stereo) {
+        if (globalThis.__matrixLite) {
           // Keep normal culling and drain this small draw before the next
           // batch, instead of queuing the entire island on a mobile device.
           r.render(scene, camera);
@@ -277,9 +245,7 @@ async function compileViews(view, roots, from, to, stereo, halted = () => window
       }
       r.setRenderTarget(previous);
       for (let j = i; j < objects.length; j += count) objects[j].layers.disable(warmLayer);
-      if (stereo) {
-        if (jobs.length >= 3) await Promise.all(jobs.splice(0));
-      } else if (globalThis.__matrixLite) await r.waitForGPU();
+      if (globalThis.__matrixLite) await r.waitForGPU();
       window.boot.mark(from + (to - from - 1) * (i + 1) / count);
       await loadTurn();
     }
@@ -308,41 +274,6 @@ async function compileViews(view, roots, from, to, stereo, halted = () => window
     for (const target of targets) target.dispose();
   }
 }
-async function firstLight(v, w, skipSweep) {
-  const {r, garage, rig} = v, boot = window.boot;
-  const restore = rig.remember();
-  try {
-    await boot.detail("road_light", 22, t("course.coast"), "road_view");
-    v.road.quay.update(skipSweep ? -3 : -5);
-    v.compose(w, 1, 0, 0, {sweep: 0});
-    await compileViews(v, [v.scene], 22, 42);
-    // Exercise the real cockpit, wing mirrors and rear view, including their
-    // first texture allocations. No physics, countdown or race inputs advance.
-    const modes = ["cockpit", "bonnet", "bumper", "rear", "chase"];
-    for (const [i, mode] of modes.entries()) {
-      await boot.detail("road_view", 42 + i, t("menu.view"), "studio");
-      rig.mode = mode === "rear" ? "chase" : mode;
-      rig.look.rear = mode === "rear";
-      rig.reset();
-      smallDraw(v, () => v.frame(w, 1, 0, 0));
-      if (globalThis.__matrixLite) await r.waitForGPU();
-    }
-  } finally {
-    restore();
-  }
-  await boot.detail("studio", 47, t("location.club"), "display");
-  garage.lightAt("morning");
-  garage.animate(0, smooth(-0.63, 2.23, 1e-3));
-  garage.car.cabin.parked();
-  garage.position(0, v.width, v.height, true);
-  if (!globalThis.__matrixLite) await programs(r, garage.scene, garage.cam);
-  await boot.detail("display", 51, t("menu.garage"), "title_view");
-  garage.onTable(0);
-  await boot.detail("title_view", 52, t("menu.garage"), globalThis.__matrixLite ? "ready" : "road");
-  garage.render(1e-3, v.width, v.height, 0);
-  await r.waitForGPU();
-}
-
 // Sample the actual shots, including the split pass, pit crew, window glass
 // and garage reflection. Keep the cast and roads in their existing pools.
 const rehearsals = {
@@ -420,7 +351,7 @@ async function prepareShow(v, w, show) {
     const coast = v.road;
     try {
       coast.update(clips.get("school").w);
-      await compileViews(v, [...extra, coast.school.root], 66, 84, void 0, halted);
+      await compileViews(v, [...extra, coast.school.root], 66, 84, halted);
     } finally {
       for (const root of extra) root.removeFromParent();
       coast.update(w);
@@ -439,7 +370,7 @@ async function prepareShow(v, w, show) {
           step += 0.5;
         }
         garage.filmLineup = garage.collection;
-        await compileViews(garage, garage.collection.map(car => car.root), step, 97, void 0, halted);
+        await compileViews(garage, garage.collection.map(car => car.root), step, 97, halted);
       }
       for (const time of rehearsals[id]) {
         if (halted()) return;

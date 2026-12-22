@@ -64,6 +64,9 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 #preloadVR{display:inline-flex;align-items:center;gap:.8em;border:1px solid #87b9c9;border-radius:4px;min-height:47px;line-height:1.15;padding:.55em 1em;background:#112937;font-weight:700;text-align:start;font-size:clamp(15px,2.1vh,24px)}
 #preloadVR:hover,#preloadVR:focus-visible{background:#20465d;outline:2px solid white;outline-offset:3px}
 #preloadVR svg{width:1.8em;flex:none;color:#92eed6}
+#preloadVR.door{background:#d43519;border-color:#ff8f72;font-size:clamp(20px,3.1vh,42px);font-weight:800;padding:.62em 1.5em}
+#preloadVR.door:hover,#preloadVR.door:focus-visible{background:#e24023}
+#preloadVR.door svg{color:#fff}
 #preloadVR small{display:block;color:#ccdee3;font-size:.8em;margin-top:.15em;font-weight:500}
 #driveSlot:has(#preloadVR:not([hidden])) #raceReady{display:none}
 @media(max-width:460px){#preloadVR{padding:.5em .7em;gap:.5em}#preloadVR svg{width:1.4em}}

@@ -7,10 +7,10 @@
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { beside } from './beside.mjs';
 import { serve } from './server.mjs';
 const all = (k) => process.argv.flatMap((a, i, list) => (a === `--${k}` ? [list[i + 1]] : []));
-const kinds = createRequire(import.meta.url)(process.env.PLAYWRIGHT || fileURLToPath(new URL('../../../../my-game-audio/node_modules/playwright-core', import.meta.url)));
+const kinds = createRequire(import.meta.url)(process.env.PLAYWRIGHT || beside('my-game-audio/node_modules/playwright-core'));
 const pages = Object.fromEntries(all('page').map((p) => { const i = p.indexOf('='); return [p.slice(0, i), path.resolve(p.slice(i + 1))]; }));
 const dir = all('dir')[0]; if (dir) mkdirSync(dir, { recursive: true });
 const server = await serve({ pages });

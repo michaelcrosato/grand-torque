@@ -81,7 +81,7 @@ var Game = class {
     this.vr.probe();
     window.boot.onStop = () => {
       this.token++;
-    this.vr.close();
+      this.vr.leave();
       this.input.disabled = true;
       this.films.abort();
       this.sound.end();
@@ -93,15 +93,13 @@ var Game = class {
     this.sound.init();
     await this.view.init();
     this.world = makeWorld(this.spec);
-    this.vr.watch();
-    const staged = this.vr.armed && !window.playQueue.length;
     // Whoever has asked for a film by now wants them all ready first. A player wants the menu: the race is put together
     // behind it (see begin()), and then the other course (see behind()).
-    const player = !staged && !globalThis.__torqueVR && !window.playQueue.length && !window.boot.noui && !window.AIHub.active;
-    window.boot.brief = player;
-    if (staged || globalThis.__torqueVR) {
-      await buildGrid(this.view, this.world);
-      if (!staged) await firstLight(this.view, this.world, this.settings.shake);
+    const headset = globalThis.__torqueVR, player = !headset && !window.playQueue.length && !window.boot.noui && !window.AIHub.active;
+    window.boot.brief = player || headset;
+    if (headset) {
+      await window.boot.stage(1);
+      await this.vr.build();
     } else if (!player) {
       const lite = globalThis.__matrixLite, part = (from, to) => (task, units, ...more) => window.boot.detail(task, from + (units - 4) / 46 * (to - from), ...more);
       await window.boot.stage(1);
@@ -116,15 +114,15 @@ var Game = class {
       await window.boot.stage(3);
     }
     this.view.cameraMode = cameraModes[this.settings.view];
-    if (!globalThis.__matrixLite) {
+    if (!globalThis.__matrixLite && !headset) {
       if (player) this.behindAt = 0;
       else {
         window.boot.offerDrive(this.sound.unlock);
         await prepareShow(this.view, this.world);
       }
     }
-    if (!staged) await window.boot.detail(window.boot.drive ? "road_view" : "title_view", 98, "", "ready");
-    this.photo.album.load();
+    if (!headset) await window.boot.detail(window.boot.drive ? "road_view" : "title_view", 98, "", "ready");
+    if (!headset) this.photo.album.load();
     this.store.onWarning = () => notice(t("setting.storage"), 6, true);
     this.gestures.start = (e2) => this.gesture(e2);
     this.input.unlock = this.sound.unlock;
@@ -146,21 +144,27 @@ var Game = class {
     this.menu.play = (s, vol) => this.sound.effect(s, vol);
     this.menu.wake = () => this.wake();
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden && this.vr.active) this.vr.interrupt();
-      else if (document.hidden && this.phase === "live") this.pause();
+      if (document.hidden && this.phase === "live" && !this.vr.active) this.pause();
     });
     this.apply();
-    if (this.view.furnished) this.title();
-    el("ui").hidden = window.boot.noui;
-    window.AIHub.probe(() => this.inspect());
-    if (staged && this.vr.armed && !window.playQueue.length) await this.drive();
-    else {
-      await window.boot.stage(5);
-      window.boot.ready();
+    if (headset) {
+      this.menu.barred = this.vr.barred;
+      this.prefs.headset = this.vr;
     }
+    if (!headset && this.view.furnished) this.title();
+    el("ui").hidden = window.boot.noui || this.vr.active;
+    window.AIHub.probe(() => this.inspect());
+    if (!headset) await window.boot.stage(5);
+    window.boot.ready();
     if (globalThis.__torqueGraphics.ready() === false) this.store.warn();
     this.idle = performance.now();
     this.input.disabled = false;
+    if (headset) {
+      if (this.vr.active) this.vr.arrive();
+      else this.vr.page();
+      if (this.store.warning) this.store.onWarning();
+      return;
+    }
     if ((this.rain || window.boot.drive) && !window.playQueue.length) {
       if (window.boot.pad !== void 0) this.input.swallowed.add(window.boot.pad);
       this.last = this.idle;
@@ -178,7 +182,8 @@ var Game = class {
     return { scene: this.phase, menu: this.menu.name, world: { tick: this.world.tick, s: this.player.s, gear: this.player.gear, rank: this.player.timing.rank }, input: this.input.read(0, false) };
   }
   notify(text2, seconds = 3) {
-    notice(text2, seconds);
+    if (this.vr.active) this.vr.menu.tell(text2, seconds);
+    else notice(text2, seconds);
   }
   gesture(e2) {
     if (this.vr.active) return;
@@ -292,6 +297,7 @@ var Game = class {
     });
   }
   title = () => {
+    if (globalThis.__torqueVR && !this.vr.active) return this.vr.page();
     if (!this.view.furnished) {
       // Straight from the rainy first race, which began without the garage.
       this.sound.stopMotors();
@@ -310,14 +316,15 @@ var Game = class {
     this.apply();
     const p = this.profile;
     this.menu.open({ name: "title", choices: [
-      button("drive", () => this.drive(), this.vr.armed ? t("menu.drive") + " · VR" : void 0),
+      button("drive", () => this.drive()),
       ...this.vr.choices(),
       ...p.tour || p.active ? [button("continue", () => this.tour.open())] : [],
       button("club", this.club),
       button("multi", this.local.open),
       button("settings", () => this.prefs.open(this.title)),
       button("about", () => about(this.menu, this.title)),
-      ...window.L.canChoose ? [button("language", this.language)] : []
+      ...window.L.canChoose ? [button("language", this.language)] : [],
+      ...this.vr.active ? [{ ...button("leaveVR", this.vr.leave, t("vr.leave")), icon: el("preloadVR").firstElementChild.outerHTML }] : []
     ] });
   };
   language = () => {
@@ -339,7 +346,8 @@ var Game = class {
       { ...button("lift", this.clubLift, void 0, t("club.liftinfo")), icon: badges.lift },
       { ...button("table", this.clubTable, void 0, t("club.albuminfo")), icon: badges.table },
       button("settings", () => this.prefs.open(this.club))
-    ], focus: (i) => s.focus(["routes", "lift", "table", "car"][i]) });
+    ], focus: this.vr.active ? void 0 : (i) => s.focus(["routes", "lift", "table", "car"][i]) });
+    if (this.vr.active) s.focus("car");
   };
   clubRoutes = () => {
     this.resetUI();
@@ -431,18 +439,15 @@ var Game = class {
     this.hud.clear();
     this.debug.clearWorld();
     this.view.cameraMode = cameraModes[this.settings.view];
-    if (exit && this.vr.canStage(spec)) {
-      return this.vr.prepare(baseline);
-    }
+    if (this.vr.active) return void this.vr.launch(baseline);
     this.view.setWorld(this.world);
     this.trial.begin(baseline);
     this.view.road?.quay?.update(this.count);
     this.sound.stopMotors();
     this.sound.cue("grid");
-    if (!this.vr.active) this.resume();
+    this.resume();
     this.notebook.start(this.world);
     this.hud.attempt = this.notebook.active;
-    if (this.vr.active) this.vr.park();
   }
   restart = () => {
     if (this.local.active) return this.local.start();
@@ -450,8 +455,7 @@ var Game = class {
     spec.grid[0].assists = { ...this.settings.assists };
     this.enter(spec, void 0, this.trial.baseline);
   };
-  resume = (request) => {
-    if (this.vr.active && request !== this.vr) return;
+  resume = () => {
     if (this.world.spec.rule !== "trial") for (const c of this.world.cars) {
       const i = c.entry.seat;
       if (i < 0) continue;
@@ -477,7 +481,6 @@ var Game = class {
   };
   pause = () => {
     this.gestures.reset();
-    if (this.vr.active) return this.vr.hold();
     this.phase = "pause";
     window.boot.activity("pause");
     this.input.clear();
@@ -488,7 +491,6 @@ var Game = class {
     this.sound.pause(true);
     this.menu.open({ name: "paused", sub: t("event." + this.spec.id), choices: [
       button("resume", this.resume),
-      ...this.vr.seat && this.vr.canStage(this.spec) ? [this.vr.entryButton()] : [],
       button("restart", () => this.menu.confirm(t("menu.again"), t("menu.lost"), this.restart, this.pause)),
       this.local.active ? button("reassign", this.local.reassign, t("local.change")) : cycle("view", t("menu.view"), cameraModes, () => this.view.cameraMode, (v) => {
         this.view.cameraMode = v;
@@ -499,6 +501,7 @@ var Game = class {
       ...!this.local.active ? [button("photo", this.photo.atPause)] : [],
       ...this.spec.rule === "trial" ? this.trial.choices : [],
       ...this.workshop.practiceActions(),
+      ...this.vr.active ? [button("vrcentre", this.vr.recenter, t("vr.recenter"), t("vr.recenterhelp"))] : [],
       button("dev", this.dev.open),
       button("leave", () => this.menu.confirm(t("menu.exit"), t("menu.lost"), this.offlineExit, this.pause))
     ], back: this.resume, defaultIndex: 0 });
@@ -523,6 +526,7 @@ var Game = class {
   radio(id, teo = false) {
     const msg = t(id);
     this.hud.radio(msg, window.L.proper(teo ? "Teo" : "Iva"), 3.7, this.world.time, id);
+    if (this.vr.active) this.vr.radio = { text: msg, until: performance.now() + 3700 };
     this.sound.say(msg, teo, id);
   }
   event(e2) {
@@ -535,6 +539,7 @@ var Game = class {
     this.sound.contact(e2, c, this.local.active ? w.cars.slice(0, this.local.players) : [this.player]);
     for (const a of w.cars) if (a.entry.seat >= 0 && (a.entry.id === e2.actor || e2.kind === "contact" && a.entry.id === e2.other)) this.input.extras.event(e2, a.entry.seat);
     if (c === this.player) this.hud.event(e2, c);
+    if (this.vr.active && (c === this.player || e2.other === this.player.entry.id)) this.vr.felt(e2);
   }
   advance(dt, single = false) {
     const w = this.world, prev = this.count;
@@ -634,9 +639,14 @@ var Game = class {
   }
   tick = (now, frame) => {
     // Animation.start invokes its callback once without a timestamp on session end.
-    if (window.boot.failed || !Number.isFinite(now) || this.vr.busy || this.vr.pending) return;
+    if (window.boot.failed || !Number.isFinite(now)) return;
     if (frame) return this.vr.frame(now, frame);
     if (this.vr.active) return;
+    if (globalThis.__torqueVR) {
+      // The page only holds the door open.
+      this.input.poll();
+      return;
+    }
     const raw = (now - this.last) * 1e-3, dt = this.films.run ? 0 : clamp(raw, 0, 0.1);
     this.last = now;
     this.input.poll();
@@ -647,10 +657,6 @@ var Game = class {
     }
     this.time += dt;
     this.local.poll();
-    if (this.phase === "vrgrid") {
-      this.vr.status();
-      if (this.view.redraw) this.vr.preview();
-    }
     this.menu.paging.stick(dt);
     const before = performance.now();
     if (this.playing) this.advance(dt);
@@ -659,7 +665,7 @@ var Game = class {
     if (this.rehearsal && this.view.redraw) this.wake();
     const still = this.rest && this.phase === "title" && ++this.stills > 3 && !this.view.redraw || this.rehearsal && !this.rehearsal.stopped;
     if (this.phase === "title" || this.phase === "club") this.view.redraw = false;
-    if (this.phase !== "vrgrid" && !still) this.render(dt);
+    if (!still) this.render(dt);
     this.debug.tick(raw, this.physics, this.input.inputAt, -1);
     if (this.phase === "live") this.pace.see(raw, performance.now() - before);
     else if (this.behindAt >= 0) this.behind(now);

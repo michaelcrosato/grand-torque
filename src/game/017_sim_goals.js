@@ -81,13 +81,11 @@ function evaluate(w, dt = DT) {
   g.time = time;
   if (then >= duration(w) - 1e-9) return fail("timeout");
   if (hit2("reset")) return fail("reset");
-  if (hit2("rail")) return fail("rail");
+  if (a.id === "summit" && hit2("rail")) return fail("rail");
   if (hit2("contact") || leader && c.impact > 0) return fail("contact");
-  if (Math.abs(c.d) > c.p.half + 0.08 || c.timing.missed) return fail(a.id === "launch" ? "lane" : "track");
   const body = footprint(c);
   switch (a.id) {
     case "launch": {
-      if (Math.abs(body.d) + body.width > a.width * 0.5) return fail("lane");
       const target = a.target / 3.6, forward = courseSpeed(c);
       if (forward >= target && c.u > 0 && s > old.s) {
         const p = w.track.at(old.s);

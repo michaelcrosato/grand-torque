@@ -52,7 +52,8 @@ function traffic(w, c, u, line5, max11, sight) {
   for (const q2 of others) {
     const share = Math.abs(q2.d - c.d) < 2.25;
     const lateral = Math.abs(q2.d - desired);
-    if (q2.s < -1 || q2.s > Math.max(31, u * 1.72) || q2.s < 2 && !share) continue;
+    // Whoever is ahead goes first, by a nose if need be: two that wait for each other never leave.
+    if (q2.s <= 0 || q2.s > Math.max(31, u * 1.72) || q2.s < 2 && !share) continue;
     if (lateral > passMargin && !share) continue;
     const gap = q2.s - q2.clearance;
     if (share && gap < 0.15 * u + 1 || lateral < 2.16) {
@@ -62,50 +63,6 @@ function traffic(w, c, u, line5, max11, sight) {
   }
   return { line: clamp(desired, -bounds, bounds), max: max11 };
 }
-function recoverGate(w, c) {
-  const { track: r } = w, b = c.brain, cmd = neutral(), gate = nextGate(c, r);
-  const side2 = c.d < 0 ? -1 : 1;
-  if (!b.recover || b.recover.gate !== gate) {
-    b.recover = { gate, approach: false, lane: side2 * (r.at(gate).half - 1.8) };
-    b.stuck = b.side = b.until = b.back = 0;
-  }
-  const m = b.recover, gap = gate - c.s;
-  if (gap > (r.id === "yard" ? 6.1 : 9.5)) m.approach = true;
-  if (m.approach && gap < -0.4) m.approach = false;
-  const ahead = m.approach, dir3 = ahead ? 1 : -1;
-  const aim = b.aim = ahead ? m.lane * 0.66 : m.lane * 1.18;
-  const watch = w.cars.some((o) => {
-    if (o === c || !o.active || o.ghost || o.shield || guided(o)) return false;
-    const s = wrap(o.s - c.s, r.L), near = Math.min(Math.abs(c.d - o.d), Math.abs(aim - o.d)) < 2.21;
-    return near && (ahead ? s > 0 && s < 6.4 : s < 0 && s > -Math.max(7, 1.13 * Math.max(0, o.u) + 6));
-  });
-  const look = (r.id === "yard" ? 4.1 : 6.3) + Math.min(4, c.speed * 0.23);
-  const p = r.pos(c.s + dir3 * look, aim);
-  const dx2 = p.x - c.x, dz = p.z - c.z, lat = dz * Math.cos(c.yaw) - dx2 * Math.sin(c.yaw);
-  const yaw = angle(c.p.yaw - c.yaw);
-  const bend = Math.atan2(2 * c.data.base * lat, Math.max(4, sq(dx2) + sq(dz)));
-  const steer = bend + dir3 * clamp(yaw * 0.18 - c.yawRate * 0.075, -0.42, 0.42);
-  cmd.steer = clamp(steer / steeringRange(w, c.speed), -1, 1);
-  if (watch) {
-    if (c.gear < 0) cmd.gas = c.speed > 0.36 ? 0.67 : 0;
-    else cmd.brake = 0.53;
-    if (c.speed < 0.36) cmd.hand = true;
-  } else if (!ahead) {
-    if (c.gear > 0) {
-      cmd.brake = c.canReverse || c.speed > 0.37 ? 1 : 0;
-      if (c.speed > 4) cmd.steer = clamp(yaw * 2, -1, 1);
-    } else {
-      const error = 4.85 + c.u;
-      cmd.brake = clamp(0.072 + error * 0.191, 0, 0.72);
-      if (error < -0.5) cmd.gas = clamp(-error * 0.17, 0, 0.49);
-    }
-  } else {
-    if (Math.abs(yaw) > 1.32) cmd.steer = Math.sign(yaw);
-    cmd.gas = clamp(0.147 + (7.3 - c.u) * 0.137, 0, 0.78);
-    if (c.u > 8.9) cmd.brake = 0.29;
-  }
-  return cmd;
-}
 function ai(w, c) {
   const track = w.track, brain = c.brain, testing = w.goal && c.entry.seat === -1;
   if (guided(c)) return brain.command = neutral();
@@ -113,8 +70,6 @@ function ai(w, c) {
     brain.command.pit = 0;
     return brain.command;
   }
-  if (c.timing.missed && c.timing.finish < 0 && !w.goal) return brain.command = recoverGate(w, c);
-  brain.recover = void 0;
   const cmd = neutral(), speed = c.speed;
   const trait = rivals_default[c.entry.driver]?.trait;
   const look = (track.id === "yard" ? 3.5 : 5.43) + 0.441 * speed;

@@ -53,7 +53,6 @@ function barrier(w, c) {
   c.vz = (c.vz - nz * vn * 1.19) * slide;
   velocity(c, co, si);
   c.yawRate = clamp(c.yawRate * 0.47 - Math.sin(2 * yaw) * 0.8, -1.7, 1.7);
-  if (c.timing.finish < 0) c.timing.clean = c.timing.valid = false;
   if (c.rail <= 0) emit(w, "rail", c, hit2);
   c.rail = 0.22;
   c.impact = 0.14;

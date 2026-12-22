@@ -281,6 +281,11 @@ var Controls = class {
       keys.restore = keys.reset;
       pad.restore = pad.down;
       touch.restore = t("menu.reset");
+      // With a headset on, the hands' own buttons.
+      if (this.xr?.met && this.xr.driving) {
+        const hands = { ok: "A", back: "B", gas: t("vr.righttrigger"), brake: t("vr.lefttrigger"), steer: t("vr.wheel") + " / " + t("key.left"), hand: "A", pit: "X", reset: "Y", pause: "B", up: t("key.right") + " ↑", down: t("key.right") + " ↓", compound: t("key.right") + " ↔", camera: t("vr.recenter"), again: "B", hud: "VR" };
+        if (hands[action]) return hands[action];
+      }
       const fixed = {
         drive1: "W A S D",
         drive2: t("key.arrow"),
@@ -309,8 +314,8 @@ var Controls = class {
       e2.preventDefault();
       if (e2.repeat) return;
       if (this.xr?.live) {
-        if (k === "KeyM" || k === "Escape") this.act("pause");
-        return;
+        if (k === "KeyM" || k === "Escape") return this.act("pause");
+        this.xr.rest();
       }
       this.unlock();
       if (this.use("keys")) return;
@@ -441,7 +446,7 @@ var Controls = class {
     for (let i = 0; i < raw.length; i++) {
       const p = raw[i];
       try {
-        if (p && (p.mapping === "xr-standard" || this.xr && (p === this.xr.left.pad || p === this.xr.right.pad))) raw[i] = null;
+        if (p && (p.mapping === "xr-standard" || this.xr?.pair.some((h) => h.source?.gamepad === p))) raw[i] = null;
       } catch { raw[i] = null; }
     }
     this.pads = this.wheels && !this.seats.length ? this.wheels.scan(raw, this.pads) : raw;
@@ -483,9 +488,13 @@ var Controls = class {
         if (now2.size === 0 && !x && !y && !a && !b && (p.buttons[6]?.value || 0) < 0.04 && (p.buttons[7]?.value || 0) < 0.04) this.swallowed.delete(p.index);
         else continue;
       }
-      if (this.xr?.live) continue;
       if (p.wheel && !this.drive) continue;
       const changes = [...now2].filter((i) => !last.has(i) && i !== 8);
+      if (this.xr?.live) {
+        // Taken up in place of the controllers, not just lying there.
+        if (!changes.length && Math.abs(x) + Math.abs(y) < 0.35 && !(p.buttons[6]?.value > 0.3 || p.buttons[7]?.value > 0.3)) continue;
+        this.xr.rest();
+      }
       // A conflicting chord is not a menu confirmation. Preserve platform shortcuts above.
       if (this.immersive && !this.drive && changes.length !== 1) continue;
       if (!changes.length && Math.abs(x) + Math.abs(y) + Math.abs(a) + Math.abs(b) < 0.018 && !(p.buttons[6]?.value > 0.04 || p.buttons[7]?.value > 0.04)) continue;

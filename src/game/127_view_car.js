@@ -204,11 +204,11 @@ var CarView = class {
     this.m.stop.color.set(stops ? 16718349 : 6095377).multiplyScalar(stops ? 2.754 : .673);
     this.m.reverse.emissive.setScalar(v.gear < 0 ? 2.5 : 0);
   }
-  sync(v, t2, rain = 0, tyre = this.e.setup.tyre, request = tyre, sweep = wiper(t2, rain), course2, box12, seated = false, gripTurn) {
+  sync(v, t2, rain = 0, tyre = this.e.setup.tyre, request = tyre, sweep = wiper(t2, rain), course2, box12, seated = false, seat2) {
     this.coverage.value = v.invuln > 0 ? 0.293 + 0.102 * Math.cos(t2 * 10) : 1;
     this.band?.color.set(compound[tyre]);
     // Every frame begins with interior(false): the driver's seat shows by how lately it was looked from.
-    this.cabin.sync(v, t2, sweep, gripTurn, !!course2 && performance.now() - this.seatedAt > 250);
+    this.cabin.sync(v, t2, sweep, seat2, !!course2 && performance.now() - this.seatedAt > 250);
     this.wetScreen?.update(t2, rain, sweep);
     const d = cars_default[this.e.model];
     this.pose(v);

@@ -321,13 +321,14 @@ var Cabin = class {
     return all;
   }
   shownAt = -Infinity;
-  sync(v, t2, sweep, gripTurn, outside = false) {
+  /** `seat`: from a headset, how far its wearer has turned the wheel and where their hands are. */
+  sync(v, t2, sweep, seat2, outside = false) {
     const { e: e2 } = this, d = cars_default[e2.model];
     this.head.rotation.y = -v.steer * 0.57;
     this.head.rotation.z = clamp(-v.brake * 0.088 + 0.014 * Math.sin(1.553 * t2), -0.1, 0.1);
     if (!this.high) return;
     const q2 = controls(e2, v);
-    if (gripTurn != null) q2.turn = gripTurn;
+    if (seat2) q2.turn = clamp(seat2.turn, -2.9, 2.9);
     this.wheel.rotation.x = q2.turn;
     this.knob.quaternion.copy(q2.shaft);
     this.brake.lever.rotation.z = this.brake.pin.rotation.z = q2.pull;
@@ -360,8 +361,7 @@ var Cabin = class {
         this.shownAt = now;
       }
     }
-    if (gripTurn != null) q2.reach = q2.take = 0;
-    driveArms(this.arms, e2, q2);
+    driveArms(this.arms, e2, q2, seat2?.hands);
     this.wiperAngle = sweep.angle;
   }
   parked() {

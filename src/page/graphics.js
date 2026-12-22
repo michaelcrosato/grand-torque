@@ -19,7 +19,10 @@
     globalThis.__torqueXR = !!(!session && !query.has("matrixTest") && !query.has("noui") &&
       globalThis.isSecureContext && navigator.xr && (!policy?.allowsFeature || policy.allowsFeature("xr-spatial-tracking")));
   } catch {}
-  globalThis.__torqueVR = globalThis.__torqueXR && query.get("vr") === "1";
+  // The page is made either for a screen or for a headset: ?vr=1 and ?vr=0 say which. On a headset's own browser it's
+  // the headset, unless the page is asked for its flat one.
+  const worn = /OculusBrowser|PicoBrowser|Wolvic|\bQuest\b/i.test(navigator.userAgent), asked = query.get("vr");
+  globalThis.__torqueVR = globalThis.__torqueXR && (asked === "1" || worn && asked !== "0");
   const checkVR = async () => {
     try {
       return globalThis.__torqueXR && await navigator.xr.isSessionSupported("immersive-vr");
@@ -172,7 +175,7 @@
       // Choosing Automatic is asking for a new run.
       if (next === "auto") try { localStorage.removeItem(testKey); } catch {}
       const url = new URL(location.href);
-      url.searchParams.delete("vr");
+      url.searchParams.set("vr", "0");
       url.searchParams.delete("graphics");
       try {
         sessionStorage.setItem(key, next);

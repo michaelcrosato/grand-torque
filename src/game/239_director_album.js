@@ -302,6 +302,7 @@ var Album = class {
     menu.root.prepend(paper2);
   }
   async showPortrait(back) {
+    if (this.g.vr.active) return back();
     if (!this.portrait && !await openMedia(this.g, this.ready, "menu.portrait", back)) return;
     this.camera.prepare(() => {
       const p = this.portrait;

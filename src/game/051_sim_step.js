@@ -1,4 +1,14 @@
 // src/sim/step.ts
+/** A rival has nobody to hold a key for it: after eight seconds of getting nowhere it's put back on the road, like anyone who asks. */
+function stranded(w, c) {
+  const b = c.brain, driven = c.entry.seat >= 0 && !w.auto, waits = driven || w.goal || c.timing.finish >= 0 || c.service.state !== "out" && c.service.state !== "request";
+  if (!waits && c.s < b.mark + 6) {
+    return w.time - b.since > 8;
+  }
+  b.mark = c.s;
+  b.since = w.time;
+  return false;
+}
 function step(w, inputs, dt = DT) {
   if (w.over) return;
   w.tick++;
@@ -14,7 +24,8 @@ function step(w, inputs, dt = DT) {
     c.prev = c.now;
     drafting(w, c);
     const cmd = c.entry.seat < 0 || w.auto || c.timing.finish >= 0 ? ai(w, c) : inputs[c.entry.seat] || neutral();
-    if (!cmd.reset || guided(c)) c.reset = 0;
+    if (stranded(w, c)) c.reset = holdReset;
+    if (!cmd.reset && c.reset !== holdReset || guided(c)) c.reset = 0;
     else if (c.reset >= 0 && (c.reset += dt) > holdReset) {
       reset(w, c);
       observeTime(w, c);

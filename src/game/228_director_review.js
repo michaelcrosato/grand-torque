@@ -54,8 +54,7 @@ var Review = class {
       if (this.award?.portrait) g.photo.album.camera.prepare(() => this.results(true));
       else this.results(true);
     };
-    if (g.vr.active) g.vr.finish(show);
-    else show();
+    show();
   }
   highlight() {
     const t2 = this.tape;
@@ -82,7 +81,8 @@ var Review = class {
     g.sound.cue("return");
     g.sound.pause(false);
     g.sound.stopMotors();
-    this.highlight();
+    // With a headset on the driver stays in the car: no film runs behind the result.
+    if (!g.vr.active) this.highlight();
   }
   results = (initial2 = false) => {
     this.returnToResults();

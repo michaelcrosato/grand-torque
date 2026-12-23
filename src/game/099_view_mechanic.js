@@ -32,13 +32,19 @@ var Mechanic = class {
     this.head.position.set(0, 0.66, -0.032);
     for (const d of [-1, 1]) {
       const upper3 = parts3.sleeve.clone(), lower2 = parts3.cuff.clone(), glove = (d < 0 ? parts3.left : parts3.right).clone();
-      const elbow = sphere(root, m.leather, 0.071, 0.074, 0.069);
+      const elbow = group(root);
+      sphere(elbow, m.leather, 0.071, 0.074, 0.069);
       root.add(upper3, lower2, glove);
       this.arms.push({ elbow, upper: upper3, lower: lower2, glove });
     }
     const power = this.driver = parts3.driver.clone();
     root.add(power);
-    this.socket = ring(power, m.blue, 0.034, 4e-3, 0, 0, -0.152, "z", 10);
+    this.socket = group(power, 0, 0, -0.152);
+    ring(this.socket, m.blue, 0.034, 4e-3, 0, 0, 0, "z", 10);
+  }
+  /** What moves by itself, each after what it hangs from. */
+  get bones() {
+    return [this.root, this.torso, this.head, this.driver, this.socket, ...this.arms.flatMap((a) => [a.elbow, a.upper, a.lower, a.glove])];
   }
   set(t2, jack, x, z, side2, radius2, width, out, pair) {
     const k = smooth(0, 0.585, t2) * smooth(5, 4.442, t2);

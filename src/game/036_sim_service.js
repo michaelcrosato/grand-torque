@@ -51,7 +51,8 @@ function assemble(w, c, dt) {
   if (j.elapsed >= pit.stop) {
     j.done++;
     j.state = "leave";
-    c.brain.stuck = c.brain.back = 0;
+    c.brain.stuck = 0;
+    c.brain.moves = null;
   }
 }
 function service(w, c, cmd, dt = DT) {

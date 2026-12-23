@@ -1,5 +1,14 @@
 // src/view/effects.ts
 var wind = { x: -2.13, z: 0.97 };
+/** Five numbers for each raindrop: how fast and how big it is, and where it starts. They never change, so they're worked out once. */
+var dropSeeds;
+function raindrops() {
+  if (!dropSeeds) {
+    dropSeeds = new Float64Array(6750 * 5);
+    for (let i = 0, k = 0; i < 6750; i++) for (const seed of [421, 661, 613, 54, 183]) dropSeeds[k++] = hash(i, seed);
+  }
+  return dropSeeds;
+}
 var Effects = class {
   pool;
   live;
@@ -306,12 +315,13 @@ var Effects = class {
     const vx = rainX - (p.vx ?? 0), vz = rainZ - (p.vz ?? 0);
     const head = lightNeed(w, p);
     const co = Math.cos(p.yaw), si = Math.sin(p.yaw);
-    for (let i = 0; i < n; i++) {
-      const a = hash(i, 421), b = hash(i, 661);
+    const own = raindrops();
+    for (let i = 0, k = 0; i < n; i++, k += 5) {
+      const a = own[k], b = own[k + 1];
       const vy = -10.01 - 4.97 * a;
-      const x = mod(length7 * hash(i, 613) + rainX * t2 - q2.x, length7) - 0.5 * length7;
-      const z = mod(length7 * hash(i, 54) + rainZ * t2 - q2.z, length7) - 0.5 * length7;
-      const y = mod(height3 * hash(i, 183) + vy * t2 - q2.y, height3) - 0.5 * height3;
+      const x = mod(length7 * own[k + 2] + rainX * t2 - q2.x, length7) - 0.5 * length7;
+      const z = mod(length7 * own[k + 3] + rainZ * t2 - q2.z, length7) - 0.5 * length7;
+      const y = mod(height3 * own[k + 4] + vy * t2 - q2.y, height3) - 0.5 * height3;
       const depth = x * v.x + y * v.y + z * v.z;
       if (depth < (inside || mirror ? 1.766 : 0.639) || depth > length7 * 0.53 || y < -q2.y + p.y - 3 || Math.abs(x * pool.right.x + z * pool.right.z) > depth * 2.47 + 0.24) continue;
       const size4 = 339e-5 + 67e-4 * b;

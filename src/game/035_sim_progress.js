@@ -71,7 +71,7 @@ function reset(w, c) {
   c.shield = protectedSeconds;
   place(c, w.track, s, d, 0);
   // Whoever drives it starts afresh too, and doesn't go on backing out of where it was.
-  Object.assign(c.brain, { side: 0, until: 0, stuck: 0, back: 0, mark: -Infinity });
+  Object.assign(c.brain, { side: null, until: 0, stuck: 0, moves: null, mark: -Infinity });
   t2.wrong = 0;
   t2.credit = clamp(c.s, t2.gateS, nextGate(c, w.track) - 1e-3);
   c.reset = -1;

@@ -266,7 +266,12 @@ function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double =
     frame2.rigs.push(rig);
     for (const p of list) p.o.removeFromParent();
   }
-  for (const list of repeats) for (const b of list.slice(1)) for (const o of [...b.children]) o.removeFromParent();
+  // The other copies of a repeated part go. What moves among them stays, to be moved.
+  for (const list of repeats) for (const b of list.slice(1)) {
+    const parts3 = [];
+    b.traverse((o) => o instanceof T53R.Mesh && parts3.push(o));
+    for (const o of parts3) o.removeFromParent();
+  }
   prune(root, new Set([...bones, ...keep]));
   frame2.ball = ball;
   for (const rig of frame2.rigs) root.add(rig);

@@ -106,9 +106,34 @@ against, and grass is slow enough by itself. Laps count from line to line howeve
 race depends on contact with other cars alone. Driving tests keep what they are about: cones to drive between, a box to
 stop in, pools to avoid.
 
-Rivals wait for nobody forever: two side by side no longer brake for each other, and one that gets nowhere for eight
-seconds is put back on the road. Before, six test races out of six ended in a pile-up that nobody ever left
-(`bench/rules.mjs`).
+## The rivals
+
+Rivals used to crash by themselves: a car alone on the course with the game's own driver hit the walls 38 times in three
+laps. It braked and swerved whenever it came within a metre of the road's edge, and kept its foot down in a slide. Eight
+of them together were stuck in the first bends for good. Now they drive (`048_sim_ai.js`), thirty times a second each:
+
+| | |
+|---|---|
+| Speed | Planned for every metre of the course, knowing that a tyre can't brake and corner fully at once |
+| Steering | By what the front tyres can hold, so it steers into a slide by itself. In a slide the power goes until the car is straight |
+| Traffic | Of a dozen lanes, the one that gets the car furthest in three seconds. It brakes in time for whoever is in the way, leaves room for whoever is beside it, and goes carefully past a car in trouble |
+| Stuck, spun, or behind a parked car | Finds the arcs forwards and back that get it out, as a parking assistant would (`wayOut`) |
+| Nothing helps for eight seconds | Put back on the road, like a player who holds the reset key (`051_sim_step.js`) |
+
+**They race the player.** Cars that no longer crash are quick: somebody who won every race against wrecks would now come
+last. So each rival wants to be a few seconds ahead of the player or behind, the quickest in front, and eases off when it
+is further ahead than that. It never goes faster than it can (`easeOff`). A steady player comes in among the first three,
+within a second of the winner.
+
+`node bench/rivals.mjs` runs 117 races with players of nine kinds, from careful to driving the wrong way:
+
+| | As it was on 52in1 | Now |
+|---|---|---|
+| Pile-ups (three or more standing together for over 4 s) | 182 | 0 |
+| Rivals that reached the flag | 160 of 1,012 | 1,012 of 1,012 |
+| Times a rival was held up for over 3 s, per 100 km | 388 | 1.7 |
+| The same with a player who looks where they're going | 463 | 0.2 |
+| A car left standing anywhere, at any angle, is under way | never, for half of them | after 2.4 s for half, 7.7 s at most |
 
 ## What was slow, and what was done
 
@@ -128,6 +153,11 @@ rehearsed out of sight when they fall due, so that they still run without a hitc
 
 **More detail than a phone can show.** On phones, parts smaller than a pixel or two are left out, and round shapes have
 fewer sides. The mirrors, and the reflections in the paint, are drawn every second frame on every device.
+
+**Pit stops.** Each crew was about 120 meshes, and in a wet race five crews work at once: 811 draws a frame, and twice the
+page's usual time. A crew, with its jacks, trolleys and spare wheels, is a few meshes now, moved by a table as the cars are
+(`100_view_service.js`): 226 draws, a third less time, and the same picture. Raindrops no longer work out where they
+started again in every frame (`147_view_effects.js`).
 
 ## The shakedown run
 
@@ -155,6 +185,33 @@ and 0.29. The page's own thread needs 3.4 ms a frame for full graphics where the
 Safari's and Firefox's engines alike. Safari's and Firefox's clocks go by whole milliseconds, so every reading there has
 to run for longer.
 
+## What a weak phone could do without
+
+Nothing here is switched off: it's a list for the owner to choose from. Measured with `bench/without.mjs` (the game with
+and without each part, taking turns every few frames), in a race of eight cars with light graphics. The savings are good to
+about 3 points, and weighted for a phone, whose chip spends relatively more on pixels than this computer's card.
+
+| Left out | Graphics work saved, from behind / from the seat | What one sees |
+|---|---|---|
+| Mirrors | 0 / 17% | Black glass. Also 18% of the page's time from the seat |
+| Bushes on far hills, shine on scenery, specks in the distance, clear coat, the finest parts of the player's own car | 10 / 9% | Hardly anything |
+| Trees | 16 / 16% | The most of all these |
+| Half the pixels | 25 / 25% | A softer picture. The game lowers its sharpness by itself when a device struggles |
+| Fine road surface | 6 / 5% | A flat, darker road |
+| Harbour and ships | 4 / 4% | |
+| Town | 4 / 4% | Bare hills beside the road |
+| Clouds | 4 / 3% | A plain sky |
+| Everybody watching | 3 / 3% | Empty stands |
+| Waves | 2 / 2% | A flat sea |
+| Three of the seven rivals | 3 / 3% | And a tenth of the page's time |
+| Mirrors, what hardly shows, trees, road, harbour, clouds, people and waves together | 44 / 44% | |
+
+All cars together are the largest block: a quarter of the work from behind, over a third from the seat, more than half of it
+the player's own. Simpler cars for weak phones would be the next thing to make. Mountains, tyre smoke, the recording for
+replays and sound cost next to nothing; the instruments take 7% of the page's time.
+
+A race needs about 420 MB for the page and 240 MB for the graphics. The music alone is 84 MB of the first.
+
 ## What was worth cooking beforehand
 
 Measured on the phone stand-in (`bench/textures.mjs`), against what each would add to the download. At 12 Mbps, a slow
@@ -180,6 +237,8 @@ They use Playwright from my-game-audio and 52in1's library shelf, checked out be
 | `looks.mjs` | The same moments in both, compared pixel by pixel |
 | `vr.mjs` | A whole visit with a headset on, in Meta's emulator (`headset.mjs`): the controls, every menu and event, leaving at bad moments, standstills, memory |
 | `rules.mjs` | Races and lessons driven through the simulation: laps on the grass count, resets cost nothing, rivals get to the flag |
+| `rivals.mjs` | Hundreds of races without drawing them, a second each: pile-ups, cars held up, knocks |
+| `without.mjs` | What each part of the picture costs a weak device, by leaving it out |
 | `engines.mjs` | Safari's and Firefox's engines: menu, race, and what the shakedown makes of them |
 | `shaders.mjs`, `draws.mjs`, `textures.mjs`, `profile.mjs`, `tree.mjs`, `timeline.mjs` | Where the time goes |
 
@@ -188,4 +247,8 @@ from, which is how `hub-ready.mjs` knows not to offer that run's game to 52in1 a
 
 The phones are this i9-13900K's slow cores, slowed further to a Galaxy A54's (phone) and a Galaxy A15's (cheap phone)
 speed on Geekbench 6, with their screens and touch. They draw on this computer's RTX 3060 Ti, so a real phone's own
-graphics limits don't show in the frame rates. For those there's `gputime.mjs`, and the numbers of triangles.
+graphics limits don't show in the frame rates: 60 there means that the page's own work fits. For the rest there's
+`gputime.mjs`, `without.mjs` and the numbers of triangles. A guess from them: a Galaxy A15's graphics chip is some 60 times
+weaker than this card (1,231 against 73,015 in 3DMark Wild Life Unlimited, by Notebookcheck), and a frame takes the card
+0.40 ms from behind and 0.59 ms from the seat. That would be about 40 and 28 frames a second there before the game lowers
+its sharpness.

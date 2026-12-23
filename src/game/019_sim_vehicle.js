@@ -142,7 +142,7 @@ function spawn(track, entry4, index2 = 0) {
     ghost: entry4.ghost,
     serial: 0,
     shield: 0,
-    brain: { side: 0, until: 0, pace: 1, stuck: 0, back: 0, mark: -Infinity, since: 0, command: neutral(), aim: 0 }
+    brain: { side: null, until: 0, think: 0, pace: 1, ease: 0.94, gap: 0, stuck: 0, moves: null, wheel: 0, mark: -Infinity, since: 0, command: neutral() }
   };
   place(c, track, entry4.station, entry4.lateral, entry4.speed);
   return c;
@@ -202,12 +202,12 @@ function powertrain(w, c, cmd, dt) {
     if (c.speed < 1.15 && cmd.brake < 0.1) c.canReverse = true;
     if (c.speed > 2.2) c.canReverse = false;
     c.reverseHold = c.canReverse && cmd.brake > 0.6 && cmd.gas < 0.1 && c.speed < 0.9 ? c.reverseHold + dt : 0;
-    if (c.reverseHold > 0.36 && c.speed === 0) {
+    if (c.reverseHold > 0.36 && c.speed < 0.15) {
       changeGear(c, -1);
       c.canReverse = false;
       c.reverseHold = 0;
     }
-  } else if (cmd.gas > 0.18 && c.speed === 0) {
+  } else if (cmd.gas > 0.18 && c.speed < 0.15) {
     changeGear(c, 1);
   }
   const dir3 = c.gear < 0 ? -1 : 1;

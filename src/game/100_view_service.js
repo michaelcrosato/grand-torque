@@ -23,7 +23,11 @@ var Jack = class {
       }
     }
     for (const i of [-1, 0, 1]) box(cart, i >= 0 ? m.signal : m.white, 0.063, 0.022, 9e-3, 0.463, 0.144, i * 0.037, 3e-3).rotation.y = 1.57;
-    for (let i = 0; i < 4; i++) this.piston.push(cyl(base2, i % 2 ? m.blue : m.alloy, 0.091 - i * 9e-3, 0.064, -0.411, 0.061, 0, "y", 20));
+    for (let i = 0; i < 4; i++) {
+      const piston = group(base2, -0.411, 0.061);
+      cyl(piston, i % 2 ? m.blue : m.alloy, 0.091 - i * 9e-3, 0.064, 0, 0, 0, "y", 20);
+      this.piston.push(piston);
+    }
     this.pad = group(base2, -0.411);
     cyl(this.pad, m.zip, 0.093, 0.018, 0, -0.019, 0, "y", 22);
     cyl(this.pad, m.leather, 0.082, 0.015, 0, -75e-4, 0, "y", 22);
@@ -81,9 +85,18 @@ var PitTeam = class {
         const roller = tray.clone();
         root.add(roller);
         this.racks.push(roller);
-        this.ground.push(patch2(root, shadow, 0, 0.022, 0, 0.704, 0.493));
+        const patch3 = group(root, 0, 0.022);
+        patch2(patch3, shadow, 0, 0, 0, 0.704, 0.493);
+        this.ground.push(patch3);
       }
     }
+    // A crew is some hundred and twenty parts, and when it starts to rain half the field stops at once. So it's drawn as a
+    // few meshes, like the cars: see rig.ts. The four people are one, drawn four times.
+    const { people, tools } = this, each = people.map((p) => p.bones);
+    fuse(root, [
+      root, ...each[0].flatMap((_, i) => each.map((bones) => bones[i])), ...tools.flatMap((o) => [o.root, o.pad, ...o.piston]),
+      ...this.pivots, ...this.spares, ...this.racks, ...this.ground
+    ], new T35.Sphere(V(0, 0.8, 0), d.length * 0.5 + 2.4), { repeats: [people.map((p) => p.root), this.spares], double: true });
   }
   entry;
   wheels;

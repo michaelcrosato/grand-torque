@@ -1,11 +1,12 @@
 // src/sim/step.ts
-/** A rival has nobody to hold a key for it: after eight seconds of getting nowhere it's put back on the road, like anyone who asks. */
+/** A rival has nobody to hold a key for it: after eight seconds of getting nowhere it's put back on the road, like anyone who asks. Turning round counts as getting somewhere. */
 function stranded(w, c) {
   const b = c.brain, driven = c.entry.seat >= 0 && !w.auto, waits = driven || w.goal || c.timing.finish >= 0 || c.service.state !== "out" && c.service.state !== "request";
-  if (!waits && c.s < b.mark + 6) {
+  const got = c.s - 4 * Math.abs(angle(c.yaw - c.p.yaw));
+  if (!waits && got < b.mark + 6) {
     return w.time - b.since > 8;
   }
-  b.mark = c.s;
+  b.mark = got;
   b.since = w.time;
   return false;
 }

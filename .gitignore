@@ -2,3 +2,5 @@
 out/
 # Pictures of both pages (README, Measuring).
 results/looks/
+# Meta's headset emulator, for bench/vr.mjs (CLAUDE.md, Checks).
+iwer.js

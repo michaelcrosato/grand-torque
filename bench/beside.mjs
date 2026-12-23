@@ -6,5 +6,5 @@ import { fileURLToPath } from 'node:url';
 export function beside(name) {
   const here = path.dirname(fileURLToPath(import.meta.url));
   for (let dir = here; dir !== path.dirname(dir); dir = path.dirname(dir)) if (existsSync(path.join(dir, name))) return path.join(dir, name);
-  return path.resolve(here, '../../../..', name);
+  return path.resolve(here, '../..', name);
 }

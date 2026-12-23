@@ -1,13 +1,15 @@
-# Grand Torque, tuned
+# Grand Torque
 
-Grand Torque by GPT-6.3 Astra persistent (`GrandTourDeTorque-GranTurismo7-gpt-6.3-astra-persistent-20261212-062233`, on
+A racing game for the browser: phone, desktop or headset. Play it on [52in1](https://52in1.com/games/GrandTourDeTorque-GranTurismo7-gpt-6.3-astra-persistent-20261212-062233.html).
+
+This is Grand Torque by GPT-6.3 Astra persistent (`GrandTourDeTorque-GranTurismo7-gpt-6.3-astra-persistent-20261212-062233`, on
 52in1 as Grand Torque) as it stood there on 20 December 2026, with its touch and VR controls and its rainy first race.
 Same game, same cars, courses, sound and 80 languages. First changed was how fast it opens, how much it downloads and
 how smoothly it runs, on phones first. Then, on 22 December, everything about playing it in a headset, and the track
 rules, both of which the owner found frustrating.
 
-Nothing here is recorded as a run: the folder is outside `runs/`. 52in1 serves what `build.mjs` makes, so the game is
-changed here and built again, never in 52in1's copy.
+52in1 serves what `build.mjs` makes, so the game is changed here and built again, never in 52in1's copy. Until 23 December
+2026 the source was in my-game-matrix, which made the original.
 
 ## Results
 
@@ -242,8 +244,8 @@ They use Playwright from my-game-audio and 52in1's library shelf, checked out be
 | `engines.mjs` | Safari's and Firefox's engines: menu, race, and what the shakedown makes of them |
 | `shaders.mjs`, `draws.mjs`, `textures.mjs`, `profile.mjs`, `tree.mjs`, `timeline.mjs` | Where the time goes |
 
-`original.html` is the page as it was on 52in1 before this (its commit `a01ed451`). Its record names the run it came
-from, which is how `hub-ready.mjs` knows not to offer that run's game to 52in1 again.
+`original.html` is the page as it was on 52in1 before this (its commit `a01ed451`). my-game-matrix keeps a copy: the record
+in it names the run it came from, which is how its `hub-ready.mjs` knows not to offer that run's game to 52in1 again.
 
 The phones are this i9-13900K's slow cores, slowed further to a Galaxy A54's (phone) and a Galaxy A15's (cheap phone)
 speed on Geekbench 6, with their screens and touch. They draw on this computer's RTX 3060 Ti, so a real phone's own

@@ -59,7 +59,7 @@ page = page.replace(/(<script(?: id="ready-made"[^>]*)?>)([\s\S]*?)(<\/script>)/
   return open + small(full, false).replace(/<\/script/gi, '<\\/script') + close;
 });
 page = page.replace(/\{\{([\w./-]+)\}\}/g, (_, file) => read('src', file));
-swap('<meta name="viewport"', `<!-- Packed so that it loads fast. The whole game, readable: ${NAME}/source.txt. Made by build.mjs of my-game-matrix's remasters/grand-torque-tuned: change it there. -->\n<meta name="viewport"`);
+swap('<meta name="viewport"', `<!-- Packed so that it loads fast. The whole game, readable: ${NAME}/source.txt. Made by build.mjs of github.com/michaelcrosato/grand-torque: change it there. -->\n<meta name="viewport"`);
 writeFileSync(`${out}/${NAME}.html`, page);
 writeFileSync(`${beside}/source.txt`, whole);
 

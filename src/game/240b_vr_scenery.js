@@ -42,6 +42,9 @@ class RoadSectors {
         g.index.array.set(part.indices, i);
         i += part.indices.length;
       }
+      // Only what's drawn has to get to the graphics card.
+      g.index.clearUpdateRanges();
+      g.index.addUpdateRange(0, i);
       g.index.needsUpdate = true;
       g.setDrawRange(0, p ? i : Infinity);
     }

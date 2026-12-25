@@ -73,7 +73,10 @@ class SeatedVR {
     void check(true);
     navigator.xr.addEventListener?.("devicechange", () => check());
     // Some browsers carry a headset over from the page before.
-    navigator.xr.addEventListener?.("sessiongranted", () => void this.enter());
+    navigator.xr.addEventListener?.("sessiongranted", () => {
+      this.granted = true;
+      void this.enter();
+    });
   }
   /** The loading screen's button: into VR, or to the page that's made for it. */
   offer() {
@@ -116,7 +119,7 @@ class SeatedVR {
     if (!this.offered && this.supported) {
       // Lets the browser itself offer the way in, where it does.
       this.offered = true;
-      navigator.xr.offerSession?.("immersive-vr", this.wants)?.then((session) => this.begin(session)).catch(() => this.offered = false);
+      navigator.xr.offerSession?.("immersive-vr", this.wants)?.then((session) => this.begin(session).catch((err) => this.failed(err)), () => this.offered = false);
     }
   }
   /** What the hands' buttons do, for whoever hasn't got the headset on yet and for the first grid. */
@@ -142,14 +145,17 @@ class SeatedVR {
       // First of all: a browser only allows it in answer to a click.
       await this.begin(await navigator.xr.requestSession("immersive-vr", this.wants));
     } catch (err) {
-      console.warn("VR did not start", err);
-      this.error = t("vr.error");
-      if (this.active) this.leave();
-      else if (this.g.phase === "vrpage") this.page();
-      else this.g.notify(this.error, 7);
+      this.failed(err);
     } finally {
       this.pending = false;
     }
+  }
+  failed(err) {
+    console.warn("VR did not start", err);
+    this.error = t("vr.error");
+    if (this.active) this.leave();
+    else if (this.g.phase === "vrpage") this.page();
+    else this.g.notify(this.error, 7);
   }
   async begin(session) {
     const g = this.g, { r } = g.view, { xr } = r;
@@ -159,11 +165,14 @@ class SeatedVR {
     this.offered = false;
     this.ending = this.centred = false;
     this.visible = session.visibilityState !== "hidden";
-    this.last = this.blind = 0;
+    this.last = this.blind = this.faults = 0;
+    // The browser's own way in has no click of ours. Then the first pull of a trigger brings the sound.
+    g.sound.unlock();
     const bound2 = this.bound = new AbortController(), { signal } = bound2;
     session.addEventListener("end", () => queueMicrotask(() => this.ended(session)), { once: true });
     session.addEventListener("visibilitychange", () => this.look(session), { signal });
     session.addEventListener("select", (e2) => this.tap(e2), { signal });
+    for (const kind of ["select", "squeeze"]) session.addEventListener(kind, () => g.sound.unlock(), { signal });
     session.updateRenderState({ depthNear: 0.038, depthFar: 2400 });
     xr.setReferenceSpaceType("local");
     xr.setFramebufferScaleFactor(1);
@@ -193,8 +202,13 @@ class SeatedVR {
     g.input.suppressHeld();
     if (this.halted) {
       this.halted = false;
+      this.ask();
       g.pause();
     } else g.title();
+  }
+  /** The first grid of all waits for its driver, however often the headset came off before. */
+  ask() {
+    this.waiting = !this.greeted && this.g.world.tick === 0;
   }
   leave = () => {
     if (!this.active || this.ending) return;
@@ -272,6 +286,7 @@ class SeatedVR {
     await r.setAnimationLoop(g.tick);
     this.ready = true;
     this.offer();
+    if (this.granted) void this.enter();
     await this.say("cars", 4, t("location.club"), "title_view");
     const garage = v.garage = new Garage(r);
     await this.say("cars", 12, t("location.club"), "title_view");
@@ -336,8 +351,8 @@ class SeatedVR {
     const known = g.view.resident(w.track) && g.view.active?.track === w.track && this.layout && this.course === w.track;
     this.loading = true;
     this.menu.show(this.wait(w));
+    window.boot.preflight();
     if (!known) {
-      window.boot.preflight();
       while (this.active && this.here !== this.dark) await new Promise((resolve) => setTimeout(resolve, 8));
     } else this.shade = 1;
     try {
@@ -362,8 +377,8 @@ class SeatedVR {
     }
     g.resume();
     // The headset came off, or its own menu is up: the race waits.
-    if (!this.visible) return g.pause();
-    this.waiting = !this.greeted;
+    this.ask();
+    if (!this.visible) g.pause();
   }
   /** The loading board. */
   wait(w) {

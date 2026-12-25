@@ -31,6 +31,8 @@ function course(id, reverse = false) {
   if (!routes.has(key2)) routes.set(key2, new Course(id, reverse));
   return routes.get(key2);
 }
+var nearestFrac = 0, nearestBest = 0;
+var ground = { s: 0, d: 0, y: 0, bank: 0, half: 0, crown: 0, kerb: 0, gravel: 0, yard: false };
 var Course = class {
   id;
   dir;
@@ -196,7 +198,34 @@ var Course = class {
     return Math.floor(x / 25) * 8192 + Math.floor(z / 25);
   }
   project(x, z, hint, span5 = 9) {
+    const found = this.find(x, z, hint, span5), a = this.at((found + nearestFrac) * this.ds);
+    return Object.assign(a, { d: (z - a.z) * a.fx - (x - a.x) * a.fz, dist: Math.sqrt(nearestBest) });
+  }
+  find(x, z, hint, span5) {
     let best = Infinity, index2 = -1, frac = 0;
+    const { points, n } = this;
+    if (hint !== void 0) {
+      let i = Math.round(mod(hint, this.L) / this.ds) - span5;
+      i = mod(i, n);
+      let a2 = points[i];
+      for (let left = 2 * span5 + 1; left > 0; left--) {
+        const j = i + 1 === n ? 0 : i + 1, b = points[j], u = b.x - a2.x, v = b.z - a2.z;
+        const dx2 = x - a2.x, dz = z - a2.z, q = (dx2 * u + dz * v) / (u * u + v * v), k = q < 0 ? 0 : q > 1 ? 1 : q;
+        const ex = dx2 - k * u, ez = dz - k * v, dist = ex * ex + ez * ez;
+        if (dist < best) {
+          best = dist;
+          index2 = i;
+          frac = k;
+        }
+        i = j;
+        a2 = b;
+      }
+      if (best <= 400) {
+        nearestFrac = frac;
+        nearestBest = best;
+        return index2;
+      }
+    }
     const test = (i) => {
       const a2 = this.points[i], b = this.points[(i + 1) % this.n], u = b.x - a2.x, v = b.z - a2.z;
       const dx2 = x - a2.x, dz = z - a2.z, k = clamp((dx2 * u + dz * v) / (u * u + v * v));
@@ -207,10 +236,6 @@ var Course = class {
         frac = k;
       }
     };
-    if (hint !== void 0) {
-      const middle = Math.round(mod(hint, this.L) / this.ds);
-      for (let i = middle - span5; i <= middle + span5; i++) test(mod(i, this.n));
-    }
     if (best > 400) {
       const key2 = this.gridKey(x, z);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
@@ -219,26 +244,50 @@ var Course = class {
       }
       if (best > 625) for (let i = 0; i < this.n; i++) test(i);
     }
-    const a = this.at((index2 + frac) * this.ds);
-    return Object.assign(a, { d: (z - a.z) * a.fx - (x - a.x) * a.fz, dist: Math.sqrt(best) });
+    nearestFrac = frac;
+    nearestBest = best;
+    return index2;
+  }
+  /** What a wheel needs to know of the road under it, written into `out`: project() without making anything. */
+  under(x, z, hint, span5, out) {
+    const at3 = this.find(x, z, hint, span5), s = mod((at3 + nearestFrac) * this.ds, this.L), q2 = s / this.ds, i = Math.floor(q2), t2 = q2 - i, a = this.sample(i), b = this.sample(i + 1);
+    const px = lerp(a.x, b.x, t2), pz = lerp(a.z, b.z, t2);
+    out.s = s;
+    out.y = lerp(a.y, b.y, t2);
+    out.bank = lerp(a.bank, b.bank, t2);
+    out.half = lerp(a.half, b.half, t2);
+    out.crown = a.crown;
+    out.kerb = a.kerb;
+    out.gravel = a.gravel;
+    out.yard = a.yard;
+    out.d = (z - pz) * lerp(a.fx, b.fx, t2) - (x - px) * lerp(a.fz, b.fz, t2);
+    return out;
   }
   racingLine() {
     const n = this.n, yard = this.id === "yard", stride = yard ? 3 : 6;
     const path2 = this.points.map((p) => ({ x: p.x, z: p.z }));
+    // Plain numbers side by side: this loop goes round the course some eighty times.
+    const X = new Float64Array(n), Z = new Float64Array(n), FX = new Float64Array(n), FZ = new Float64Array(n), most = new Float64Array(n), at3 = new Float64Array(n);
+    this.points.forEach((p, i) => {
+      X[i] = p.x;
+      Z[i] = p.z;
+      FX[i] = p.fx;
+      FZ[i] = p.fz;
+      most[i] = p.half - (yard ? 1.5 : 1.62);
+    });
+    const PX = X.slice(), PZ = Z.slice();
     for (const hop of [stride * 4, stride * 2, stride, Math.ceil(stride / 2), 1]) {
       for (let pass = 0; pass < (hop === 1 ? 28 : 12); pass++) {
         for (let j = 0; j < n; j++) {
-          const i = pass % 2 ? j : n - 1 - j;
-          const a = path2[mod(i - hop, n)], b = path2[mod(i + hop, n)], p = this.points[i];
-          const maxD = p.half - (yard ? 1.5 : 1.62);
-          const projected = ((a.z + b.z) / 2 - p.z) * p.fx - ((a.x + b.x) / 2 - p.x) * p.fz;
-          const target = clamp(projected, -maxD, maxD);
-          p.line = lerp(p.line, target, 0.58);
-          path2[i].x = p.x - p.fz * p.line;
-          path2[i].z = p.z + p.fx * p.line;
+          const i = pass % 2 ? j : n - 1 - j, a = i < hop ? i - hop + n : i - hop, b = i + hop >= n ? i + hop - n : i + hop, max11 = most[i];
+          const projected = ((PZ[a] + PZ[b]) / 2 - Z[i]) * FX[i] - ((PX[a] + PX[b]) / 2 - X[i]) * FZ[i];
+          const line5 = at3[i] += (Math.min(max11, Math.max(-max11, projected)) - at3[i]) * 0.58;
+          PX[i] = X[i] - FZ[i] * line5;
+          PZ[i] = Z[i] + FX[i] * line5;
         }
       }
     }
+    this.points.forEach((p, i) => p.line = at3[i]);
     const lines = this.points.map((p) => p.line);
     const span5 = yard ? 6 : 14;
     for (let i = 0; i < n; i++) {

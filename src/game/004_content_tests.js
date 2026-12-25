@@ -106,7 +106,7 @@ var tests_default = [
     seconds: 24,
     goal: "Stay in the slipstream for two seconds.",
     start: -200,
-    speed: 90,
+    speed: 75,
     leader: [
       14,
       92

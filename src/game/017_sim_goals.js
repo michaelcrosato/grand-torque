@@ -81,8 +81,9 @@ function evaluate(w, dt = DT) {
   g.time = time;
   if (then >= duration(w) - 1e-9) return fail("timeout");
   if (hit2("reset")) return fail("reset");
-  if (a.id === "summit" && hit2("rail")) return fail("rail");
-  if (hit2("contact") || leader && c.impact > 0) return fail("contact");
+  // Without this, sliding along the barrier goes past every pool.
+  if ((a.id === "summit" || a.id === "rain") && hit2("rail")) return fail("rail");
+  if (hit2("contact")) return fail("contact");
   const body = footprint(c);
   switch (a.id) {
     case "launch": {

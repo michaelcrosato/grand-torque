@@ -169,7 +169,7 @@ function place(c, track, s, d = 0, speed = 0) {
   c.fromGear = c.reach = void 0;
   c.handle = 0;
   c.gear = 1;
-  c.shift = c.limiter = c.tc = c.abs = c.reverseHold = c.reset = 0;
+  c.shift = c.waiting = c.limiter = c.tc = c.abs = c.reverseHold = c.reset = 0;
   c.canReverse = false;
   c.boost = 0.12;
   c.clutch = 1;
@@ -196,7 +196,8 @@ function friction(slip2, peak) {
 }
 function powertrain(w, c, cmd, dt) {
   const { data: m, wheels, entry: { assists }, setup: setup2 } = c;
-  const manual = !assists.auto && c.entry.seat >= 0 && !w.auto;
+  // After the flag nobody is there to change gear.
+  const manual = !assists.auto && c.entry.seat >= 0 && !w.auto && c.timing.finish < 0;
   const backwards = c.gear < 0;
   if (!backwards) {
     if (c.speed < 1.15 && cmd.brake < 0.1) c.canReverse = true;
@@ -225,8 +226,10 @@ function powertrain(w, c, cmd, dt) {
   c.clutch = rearOpen && !m.split ? 0 : clamp((shaft + 300) / (launch3 + 300), 0.73, 1);
   const target = Math.max(launch3, shaft);
   c.rpm = damp(c.rpm, clamp(target, m.idle, m.red * 1.045), c.shift > 0.05 ? 7 : 29, dt);
+  if (c.shift && manual && cmd.shift) c.waiting = cmd.shift;
   if (!c.shift && dir3 > 0) {
-    let shift = manual ? Math.sign(cmd.shift) : 0;
+    let shift = manual ? Math.sign(cmd.shift || c.waiting) : 0;
+    c.waiting = 0;
     const nextDown = c.gear > 1 ? wheelRpm * c.ratios[c.gear - 2] / c.ratios[c.gear - 1] : Infinity;
     if (!manual) {
       if (wheelRpm > m.red * (0.815 + 0.151 * gas)) shift = 1;
@@ -321,7 +324,7 @@ function dynamics(w, c, cmd, dt = DT) {
   for (const wh of wheels) {
     wh.load *= weight / load;
     const wx = c.x + wh.x * co - wh.z * si, wz = c.z + wh.x * si + wh.z * co;
-    const q2 = w.track.project(wx, wz, c.s + wh.x, 5);
+    const q2 = w.track.under(wx, wz, c.s + wh.x, 5, ground);
     const oldSurf = wh.surface;
     wh.s = q2.s;
     wh.d = q2.d;
@@ -351,26 +354,27 @@ function dynamics(w, c, cmd, dt = DT) {
     const brake = lock ? Math.max(3100, maxForce * r + 1820) : c.brake * mass * G * 1.58 * r * 0.5 * (wh.front ? brakeBias : 1 - brakeBias) * (1 - wh.abs * 0.89) * tune.brakes * (setup2.brakes ? 1.15 : 1);
     const lateral = -friction(wh.alpha, 0.12217) * (lock ? 0.22 : 1);
     const old = wh.omega, free = old + dt * invI * axleTorque, bound2 = dt * invI * maxForce * r;
-    const slipAt = (om) => (r * om - wh.u) / Math.max(Math.abs(wh.u), Math.abs(om * r), 3);
-    const rawFx = (om) => friction(slipAt(om), 0.11);
-    const fxAt = (om) => {
-      const a = rawFx(om);
-      return a * maxForce / Math.max(1, Math.hypot(a, lateral));
-    };
-    const apply2 = (om) => approach(free - dt * invI * fxAt(om) * r, 0, brake * dt * invI);
-    let lo = approach(free - bound2, 0, brake * dt * invI), hi = approach(free + bound2, 0, brake * dt * invI);
-    if (apply2(0) === 0) lo = hi = 0;
-    else for (let k = 0; k < 12; k++) {
-      const mid2 = 0.5 * (lo + hi);
-      if (mid2 > apply2(mid2)) hi = mid2;
-      else lo = mid2;
+    const least = Math.max(Math.abs(wh.u), 3), stop = brake * dt * invI, push = dt * invI, side3 = lateral * lateral;
+    let lo = approach(free - bound2, 0, stop), hi = approach(free + bound2, 0, stop);
+    for (let k = -1, om = 0; k < 12; k++) {
+      const a = friction((r * om - wh.u) / Math.max(least, Math.abs(om * r)), 0.11);
+      const over = a * a + side3 < 0.999999 ? 1 : Math.max(1, Math.hypot(a, lateral));
+      const after = approach(free - push * (a * maxForce / over) * r, 0, stop);
+      if (k < 0) {
+        if (after === 0) {
+          lo = hi = 0;
+          break;
+        }
+      } else if (om > after) hi = om;
+      else lo = om;
+      om = 0.5 * (lo + hi);
     }
     wh.omega = (lo + hi) * 0.5;
     wh.angle += wh.omega * dt;
-    wh.slip = slipAt(wh.omega);
+    wh.slip = (r * wh.omega - wh.u) / Math.max(least, Math.abs(wh.omega * r));
     const rolling2 = wh.surface === "gravel" ? 0.165 : wh.surface === "grass" ? 0.066 : 0.013;
-    const longitudinal = rawFx(wh.omega);
-    const mult = maxForce / Math.max(1, Math.hypot(longitudinal, lateral));
+    const longitudinal = friction(wh.slip, 0.11);
+    const mult = maxForce / (longitudinal * longitudinal + side3 < 0.999999 ? 1 : Math.max(1, Math.hypot(longitudinal, lateral)));
     wh.fx = longitudinal * mult;
     wh.fz = lateral * mult;
     const fx2 = wh.fx - rolling2 * wh.load * clamp(wh.u, -1, 1);

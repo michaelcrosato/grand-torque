@@ -59,6 +59,7 @@ function barrier(w, c) {
 }
 function collide(w, a, b, dt = 0) {
   if (a.ghost || b.ghost || !a.active || !b.active || a.shield > 0 || b.shield > 0 || a.service.state === "box" || b.service.state === "box" || Math.abs(a.y - b.y) > 1.95) return;
+  if (Math.abs(a.x - b.x) > 14 || Math.abs(a.z - b.z) > 14) return;
   let hit2 = strike2(a, b, dt > 0);
   if (!hit2) return;
   const am = 1 / a.data.mass, bm = 1 / b.data.mass;

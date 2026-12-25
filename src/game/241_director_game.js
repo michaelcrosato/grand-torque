@@ -123,7 +123,7 @@ var Game = class {
     }
     if (!headset) await window.boot.detail(window.boot.drive ? "road_view" : "title_view", 98, "", "ready");
     if (!headset) this.photo.album.load();
-    this.store.onWarning = () => notice(t("setting.storage"), 6, true);
+    this.store.onWarning = () => this.vr.active ? this.notify(t("setting.storage"), 6) : notice(t("setting.storage"), 6, true);
     this.gestures.start = (e2) => this.gesture(e2);
     this.input.unlock = this.sound.unlock;
     this.input.act = (a, id, code2, trusted) => this.action(a, id, code2, trusted);
@@ -296,14 +296,17 @@ var Game = class {
       next();
     });
   }
+  /** The rainy first race began without the garage. Whoever goes there from it sees it being put together, once. */
+  furnish(go) {
+    if (this.view.furnished || !this.view.road) return false;
+    this.sound.stopMotors();
+    this.later(buildTitle(this.view, this.say).then(() => this.photo.album.refresh()));
+    this.finish(go);
+    return true;
+  }
   title = () => {
     if (globalThis.__torqueVR && !this.vr.active) return this.vr.page();
-    if (!this.view.furnished) {
-      // Straight from the rainy first race, which began without the garage.
-      this.sound.stopMotors();
-      this.later(buildTitle(this.view, this.say).then(() => this.photo.album.refresh()));
-      return this.finish(this.title);
-    }
+    if (this.furnish(this.title)) return;
     this.resetUI();
     this.phase = "title";
     const shed = this.view.garage;
@@ -335,6 +338,7 @@ var Game = class {
     return this.enter(event({ id: "drive", assists: this.settings.assists }), this.title);
   }
   club = () => {
+    if (this.furnish(this.club)) return;
     this.resetUI();
     this.phase = "club";
     const p = this.profile, m = p.selected;
@@ -515,8 +519,13 @@ var Game = class {
       else if (a === "camera") this.camera();
       else if (a === "again" && (this.spec.rule === "trial" || this.spec.id === "practice")) this.restart();
       else if (a === "menu" && this.world.goal) this.restart();
-      else if (a === "hud") this.hud.minimal = !this.hud.minimal;
-      else if (a === "diagnostics") this.debug.visible = !this.debug.visible;
+      else if (a === "hud") {
+        this.settings.hud = +(this.hud.minimal = !this.hud.minimal);
+        this.store.save();
+      } else if (a === "diagnostics") {
+        this.settings.fps = this.debug.visible = !this.debug.visible;
+        this.store.save();
+      }
       else if ((a === "ok" || a === "gearup") && this.count < 0) {
         this.count = this.count < -3 ? -3 : 0;
         this.input.shifts.clear();
@@ -667,7 +676,8 @@ var Game = class {
     if (this.phase === "title" || this.phase === "club") this.view.redraw = false;
     if (!still) this.render(dt);
     this.debug.tick(raw, this.physics, this.input.inputAt, -1);
-    if (this.phase === "live") this.pace.see(raw, performance.now() - before);
+    // Two to four pictures at once say nothing about what one takes.
+    if (this.phase === "live" && !this.local.active) this.pace.see(raw, performance.now() - before);
     else if (this.behindAt >= 0) this.behind(now);
   };
   behindAt = -1;

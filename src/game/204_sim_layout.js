@@ -12,7 +12,4 @@ function tiles(n, w, h) {
   if (n === 3) return [{ x: 0, y: 0, w, h: y }, ...row2(y, h - y)];
   return [...row2(0, y), ...row2(y, h - y)];
 }
-function scaleRect(b, f) {
-  return { x: b.x * f, y: b.y * f, w: b.w * f, h: b.h * f };
-}
 

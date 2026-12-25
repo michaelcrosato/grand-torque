@@ -76,7 +76,8 @@ class VRPen {
   write(text2, x, y, { size: size4 = 28, weight = 700, color: color5 = boardPaper, align = "start", most = Infinity, italic = false, spaced = 0, upper: upper3 = false } = {}) {
     if (this.dry || !text2) return;
     const c = this.c, rtl = dir === "rtl", s = upper3 ? text2.toLocaleUpperCase(lang) : text2;
-    c.letterSpacing = spaced + "px";
+    // Letters that join would come apart.
+    c.letterSpacing = (window.L.joined ? 0 : spaced) + "px";
     this.face(size4, weight, italic);
     // Too long for its place: smaller first, then narrower.
     const wide = c.measureText(s).width;
@@ -88,12 +89,26 @@ class VRPen {
     c.fillText(s, rtl ? this.w - x : x, y, most === Infinity ? void 0 : most);
     c.letterSpacing = "0px";
   }
-  /** Breaks a text into lines. Where a language has no spaces it breaks between any two signs. */
+  /** What a text may be broken between. Thai, Lao, Khmer and Burmese have words without spaces; no sign loses its marks. */
+  static pieces(text2, long) {
+    const cut = (s, granularity) => typeof Intl.Segmenter === "function" ? [...new Intl.Segmenter(lang, { granularity }).segment(s)].map((a) => a.segment) : Array.from(s);
+    return text2.split(/(\s+)/).flatMap((w) => {
+      if (/[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff]/.test(w)) return cut(w, "word").flatMap((s) => long(s) ? cut(s, "grapheme") : [s]);
+      if (long(w) || /[\u3040-\u30ff\u3400-\u9fff]/.test(w)) return cut(w, "grapheme");
+      return [w];
+    }).reduce((out, s) => {
+      // A line doesn't begin with a full stop or a sign that belongs to the one before.
+      if (out.length && /^[\p{Pe}\p{Pf}\p{Po}ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ]/u.test(s) && !/\s$/.test(out.at(-1)) && !long(out.at(-1) + s)) out[out.length - 1] += s;
+      else out.push(s);
+      return out;
+    }, []);
+  }
+  /** Breaks a text into lines. */
   lines(text2, width, size4, weight = 500, most = 9) {
     const c = this.c, out = [];
     this.face(size4, weight);
     let line5 = "";
-    const words = text2.split(/(\s+)/).flatMap((w) => c.measureText(w).width > width * 0.9 || /[\u3040-\u30ff\u3400-\u9fff\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff]/.test(w) ? Array.from(w) : [w]);
+    const words = VRPen.pieces(text2, (w) => c.measureText(w).width > width * 0.9);
     for (const w of words) {
       if (line5 && c.measureText(line5 + w).width > width) {
         out.push(line5.trim());
@@ -516,7 +531,11 @@ class VRMenu {
     }
     if (this.drag) {
       if (!h.down(handBit.trigger)) this.drag = null;
-      else if (hit2) this.drag(hit2.x);
+      else {
+        // Only its own board moves a slider, not the one beside it.
+        const at3 = this.drag.board.meet(h.from, h.along);
+        if (at3) this.drag.set(at3.x);
+      }
       return;
     }
     const zone = hit2?.board.zone(hit2.x, hit2.y), row2 = zone?.row ?? null;
@@ -532,7 +551,7 @@ class VRMenu {
     if (h.hit(handBit.trigger) && zone) {
       h.feel(0.4, 18);
       this.since = 0;
-      this.drag = zone.drag ?? null;
+      this.drag = zone.drag ? { board: hit2.board, set: zone.drag } : null;
       zone.press(hit2.x);
     }
   }

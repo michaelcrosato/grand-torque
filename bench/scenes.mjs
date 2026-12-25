@@ -69,7 +69,7 @@ export const stage = async (s) => {
   } else if (s.call) {
     if (s.call === 'school') g.school.start(0);
     if (s.call === 'photogarage') { g.club(); clock(30); g.photo.new(); }
-    if (s.call === 'split') { g.local.open(); g.local.seats = ['keys1', 'keys2', 'touch1', 'touch2'].slice(0, s.seats).map((id) => ({ id, team: 0 })); g.local.start(); }
+    if (s.call === 'split') { g.local.open(); g.local.yard = false; g.local.seats = ['keys1', 'keys2', 'touch1', 'touch2'].slice(0, s.seats).map((id) => ({ id, team: 0, ready: true })); g.local.start(); }
     if (g.world && s.call !== 'photogarage') g.world.auto = true;
     for (let i = 0; i < (s.seconds ?? 1.5) * 60; i++) { if (g.count < 0) g.count = 0; clock(1); if (i % 30 === 29) await settle(); }
   } else if (s.menu) {

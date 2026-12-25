@@ -62,6 +62,7 @@ var Sound = class {
       shape.connect(player.bus("master"));
       this.apply();
       hub?.addEventListener?.("change", this.apply);
+      document.addEventListener("visibilitychange", this.away);
       // Prioritize the race. A smaller device only needs the lounge track
       // if the driver actually visits the menus. Neither delays the grid.
       const night = () => player.prepare(gameScores["night-run"]).then(() => this.late()).catch(() => {});
@@ -85,6 +86,18 @@ var Sound = class {
       });
     }
   }
+  /** Nobody listens to a page that's put away. Not in a race with others: it goes on, and a silent page is slowed down. */
+  away = () => {
+    const { ctx } = this;
+    if (this.ended || this.online || globalThis.__torqueVR) return;
+    if (document.hidden && ctx.state === "running") {
+      this.asleep = true;
+      ctx.suspend().catch(() => {});
+    } else if (!document.hidden && this.asleep) {
+      this.asleep = false;
+      ctx.resume().catch(() => {});
+    }
+  };
   unlock = () => {
     const p = this.player;
     if (!p || this.ended) return;
@@ -303,6 +316,7 @@ var Sound = class {
     this.active = false;
     this.seq++;
     window.AIHubSettings?.removeEventListener?.("change", this.apply);
+    document.removeEventListener("visibilitychange", this.away);
     this.sink();
     if (!this.player) return;
     this.player.mute("master", true);

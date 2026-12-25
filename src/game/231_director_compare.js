@@ -44,6 +44,7 @@ var Compare = class {
   };
   async open(tape, back) {
     const g = this.g, w = g.world, menu = g.menu;
+    if (g.furnish(() => this.open(tape, back))) return;
     const spec = this.spec = tape.spec, r = this.track = course(spec.route, spec.reverse);
     this.back = back;
     const { user, matches } = choicesFor(tape, r.L);

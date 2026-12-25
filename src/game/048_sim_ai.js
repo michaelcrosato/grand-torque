@@ -258,7 +258,7 @@ function ai(w, c) {
   if (c.timing.finish >= 0) top = Math.min(top, 21);
   const wet = suggest(w, c);
   const needService = wet === "wet" && c.setup.tyre !== "wet" || wet === "sport" && c.setup.tyre === "wet" && c.wet < 0.25;
-  if (!testing && w.spec.service && c.service.state === "out" && needService && rel > -366 && rel < -256 && c.service.done === 0 && c.timing.lap < w.spec.laps - 1 && (c.entry.driver % 4 !== 2 || c.wet > 0.75)) cmd.pit = 1;
+  if (!testing && w.spec.service && c.service.state === "out" && needService && rel > -366 && rel < -256 && (c.service.done === 0 && c.timing.lap < w.spec.laps - 1 || c.service.done === 1 && wet === "sport" && c.timing.lap < w.spec.laps - 3) && (c.entry.driver % 4 !== 2 || c.wet > 0.75)) cmd.pit = 1;
   const entering = c.service.state === "request" && rel < enterUntil && rel > pit.entry - 130;
   if (testing) {
     hold = w.goal.test.id === "pass" ? 1.65 : 0;

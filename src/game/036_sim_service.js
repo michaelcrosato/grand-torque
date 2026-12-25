@@ -64,7 +64,7 @@ function service(w, c, cmd, dt = DT) {
     if (rel < pit.entry || rel > enterUntil || c.d * dir3 < c.p.half - 0.072 || c.u < 0.75 || Math.abs(angle(c.p.yaw - c.yaw)) > 0.82) return false;
     j.state = "in";
     j.jack = j.elapsed = 0;
-    c.shift = c.limiter = c.reset = c.abs = c.tc = 0;
+    c.shift = c.waiting = c.limiter = c.reset = c.abs = c.tc = 0;
     c.canReverse = false;
     c.fromGear = c.reach = void 0;
     c.gear = 2;

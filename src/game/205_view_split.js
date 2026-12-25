@@ -16,16 +16,20 @@ var SplitView = class {
   rects = [];
   width = 0;
   height = 0;
-  dpr = 0;
+  css = 0;
+  tall = 0;
   resize() {
     const v = this.v, r = v.r;
     const width = r.domElement.width, height3 = r.domElement.height;
-    if (width === this.width && height3 === this.height && this.dpr === devicePixelRatio) return;
+    if (width === this.width && height3 === this.height && this.css === v.width && this.tall === v.height) return;
     this.width = width;
     this.height = height3;
-    this.dpr = devicePixelRatio;
+    this.css = v.width;
+    this.tall = v.height;
     const boxes = tiles(this.n, width, height3);
-    this.rects = boxes.map((b) => scaleRect(b, 1 / devicePixelRatio));
+    // Where each picture is on the page. The 3D picture is seldom as fine as the screen.
+    const fx3 = v.width / width, fy2 = v.height / height3;
+    this.rects = boxes.map((b) => ({ x: b.x * fx3, y: b.y * fy2, w: b.w * fx3, h: b.h * fy2 }));
     this.composite.right = width;
     this.composite.top = height3;
     this.composite.updateProjectionMatrix();

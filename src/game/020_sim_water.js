@@ -87,12 +87,14 @@ var Water = class {
     const evap = (28e-5 + (1 - cloud) * 73e-5) * dry2;
     let total = 0;
     const f = this.field;
-    for (let i = 0; i < f.length; i++) {
-      const old = f[i];
-      const drainage = this.drain[i] * (34e-5 + 18e-5 * old) * dry2;
-      const fall = rain * (51e-4 - 36e-4 * old) * this.exposed[Math.floor(i / 7)];
-      f[i] = clamp(old + fall - evap - drainage);
-      total += f[i];
+    const { drain, exposed, n } = this;
+    if (!(rain <= 0 && this.average === 0)) for (let row2 = 0, i = 0; row2 < n; row2++) {
+      const open = exposed[row2];
+      for (const end2 = i + 7; i < end2; i++) {
+        const old = f[i], now = old + rain * (51e-4 - 36e-4 * old) * open - evap - drain[i] * (34e-5 + 18e-5 * old) * dry2;
+        f[i] = now < 0 ? 0 : now > 1 ? 1 : now;
+        total += f[i];
+      }
     }
     for (let k = 0; k < paths.length; k += 5) {
       const amount = paths[k];

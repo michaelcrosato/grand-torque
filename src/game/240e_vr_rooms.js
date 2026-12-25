@@ -53,6 +53,12 @@ function keepShaders(r) {
  */
 function clearUp(r) {
   const gpu = r.backend, { gl, textureUtils, attributeUtils } = gpu, users = /* @__PURE__ */ new Map(), gone = /* @__PURE__ */ new WeakSet();
+  // Leaving VR before its first picture finds none to throw away: three.js would stop there, half-way out, for good.
+  const reset3 = r._resetXRState;
+  r._resetXRState = function() {
+    this._frameBufferTarget ??= { dispose() {} };
+    return reset3.call(this);
+  };
   const free = textureUtils.deallocateRenderBuffers, make = gpu._createVao, drop = attributeUtils.destroyAttribute, draw = gpu.draw;
   textureUtils.deallocateRenderBuffers = function(target) {
     const data = target && gpu.get(target);

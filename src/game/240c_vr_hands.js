@@ -50,7 +50,7 @@ class VRHand {
       this.lost = Infinity;
     }
     const pad = source?.gamepad, b = pad?.buttons ?? [], a = pad?.axes ?? [];
-    this.bare = !!source && (!!source.hand || b.length < 2);
+    this.bare = !!source && (!!source.hand || b.length < 2 || !!source.profiles?.some((p) => p.includes("hand")));
     const number2 = (v) => (Number.isFinite(v) ? v : 0), pressed = (i) => !!b[i]?.pressed || number2(b[i]?.value) > 0.6;
     this.trigger = clamp(number2(b[0]?.value) || +!!b[0]?.pressed);
     this.squeeze = clamp(number2(b[1]?.value) || +!!b[1]?.pressed);
@@ -252,6 +252,11 @@ class VRHands {
       h.locate(frame2, space, origin, dt);
     }
     if (this.here) this.met = true;
+    // The menu's foot says what the buttons do, if there are any.
+    if (this.here !== this.shown) {
+      this.shown = this.here;
+      this.vr.menu.stale = true;
+    }
     if (this.pair.some((h) => h.edge || h.trigger > 0.15 || Math.hypot(h.x, h.y) > 0.35)) this.driving = true;
     if (this.right.trigger < 0.06 || now > this.gasHeld) this.gasHeld = 0;
     if (this.left.trigger < 0.06 || now > this.brakeHeld) this.brakeHeld = 0;

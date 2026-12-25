@@ -97,7 +97,7 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 .hints{position:absolute;bottom:4vh;display:flex;gap:2vw;font-size:var(--copy)}
 .hint{display:flex;align-items:center;gap:.65em}
 .key{border:1px solid;border-radius:.28em;display:inline-block;text-align:center;padding:.13em .35em;font-weight:600;min-width:1.3em;font-size:.85em}
-#hud{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);color:white;text-shadow:0 2px 5px #0009;font-size:var(--item)}
+#hud{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);--low:env(safe-area-inset-bottom);color:white;text-shadow:0 2px 5px #0009;font-size:var(--item)}
 .timing,.speed{position:absolute;white-space:pre;font:700 calc(4 * var(--unit)) var(--num)}
 .timing{right:4vw;top:4vh}
 .speed{bottom:5vh;left:50%;transform:translateX(-50%);font-size:calc(6 * var(--unit))}
@@ -381,12 +381,13 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 .padZone .lift{right:var(--side);width:calc(var(--pwidth)*.45 - 3px)}
 .padZone .hand{right:calc(var(--side) + var(--pwidth)*.45 + 3px);width:calc(var(--pwidth)*.55 - 3px)}
 .manualGas .hand{right:var(--side);width:var(--pwidth)}
-.padZone .pause{right:var(--side);width:var(--col);top:26.9vh}
+.padZone .pause{right:var(--side);width:var(--col);top:calc(26.9vh + env(safe-area-inset-top))}
 @media(max-aspect-ratio:1){
  .padZone{--tall:clamp(72px,14vh,139px);--pwidth:44vw;--base:max(3vh,env(safe-area-inset-bottom));--col:calc(var(--pwidth)*.5 - 2.5px)}
  .padZone .steer{width:var(--pwidth)}
- .padZone{--toolTop:max(22vh,min(34vw,27vh))}
- .padZone.teamDeck{--toolTop:27vh}
+ .padZone{--toolTop:max(22vh,min(37vw,27vh))}
+ .large .padZone{--toolTop:max(22vh,min(39vw,27vh))}
+ .padZone.teamDeck,.large .padZone.teamDeck{--toolTop:27vh}
  #ui:has(#diag[data-site=live]:not([hidden])) .padZone{--toolTop:max(26vh,min(34vw,27vh))}
  #ui:has(#diag[data-site=live]:not([hidden])) .padZone.teamDeck{--toolTop:30vh}
  .padZone .pit{left:var(--side);top:var(--toolTop);bottom:auto}
@@ -1035,17 +1036,18 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 .trialRow:first-child .sampleValue{font-size:.89em;color:#abc1cf}
 .trialRow .sampleValue:nth-child(2){color:#fdede0}
 .trialRow:last-child{border:0;padding-bottom:0}
-.padZone .hand,.padZone .gas,.padZone .lift,.padZone .pit,.padZone .camera{container-type:inline-size}
-.padZone .hand .controlLabel{font-size:min(1em,18cqi)}
-.padZone :is(.gas,.lift,.pit,.camera) .controlLabel{font-size:min(1em,22cqi)}
+/* --word: how wide the longest word is (writeLabel). No word is broken in the middle. */
+.padZone .control{container-type:inline-size}
+.padZone .controlLabel{--fit:calc(97cqi/var(--word,1));font-size:max(9px,min(1em,var(--fit)))}
+.padZone .hand .controlLabel{font-size:max(9px,min(1em,18cqi,var(--fit)))}
+.padZone :is(.gas,.lift,.pit,.camera) .controlLabel{font-size:max(9px,min(1em,22cqi,var(--fit)))}
 @media(max-height:460px){
  .padZone .control{padding-inline:3px}
 }
 
 
 .padZone .control{padding-block:1px}
-.padZone .nextTyre,.padZone .reset{container-type:inline-size}
-.padZone :is(.reset,.nextTyre) .controlLabel{font-size:min(1em,21cqi)}
+.padZone :is(.reset,.nextTyre) .controlLabel{font-size:max(9px,min(1em,21cqi,var(--fit)))}
 
 
 @media(pointer:coarse){

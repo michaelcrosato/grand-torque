@@ -68,7 +68,8 @@ var Broadcast = class {
     const W = width / scale2, H = height3 / scale2, mid2 = W / 2;
     g.save();
     g.scale(dpr * scale2, dpr * scale2);
-    const lower2 = pads ? (clamp(height3 * 0.095, 48, 104) + 8) / scale2 : 16;
+    const lower2 = pads ? (clamp(height3 * 0.095, 48, 104) + 4 + hud.deckEdge) / scale2 : Math.max(16, hud.room.y / scale2 + 4);
+    q2.least = 9.8 * dpr;
     const y = Math.max(lower2, (hud.stripBottom + 2) / scale2);
     const humans = w.cars.slice(0, 2);
     for (let i = 0; i < 2; i++) {
@@ -85,10 +86,12 @@ var Broadcast = class {
       q2.block(x, yy, rw, 51, "#071520e6", 4);
       q2.block(x, yy, 6, 51, ci, 1);
       const speed = count2 < 0 ? localName(hud.input.owner(i)) : a.finish >= 0 ? t("hud.over") : t("hud.speedguide", { speed: Math.round(c.speed * 3.6) });
-      q2.text(speed, x + 21, yy + 26, 26, paper, "left", 750, false, rw * 0.56);
       const hold = c.reset > 0;
       const labelRight = hold ? t("hud.resetting") : a.wrong > 0.8 ? t("hud.wrong") : c.shield > 0 ? protectedLabel(c, true) : t("hud.gear") + " " + (c.gear < 0 ? "R" : c.gear);
-      q2.text(labelRight, x + rw - 16, yy + 26, 22, c.shield > 0 ? green : muted, "right", 600, false, rw * 0.361);
+      // Before the start there's only who drives with what.
+      const beside2 = count2 < 0 ? 0 : Math.min(rw * 0.42, q2.across(labelRight, 22));
+      q2.text(speed, x + 21, yy + 26, 26, paper, "left", 750, false, rw - 37 - (beside2 && beside2 + 10));
+      if (beside2) q2.text(labelRight, x + rw - 16, yy + 26, 22, c.shield > 0 ? green : muted, "right", 600, false, beside2);
       if (hold) q2.block(x, yy + 48, rw * clamp(c.reset / holdReset), 4, amber2, 1);
     }
     const edge3 = y;
@@ -205,7 +208,11 @@ var Broadcast = class {
         g.fill();
         q2.arc(x, H * 0.46, 17, 0, TAU, "#fca085", 2);
       }
-    } else if (count2 >= 0 && count2 < 0.63) q2.text(t("hud.go"), mid2, H * 0.461, 41, green, "center", 800);
+    } else if (count2 >= 0 && count2 < 0.63) {
+      const go = t("hud.go"), wide = q2.across(go, 41, 800) + 36;
+      q2.block(mid2 - wide / 2, H * 0.46 - 27, wide, 54, "#0a1422db", 12);
+      q2.text(go, mid2, H * 0.461, 41, green, "center", 800);
+    }
     g.restore();
   }
   dispose() {

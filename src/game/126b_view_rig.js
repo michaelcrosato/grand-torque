@@ -340,8 +340,11 @@ function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double =
 }
 /** How big a cube of space, in metres, is one corner of a car from further and further away. */
 const grains = [0.03, 0.06, 0.12];
-/** Triangles between fewer corners: of `spots` that lie in one cube, face one way and belong to one part, one is kept. */
-function thinned(P, { array: N, itemSize }, part, id, spots, grain, bin) {
+/**
+ * Triangles between fewer corners: of `spots` that lie in one cube, face one way and belong to one part, one is kept.
+ * `slim`: with what's long but thin left as it is, like the third brake light of some cars.
+ */
+function thinned(P, { array: N, itemSize }, part, id, spots, grain, bin, slim) {
   const size4 = 2 ** Math.ceil(Math.log2(spots.length * 1.6)), mask = size4 - 1, key2 = new Float64Array(size4), best = new Int32Array(size4), near = new Float32Array(size4), kept = [];
   for (let j = 0; j < spots.length; j++) {
     const v = spots[j], k = v * 3, x = P[k] / grain + 512, y = P[k + 1] / grain + 512, z = P[k + 2] / grain + 512, a = N[v * itemSize], b = N[v * itemSize + 1], c = N[v * itemSize + 2];
@@ -359,11 +362,17 @@ function thinned(P, { array: N, itemSize }, part, id, spots, grain, bin) {
     }
     bin[v] = i;
   }
-  const out = new id.constructor(id.length);
+  const out = new id.constructor(id.length), left2 = /* @__PURE__ */ new Set(), apart = (u, v) => sq(P[u * 3] - P[v * 3]) + sq(P[u * 3 + 1] - P[v * 3 + 1]) + sq(P[u * 3 + 2] - P[v * 3 + 2]);
   let n = 0;
   for (let i = 0; i < id.length; i += 3) {
     const u = id[i], v = id[i + 1], w = id[i + 2], a = best[bin[u]], b = best[bin[v]], c = best[bin[w]];
-    if (a === b || b === c || a === c) continue;
+    if (a === b || b === c || a === c) {
+      if (slim && Math.max(apart(u, v), apart(v, w), apart(w, u)) > sq(2 * grain)) for (const k of [u, v, w]) {
+        out[n++] = k;
+        left2.add(k);
+      }
+      continue;
+    }
     // One that was turned over on the way is turned back.
     let same = 0;
     for (let k = 0; k < 3; k++) {
@@ -374,7 +383,8 @@ function thinned(P, { array: N, itemSize }, part, id, spots, grain, bin) {
     out[n++] = same < 0 ? c : b;
     out[n++] = same < 0 ? b : c;
   }
-  return { id: out.subarray(0, n), spots: kept.map((i) => best[i]) };
+  for (const i of kept) left2.add(best[i]);
+  return { id: out.subarray(0, n), spots: [...left2] };
 }
 /** From afar this part of `car2` is drawn with fewer triangles, never so few that it's a pixel out. */
 function thinOut(o, car2) {
@@ -383,7 +393,7 @@ function thinOut(o, car2) {
   const { position, normal, part } = g.attributes, bin = new Int32Array(position.count), steps = [all];
   let spots = Int32Array.from({ length: position.count }, (_, i) => i);
   for (const grain of grains) {
-    const step6 = thinned(position.array, normal, part?.array, steps.at(-1), spots, grain, bin);
+    const step6 = thinned(position.array, normal, part?.array, steps.at(-1), spots, grain, bin, o.material.isMeshBasicNodeMaterial);
     steps.push(step6.id);
     spots = step6.spots;
   }

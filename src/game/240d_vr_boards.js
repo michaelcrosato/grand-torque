@@ -690,7 +690,7 @@ class VRDash {
     try {
       testHUD(quiet, w, c, { count: 1 });
     } catch {}
-    return said.slice(1, 3).filter(Boolean).map((s) => dir === "rtl" ? "\u2068" + s + "\u2069" : s).join("   ·   ") || t("goal." + w.goal.test.id);
+    return said.slice(0, 2).filter(Boolean).map((s) => dir === "rtl" ? "\u2068" + s + "\u2069" : s).join("   ·   ") || t("goal." + w.goal.test.id);
   }
 }
 

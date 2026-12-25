@@ -390,12 +390,16 @@ var Local = class {
         const rig = this.split.rigs[i];
         const rect = { ...this.split.rects[i] };
         if (this.touch) {
-          const inset = clamp(innerHeight * 0.095, 48, 104) + 5;
+          const inset = clamp(innerHeight * 0.095, 48, 104) + 1 + h.deckEdge;
           if (this.idList.includes("touch2") && rect.y + rect.h > innerHeight - 2) rect.h -= inset;
           if (this.idList.includes("touch1") && rect.y < 2) {
             rect.y += inset;
             rect.h -= inset;
           }
+        }
+        if (rect.y < 2) {
+          rect.y += h.room.y;
+          rect.h -= h.room.y;
         }
         h.show(w, w.cars[i], { count: g.count, minimal: true, inside: rig.mode === "cockpit", seat: i, local: true, tile: true, touch: false, pause: false }, g.settings, rect);
       }

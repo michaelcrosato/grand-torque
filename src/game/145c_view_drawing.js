@@ -153,6 +153,14 @@ function quickDraws(renderer) {
   };
 
   // ---- What each draw was last made from ----
+  // Three compares with what it saw last itself, and it doesn't see the quick ones: a car back where it was then would
+  // stay where a quick draw had put it.
+  const asks = nodes.needsRefresh;
+  nodes.needsRefresh = function(draw) {
+    const changed = asks.call(this, draw), { quick } = draw;
+    draw.quick = false;
+    return changed || quick === true;
+  };
   const known = /* @__PURE__ */ new WeakMap(), looks = /* @__PURE__ */ new WeakMap(), programs = /* @__PURE__ */ new WeakMap(), airs = /* @__PURE__ */ new WeakMap();
   const picture = { id: -1, lights: null, sky: 0, air: 0, fill: 0, usual: false, data: null };
   /** What's the same for all that's drawn into one picture. */
@@ -313,6 +321,7 @@ function quickDraws(renderer) {
       shapes.updateForRender(draw);
     }
     if (first || fresh) {
+      draw.quick = true;
       nodes.getNodeFrameForRender(draw);
       if (first) {
         monitor.renderId = id;

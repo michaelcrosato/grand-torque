@@ -19,6 +19,8 @@ function protectedLabel(c, brief = false) {
 var Caption = class {
   same = 0;
   told = [];
+  /** The size these words are written at. */
+  size = 0;
   canvas = null;
   left = 0;
   top = 0;
@@ -48,6 +50,55 @@ var Dial = class {
   compact = false;
   /** High contrast: plates that don't fade out, and one under what has none. */
   solid = false;
+  /** The smallest words, in the measure of the instruments: about ten pixels of the page. */
+  least = 0;
+  /** How wide words are at a size of 100, and where a line of them is broken in two. */
+  widths = /* @__PURE__ */ new Map();
+  breaks = /* @__PURE__ */ new Map();
+  across(label2, size4, weight = 600, numeric2 = false, italic = false) {
+    const key2 = weight + (numeric2 ? "n" : "t") + (italic ? "i" : "") + label2;
+    let v = this.widths.get(key2);
+    if (v === void 0) {
+      if (this.widths.size > 400) this.widths.clear();
+      const { g } = this;
+      g.save();
+      this.face(g, 100, "left", weight, numeric2, italic);
+      this.widths.set(key2, v = g.measureText(String(label2)).width / 100);
+      g.restore();
+    }
+    return v * size4;
+  }
+  /** The words as one line, or as two where one would have to be squeezed. `like` decides: the same words with their longest number. */
+  fold(label2, size4, weight, max11, like = label2) {
+    if (!(this.across(like, size4, weight) > max11 * 1.14)) return [label2];
+    let two = this.breaks.get(label2);
+    if (!two) {
+      const parts = VRPen.pieces(label2, () => false);
+      let least = Infinity;
+      two = [label2];
+      for (let i = 1; i < parts.length; i++) {
+        const a = parts.slice(0, i).join("").trim(), b = parts.slice(i).join("").trim();
+        // Not before the kana that end a Japanese word, if it can be helped.
+        const most = Math.max(this.across(a, 1, weight), this.across(b, 1, weight)) * (/^[ぁ-ゟ]/.test(b) ? 1.4 : 1);
+        // A number stays with what it counts.
+        if (!a || !b || /^\s+$/.test(parts[i]) || /\d$/.test(a) || most >= least) continue;
+        least = most;
+        two = [a, b];
+      }
+      if (this.breaks.size > 60) this.breaks.clear();
+      this.breaks.set(label2, two);
+    }
+    return two;
+  }
+  /** What fold() made of them, around the height of one line. */
+  lines(lines2, x, y, size4, color5, align, weight, max11) {
+    if (lines2.length === 1) return this.text(lines2[0], x, y, size4, color5, align, weight, false, max11);
+    const small = size4 * 0.9;
+    lines2.forEach((s, i) => this.text(s, x, y + (i - 0.5) * small * 1.1, small, color5, align, weight, false, max11));
+  }
+  words(label2, x, y, size4, color5, align, weight, max11) {
+    this.lines(this.fold(label2, size4, weight, max11), x, y, size4, color5, align, weight, max11);
+  }
   begin(r, compact = false, large = false, strip2 = 0) {
     const g = this.g;
     if (this.reserved) this.reserved.length = 0;
@@ -69,6 +120,7 @@ var Dial = class {
     g.scale(scale2, scale2);
     this.W = r.w / scale2;
     this.H = (r.h - inset) / scale2;
+    this.least = 9.8 * devicePixelRatio;
     g.direction = dir;
   }
   end() {
@@ -79,6 +131,8 @@ var Dial = class {
   nth = 0;
   text(label2, x, y, size4, color5 = paper, align = "left", weight = 600, numeric2 = false, max11 = 1e3, italic = false) {
     const { g } = this, { a, b, c, d, e: e2, f } = g.getTransform();
+    // On a phone the smallest words grow as far as their place allows, by a third at most.
+    if (size4 * a < this.least) size4 = Math.max(size4, Math.min(this.least / a, size4 * 1.34, size4 * max11 / this.across(label2, size4, weight, numeric2, italic)));
     if (this.nth >= 90 || b || c || g.globalAlpha !== 1) return this.write(g, label2, x, y, size4, color5, align, weight, numeric2, max11, italic);
     const one = this.captions[this.nth++] ??= new Caption();
     if (!one.is(label2, x, y, size4, color5, align, weight, numeric2, max11, italic, dir, a, d, e2, f) || one.same < 3) return this.write(g, label2, x, y, size4, color5, align, weight, numeric2, max11, italic);
@@ -352,7 +406,7 @@ var Dial = class {
     } else if (Number.isFinite(a.best)) {
       const delta = w.spec.rule === "trial" ? NaN : lapDelta(w, c), show = Number.isFinite(delta);
       this.band(x - 287, y + 89, 287, 31, true);
-      this.text(t("hud.best"), x - (show ? 205 : 131), y + 104, 19, green, "right", 600, false, show ? 68 : 91);
+      this.text(t("hud.best"), x - (show ? 205 : 131), y + 104, 19, green, "right", 600, false, show ? 68 : 143);
       this.text(formatTime(a.best), x - (show ? 94 : 11), y + 105, 24, paper, "right", 600, true, show ? 103 : 113);
       if (show) {
         const sign = delta > 5e-4 ? "+" : delta < -5e-4 ? "−" : "±";
@@ -360,8 +414,9 @@ var Dial = class {
       }
     }
     if (!a.valid) {
-      this.block(x - 218, y + (split ? 131 : 124), 218, 32, "#992b20da");
-      this.text(t("hud.invalid"), x - 109, y + (split ? 148 : 141), 20, paper, "center", 600, false, 203);
+      const under = split ? 131 : Number.isFinite(a.best) ? 124 : 89;
+      this.block(x - 218, y + under, 218, 32, "#992b20da");
+      this.text(t("hud.invalid"), x - 109, y + under + 17, 20, paper, "center", 600, false, 203);
     }
   }
   gauge(c, x, y, scale2 = 1) {
@@ -381,7 +436,7 @@ var Dial = class {
       this.block(-140 + i * 8.8, -80 + sq(u - 0.5) * 42, 7, 6, u < ratio2 ? color5 : "#f3f8fe49", 0.9);
     }
     this.text(Math.round(Math.abs(v.speed) * 3.6), -47, -27, 75, paper, "center", 800, true, 109, true);
-    this.text(t("hud.speed"), 37, -17, 17, muted, "center", 700, false, 56);
+    this.text(t("hud.speed"), 37, -17, 17, muted, "center", 700, false, 53);
     this.block(66, -62, 47, 58, v.gear < 0 ? "#df4621" : ratio2 > 0.94 ? hot : "#0c131ceb", 5);
     g.strokeStyle = ratio2 > 0.93 ? hot : "#f5f5f1bc";
     g.lineWidth = 2;
@@ -410,23 +465,27 @@ var Dial = class {
       const x2 = team ? this.W - 163 : small ? mid2 : this.W - 158;
       const y2 = team ? 208 : this.tall ? Math.max(209, this.H * 0.189) : ui.touch ? top3 + 20 : this.H - (w.spec.weather === "clear" ? 145 : 215);
       const wrong = c.setup.tyre !== suggest(w, c) && w.spec.weather !== "clear";
-      this.block(x2 - 135, y2 - 18, 270, 36, "#051522dd");
       const text2 = wet ? t("pit.forecast", { n: Math.ceil(85 - w.time - w.weather.offset) }) : ui.touch ? t("pit.side", { n: Math.ceil(entry4) }) : t("pit.call");
-      this.text(text2, x2, y2, small ? 24 : 19, wrong ? amber2 : paper, "center", 700, false, 249);
+      // Between the buttons of a phone held upright there's no more room. In the corner it grows to the left.
+      const size4 = small ? 24 : 19, longest = !wet && ui.touch ? t("pit.side", { n: 288 }) : text2, most = team || this.tall ? 300 : ui.touch ? Math.min(560, this.W - 690) : 420;
+      const width = Math.max(270, Math.min(most, this.across(longest, size4, 700) + 22)), x3 = team || small ? x2 : x2 + 135 - width / 2;
+      const lines2 = this.fold(text2, size4, 700, width - 21, longest), high = lines2.length > 1 ? 50 : 36;
+      this.block(x3 - width / 2, y2 - high / 2, width, high, "#051522dd");
+      this.lines(lines2, x3, y2, size4, wrong ? amber2 : paper, "center", 700, width - 21);
       return;
     }
     const request = j.state === "request", box12 = j.state === "box", join = j.state === "leave";
     const width = team ? 297 : this.tall ? this.W * 0.78 : Math.min(this.W * 0.4, 517);
-    const x = team ? this.W - 26 - width : mid2 - width / 2, y = team ? 121 : this.tall ? Math.max(121, this.H * 0.115) : top3 + (w.modified ? 41 : 0);
+    const x = team ? this.W - 26 - width : mid2 - width / 2, highest = w.modified ? 130 : 121, top4 = team ? 121 : this.tall ? Math.max(highest, this.H * 0.115) : top3 + (w.modified ? 41 : 0);
     const front = team ? 20 : this.tall ? 27 : 23, minor = team ? 17 : this.tall ? 21 : 19;
     const mounted = join || box12 && j.elapsed >= pit.stop * 0.5 ? c.setup.tyre : j.tyre;
     const type = t("tyre." + mounted), slot3 = t("hud.assigned", { number: boxNumber(w, c) });
-    this.block(x, y, width, 75, "#071722eb", 8);
     let heading = "", label2 = "", amount = 0;
     if (request) {
       const side2 = w.track.dir === 1;
       heading = near ? t(side2 ? "pit.right" : "pit.left") : t("pit.side", { n: Math.ceil(entry4) });
-      if (near) heading = side2 ? heading + "  →" : "←  " + heading;
+      // The arrow is on the side it points to, whichever way the words run.
+      if (near) heading = side2 === (dir === "ltr") ? heading + (side2 ? "  →" : "  ←") : (side2 ? "→  " : "←  ") + heading;
       label2 = ui.touch ? t("hud.tyre", { type }) : t("pit.pick", { tyre: type });
       amount = 1 - clamp(entry4 / 300);
     } else if (box12) {
@@ -438,14 +497,26 @@ var Dial = class {
       label2 = join ? t("pit.exit") : Math.max(0, Math.ceil(j.box - rel)) + " m";
       amount = join ? clamp((rel - j.box) / (pit.exit - j.box)) : clamp((rel - pit.entry) / (j.box - pit.entry));
     }
-    this.block(x + 5, y + 70, width - 10, 4, "#72879b", 2);
-    this.block(x + 5, y + 70, (width - 10) * amount, 4, box12 ? amber2 : green, 2);
-    const usable = width - 44;
-    this.text(heading, x + 17, y + 21, front, request && near ? amber2 : paper, "left", 700, false, usable * 0.67);
-    this.text(slot3, x + width - 17, y + 21, front, green, "right", 700, false, usable * 0.33);
-    this.text(label2, x + 17, y + 51, minor, muted, "left", 600, false, usable * 0.63);
-    const detail = request && !ui.touch ? t("pit.cancel") : request ? slot3 + " · " + type : type;
-    this.text(request && ui.touch ? t("hud.pitrequest") : detail, x + width - 17, y + 51, minor, box12 ? amber2 : paper, "right", 600, false, usable * 0.37);
+    // Each side gets what the other leaves.
+    const detail = request ? t(ui.touch ? "hud.pitrequest" : "pit.cancel") : type, usable = width - 46;
+    const share = (left2, right2, size4) => {
+      const a = this.across(left2, size4, 700), b = this.across(right2, size4, 700);
+      return Math.min(b, Math.max(usable - a, usable * (a > usable * 0.6 ? 0.4 : 0.5)));
+    };
+    const longest = request && !near ? t("pit.side", { n: 888 }) : heading;
+    const slotWide = share(longest, slot3, front), detailWide = share(label2, detail, minor);
+    const above = this.fold(heading, front, 700, usable - slotWide, longest), below = this.fold(label2, minor, 600, usable - detailWide);
+    const first = above.length > 1 ? 22 : 0, taller = first + (below.length > 1 ? 14 : 0);
+    // Clear of the buttons under it on a phone held upright.
+    const y = this.tall && !team ? Math.max(highest, top4 - taller) : top4;
+    this.block(x, y, width, 75 + taller, "#071722eb", 8);
+    this.block(x + 5, y + 70 + taller, width - 10, 4, "#72879b", 2);
+    this.block(x + 5, y + 70 + taller, (width - 10) * amount, 4, box12 ? amber2 : green, 2);
+    this.lines(above, x + 17, y + 21 + first * 0.55, front, request && near ? amber2 : paper, "left", 700, usable - slotWide);
+    this.text(slot3, x + width - 17, y + 21 + first * 0.55, front, green, "right", 700, false, slotWide);
+    const line5 = y + 51 + first + (taller - first) / 2;
+    this.lines(below, x + 17, line5, minor, muted, "left", 600, usable - detailWide);
+    this.text(detail, x + width - 17, line5, minor, box12 ? amber2 : paper, "right", 600, false, detailWide);
   }
   tyres(w, c, x, y) {
     const heat = c.wheels.reduce((a, b) => a + b.temp * 0.25, 0);
@@ -535,6 +606,8 @@ var HUD = class {
   }
   /** The page without a phone's notch and rounded corners. */
   room = { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  /** How far the buttons of two players stay from the edge: style.css, --edgeY. */
+  deckEdge = 4;
   start() {
     this.root.hidden = false;
     const canvas = this.canvas, px2 = Math.round(innerWidth * devicePixelRatio), py = Math.round(innerHeight * devicePixelRatio);
@@ -543,6 +616,7 @@ var HUD = class {
       canvas.height = py;
       const css = getComputedStyle(this.root), [top3, left2, right2] = ["Top", "Left", "Right"].map((side2) => parseFloat(css["padding" + side2]) || 0);
       this.room = { x: left2, y: top3, w: innerWidth - left2 - right2, h: innerHeight - top3 };
+      this.deckEdge = Math.max(4, top3, parseFloat(css.getPropertyValue("--low")) || 0);
     }
     this.draw.g.clearRect(0, 0, px2, py);
     this.draw.nth = 0;
@@ -571,7 +645,7 @@ var HUD = class {
       q2.text(window.L.proper(c.data.name), pad + 143, bar + 25, 32, paper, "left", 700, false, width - 146, true);
       q2.text(t("course." + w.track.id), pad + 143, bar + 58, 22, muted, "left", 600, false, width - 146);
       if (!touch) {
-        const wide = Math.min(tall ? W - width - 2 * pad - 12 : 231, Math.max(113, t("hud.skip").length * 13));
+        const wide = Math.min(tall ? W - width - 2 * pad - 12 : 231, Math.max(113, q2.across(t("hud.skip"), 22) + 30));
         q2.block(W - pad - wide, bar, wide, 45, dark, 2);
         q2.text(t("hud.skip"), W - pad - wide * 0.5, bar + 24, 22, paper, "center", 600, false, wide - 22);
       }
@@ -682,7 +756,7 @@ var HUD = class {
       q2.text(["●", "◆", "▲", "■"][ui.seat] + " P" + (ui.seat + 1), pad + 155, top3 + 32, 25, color5, "left", 800);
       if (ui.count < 0) {
         const text2 = localName(this.input.owner(ui.seat)), y = H * (tall ? 0.266 : 0.176) + 64;
-        const width = Math.min(W * 0.74, text2.length * 15 + 51);
+        const width = Math.min(W * 0.74, q2.across(text2, 26, 800) + 44);
         q2.block(mid2 - width / 2, y - 22, width, 43);
         q2.text(text2, mid2, y + 1, 26, color5, "center", 800, false, width - 23);
       }
@@ -712,22 +786,25 @@ var HUD = class {
     if (warning) {
       const slim = touch && tall;
       const hold = a.finish < 0 && c.reset > 0;
-      const width = Math.min(middleSpace, W * (slim ? 0.482 : 0.74), Math.max(hold ? 244 : 165, warning.length * 14 + 51));
+      const width = Math.min(middleSpace, W * (slim ? 0.482 : 0.74), Math.max(hold ? 244 : 165, q2.across(warning, 24, 700) + 48));
+      const lines2 = q2.fold(warning, 24, 700, width - 23), high = lines2.length > 1 ? 57 : 43;
       const two = slim && protectedCar && a.penalty > 0, y = stacked ? Math.max(w.grace > 0 ? 298 : 268, H * 0.286) : H * 0.286;
-      q2.block(mid2 - width / 2, y, width, two ? 65 : 43, bg, 4);
-      if (two) q2.text(t("hud.protected"), mid2, y + 18, 22, paper, "center", 700, false, width - 22);
-      q2.text(two ? protectedLabel(c, true) : warning, mid2, y + (two ? 47 : 23), two ? 21 : 24, paper, "center", 700, false, width - 23);
+      q2.block(mid2 - width / 2, y, width, two ? 65 : high, bg, 4);
+      if (two) {
+        q2.text(t("hud.protected"), mid2, y + 18, 22, paper, "center", 700, false, width - 22);
+        q2.text(protectedLabel(c, true), mid2, y + 47, 21, paper, "center", 700, false, width - 23);
+      } else q2.lines(lines2, mid2, y + high / 2 + 1.5, 24, paper, "center", 700, width - 23);
       if (hold) {
-        q2.block(mid2 - width / 2, y + 41, width, 5, "#1e313c", 1);
-        q2.block(mid2 - width / 2, y + 41, clamp(c.reset / holdReset) * width, 5, amber2, 1);
-      } else if (protectedCar) q2.block(mid2 - width / 2, y + (two ? 63 : 41), width, 3, green, 1);
+        q2.block(mid2 - width / 2, y + high - 2, width, 5, "#1e313c", 1);
+        q2.block(mid2 - width / 2, y + high - 2, clamp(c.reset / holdReset) * width, 5, amber2, 1);
+      } else if (protectedCar) q2.block(mid2 - width / 2, y + (two ? 63 : high - 2), width, 3, green, 1);
     }
     if (w.grace > 0 && !ui.progress) {
       const text2 = t("hud.grace", { seconds: Math.max(0, Math.ceil(w.grace - w.time)) });
       const x = stacked ? W - 174 : mid2, y = stacked ? Math.max(246, H * 0.215) : H * 0.215;
-      const width = Math.min(stacked ? 296 : Math.min(middleSpace, W * 0.54), text2.length * 14 + 27);
-      if (coOp) q2.block(x - width * 0.5, y - 17, width, 34, dark);
-      q2.text(text2, x, y + 1, 24, paper, "center", 700, false, width - (coOp ? 16 : 0));
+      const width = Math.min(stacked ? 296 : Math.min(middleSpace, W * 0.54), q2.across(text2, 24, 700) + 32);
+      q2.block(x - width * 0.5, y - 17, width, 34, dark);
+      q2.text(text2, x, y + 1, 24, paper, "center", 700, false, width - 16);
     }
     if (ui.count < 0) {
       if (ui.count >= -3) {
@@ -758,23 +835,29 @@ var HUD = class {
       const started = touch && settings.throttle && this.input.touch[0].engaged;
       if (!started && u.gas < 0.04 && u.brake < 0.04 && !u.hand) {
         const text2 = touch ? t(settings.throttle ? "hud.starttouch" : "hud.startmanual") : t("hud.startpad");
-        const width = Math.min(middleSpace, tall ? W * 0.88 : W * 0.614, text2.length * 11 + 64);
+        const width = Math.min(middleSpace, tall ? W * 0.88 : W * 0.614, q2.across(text2, 20) + 46);
+        const lines2 = q2.fold(text2, 20, 600, width - 33), extra = lines2.length > 1 ? 12 : 0;
         const y = stacked ? Math.max(319, H * 0.346) : tall ? H * 0.346 : H * 0.306;
-        q2.block(mid2 - width * 0.5, y - 19, width, 42);
-        q2.text(text2, mid2, y + 3, 20, paper, "center", 600, false, width - 33);
+        q2.block(mid2 - width * 0.5, y - 19, width, 42 + extra);
+        q2.lines(lines2, mid2, y + 3 + extra / 2, 20, paper, "center", 600, width - 33);
       }
     }
     if (!Number.isFinite(this.message.began)) this.message.began = w.time;
     if (!ui.local && this.message.time > 0 && w.time - this.message.began < this.message.time && !warning && ui.count >= 0) {
       const busy = w.spec.service && c.service.state !== "out";
       const offset = tall && touch && busy;
-      const width = clamp(this.message.text.length * 11 + 106, 316, tall ? W * (offset ? 0.689 : 0.89) : Math.min(W * 0.534, W - 659));
+      const { text: text2, speaker } = this.message, name2 = Math.max(48, q2.across(speaker, 22)) + 12;
+      const most = (tall ? W * (offset ? 0.689 : 0.89) : Math.min(W * 0.534, W - 659)) - name2 - 38;
+      const lines2 = q2.fold(text2, 21, 500, most), two = lines2.length > 1, high = two ? 57 : 47;
+      const width = Math.min(most, Math.max(...lines2.map((s) => q2.across(s, two ? 18.9 : 21, 500))) + 2) + name2 + 38;
       const x = (offset ? W * 0.619 : mid2) - width * 0.5;
       const y = tall ? w.spec.service ? touch ? H * (busy ? 0.35 : 0.364) : Math.max(236, H * 0.249) : Math.max(171, H * 0.172) : H * (busy ? w.grace > 0 ? 0.25 : 0.178 : 0.121);
-      q2.block(x, y, width, 47);
-      q2.block(x, y, 6, 47, amber2, 0);
-      q2.text(this.message.speaker, x + 20, y + 23, 22, amber2);
-      q2.text(this.message.text, x + 80, y + 24, 21, paper, "left", 500, false, width - 98);
+      // Who speaks comes first, on the side where reading starts.
+      const rtl = dir === "rtl", from = rtl ? x + width : x, way = rtl ? -1 : 1, side2 = rtl ? "right" : "left";
+      q2.block(x, y, width, high);
+      q2.block(rtl ? from - 6 : x, y, 6, high, amber2, 0);
+      q2.text(speaker, from + 20 * way, y + high / 2, 22, amber2, side2);
+      q2.lines(lines2, from + (20 + name2) * way, y + high / 2 + 0.5, 21, paper, side2, 500, width - name2 - 38);
     }
     q2.end();
   }

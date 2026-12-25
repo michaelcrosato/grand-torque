@@ -40,11 +40,25 @@ nodes.getNodeFrameForRender = function (d) {
 };
 // Clouds that come and go change the light of everything.
 SCENES.shower = { event: { id: 'drive', weather: 'shower' }, seconds: 50, camera: 'chase' };
+// A photo with a long exposure moves the cars about for a while, and then they're back where they were.
+SCENES.exposure = { ...SCENES.photorace, exposure: true };
+const expose = async () => {
+  const { photo } = pitwall, tick = async (n) => { for (let i = 0; i < n; i++) { window.__clock += 1000 / 60; pitwall.tick(window.__clock); await new Promise((f) => setTimeout(f, 0)); } };
+  Object.assign(photo.lens, { shutter: 60, range: 5, azimuth: 40, height: 0.8 }); photo.changed();
+  // Nothing may be put right on the way.
+  inside = true;
+  await tick(3); photo.shoot();
+  for (let i = 0; i < 400 && photo.group; i++) await tick(1);
+  if (photo.group || pitwall.menu.name !== 'lightbox') throw new Error('the photo was never finished');
+  await tick(2); photo.edit();
+  inside = false;
+};
 let bad = 0;
-for (const id of one('scenes', 'chase,cockpit,wet,shower,night,split2,boxstop,club,film-return-5.2').split(',')) {
+for (const id of one('scenes', 'chase,cockpit,wet,shower,night,split2,boxstop,club,film-return-5.2,exposure').split(',')) {
   late.clear(); window.__quiet = true;
   await stage(SCENES[id]);
-  window.__quiet = false; draws = 0; if (pitwall.world) pitwall.world.auto = true;
+  window.__quiet = false; if (SCENES[id].exposure) await expose();
+  draws = 0; if (pitwall.world) pitwall.world.auto = true;
   for (let i = 0; i < 6; i++) { for (let j = 0; j < 5; j++) { window.__clock += 1000 / 60; pitwall.tick(window.__clock); } await new Promise((f) => setTimeout(f, 20)); }
   // The sky's clock: materials with nodes of their own may be late by one number, never anybody else.
   const wrong = [...late].filter(([k]) => !/^Mesh Mesh\w+NodeMaterial .*write bindingBuffer_object$/.test(k)), said = page.said.splice(0);

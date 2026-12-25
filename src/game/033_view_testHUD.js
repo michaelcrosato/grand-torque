@@ -57,9 +57,12 @@ function testHUD(q2, w, c, ui) {
   q2.band(pad, y, gw, gh);
   q2.block(pad, y, 5, gh, ink7, 0);
   const message = g.done ? t(g.won ? "school.clear" : "fail." + g.reason) : t("goal." + a.id);
-  q2.text(message, dx2, ty, wide ? 26 : 23, g.done && !g.won ? amber : white, "left", 700, false, gw - (wide ? 39 : tw + 47));
-  q2.text(text2, dx2, by, wide ? 24 : 21, ink7, "left", 700, false, wide ? gw * 0.475 : (gw - tw) * 0.46);
-  q2.text(secondary, dx2 + (wide ? gw * 0.485 : (gw - tw) * 0.498), by, wide ? 23 : 21, white, "left", 600, false, wide ? gw * 0.43 : (gw - tw) * 0.43);
+  q2.words(message, dx2, ty, wide ? 26 : 23, g.done && !g.won ? amber : white, "left", 700, gw - (wide ? 39 : tw + 47));
+  // Side by side. The second moves over only for a first one that's too long.
+  const room = wide ? gw * 0.915 : (gw - tw) * 0.928;
+  const from = Math.max(wide ? gw * 0.485 : (gw - tw) * 0.498, Math.min(q2.across(text2, wide ? 24 : 21, 700) + 14, room - q2.across(secondary, wide ? 23 : 21)));
+  q2.text(text2, dx2, by, wide ? 24 : 21, ink7, "left", 700, false, from - 11);
+  q2.text(secondary, dx2 + from, by, wide ? 23 : 21, white, "left", 600, false, room - from);
   q2.block(pad, y + gh - 5, gw * 0.831, 5, "#c5eff047", 0);
   if (fraction > 0) q2.block(pad, y + gh - 5, gw * 0.831 * fraction, 5, ink7, 0);
   const left2 = Math.max(0, duration(w) - g.time);

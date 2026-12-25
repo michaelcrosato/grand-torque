@@ -32,6 +32,25 @@ function titleMark(p) {
   } else span(title2, "translated", name2);
   return wrap3;
 }
+/** Writes a button's label and tells the stylesheet how wide it has to be, in ems: its longest word, and three lines at most. */
+function writeLabel(node, text2) {
+  const g = writeLabel.g ??= document.createElement("canvas").getContext("2d");
+  g.font = '700 100px Arial, "Helvetica Neue", "Noto Sans", sans-serif';
+  const words = VRPen.pieces(text2, () => false).flatMap((s) => s.split(/(?<=-)/)).map((s) => g.measureText(s).width / 100 * (s.trim() ? 1 : -1));
+  let width = Math.max(1, ...words);
+  for (let tries = 0; tries < 20; tries++) {
+    let rows = 1, x = 0;
+    for (const w of words) {
+      // A space, marked by its sign, never starts a row.
+      if (w > 0 && x && x + w > width * 1.001) rows++, x = 0;
+      x += Math.abs(w);
+    }
+    if (rows <= 3) break;
+    width *= 1.06;
+  }
+  node.style.setProperty("--word", width.toFixed(2));
+  node.textContent = text2;
+}
 var Touch = class {
   constructor(input, online = false) {
     this.input = input;
@@ -58,7 +77,7 @@ var Touch = class {
     this.asked = requested;
     this.choose.hidden = !requested;
     const label2 = t(requested ? "hud.pitcancel" : "hud.pit");
-    this.call.firstElementChild.textContent = label2;
+    writeLabel(this.call.firstElementChild, label2);
     this.call.setAttribute("aria-label", label2);
     this.call.classList.toggle("called", requested);
   }
@@ -94,6 +113,7 @@ var Touch = class {
   }, move) {
     const b = dom("button", "control " + cls, parent);
     const text2 = span(b, "controlLabel", t(label2));
+    writeLabel(text2, t(label2));
     b.setAttribute("aria-label", text2.textContent);
     b.onpointerdown = (e2) => {
       if (e2.button !== 0 || this.input.disabled || !b.isConnected) return;

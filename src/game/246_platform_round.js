@@ -37,7 +37,6 @@ var Round = class {
   prediction;
   impacts = new Confirmations();
   timing = new TimingSignals();
-  lastWorld = -1;
   current = -1;
   updated = -1;
   sourceTick = -1;
@@ -190,7 +189,6 @@ var Round = class {
     const size4 = JSON.stringify(data).length;
     this.stats.maxBytes = Math.max(size4, this.stats.maxBytes);
     if (this.hub.send(data, this.prediction ? { to: this.info.host, reliable: false } : { reliable: last })) {
-      if (this.shared && this.info.isHost) this.lastWorld = this.w.tick;
       if (this.stats.firstSend < 0) this.stats.firstSend = ms2;
       this.stats.sent++;
       this.stats.lastSend = ms2;

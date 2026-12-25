@@ -289,9 +289,9 @@ var Game = class {
   }
   /**
    * What the menu on show leads to, if the player goes on: what `race` they'd start, and which `car` they'd find in the
-   * garage. While nobody touches anything it's got ready, a step at a time, and the menu's picture goes on moving. On a
-   * phone some of a course's steps would hold up that picture, and a tap, for a third of a second and more: there only the
-   * cars are got ready, and another course waits for the loading screen.
+   * garage. While nobody touches anything the cars are got ready, a step at a time, and the menu's picture goes on moving.
+   * Some of a course's steps would hold up that picture, and a tap, for a quarter of a second and more: another course
+   * waits for the loading screen.
    */
   likely = null;
   ahead = null;
@@ -305,7 +305,7 @@ var Game = class {
     if (this.phase === "title" && v.furnished.tick < 4) return;
     this.lookedAt = this.idle;
     const { race, car: car2 } = this.likely, spec = race(), here = v.road?.track;
-    const near2 = !globalThis.__matrixLite || here && here.id === spec.route && here.dir < 0 === !!spec.reverse, w = near2 && makeWorld(spec);
+    const near2 = here && here.id === spec.route && here.dir < 0 === !!spec.reverse, w = near2 && makeWorld(spec);
     if (w && this.ahead?.w && sameField(this.ahead.w, w)) return;
     this.giveUp();
     const wanted = w && !v.stocked(w, 0);
@@ -315,7 +315,8 @@ var Game = class {
     const work = async () => {
       if (wanted) await buildRace(v, w, this.settings.shake, ahead.say, true, ahead);
       ahead.w = null;
-      if (car2) await inSteps(v.garage.fetching(car2()), ahead.say);
+      // Whoever waits for the race doesn't wait for the garage's car too.
+      if (car2 && this.rest !== ahead) await inSteps(v.garage.fetching(car2()), ahead.say);
     };
     ahead.say = async (...now2) => {
       ahead.now = now2;

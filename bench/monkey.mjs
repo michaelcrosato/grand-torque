@@ -53,7 +53,7 @@ if (args.includes('--shrink')) {
 }
 if (one('seed') === undefined) {
   const jobs = spread(one('seeds', '1-4')); let bad = 0;
-  await Promise.all(Array.from({ length: Number(one('jobs', '4')) }, async () => { while (jobs.length) { const { code, said } = await child(['--seed', String(jobs.shift()), '--seconds', one('seconds', '45'), ...['steps', 'visits'].flatMap((o) => one(o) ? ['--' + o, one(o)] : [])]); if (code) bad++; console.log(said); } }));
+  await Promise.all(Array.from({ length: Number(one('jobs', '4')) }, async () => { while (jobs.length) { const { code, said } = await child(['--seed', String(jobs.shift()), '--seconds', one('seconds', '45'), ...['steps', 'visits'].flatMap((o) => one(o) ? ['--' + o, one(o)] : [])]); if (code !== 0) bad++; console.log(said); } }));
   console.log(bad ? `${bad} of the players found something` : 'nobody could break it'); process.exit(bad ? 1 : 0);
 }
 

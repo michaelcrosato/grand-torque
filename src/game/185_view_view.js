@@ -142,6 +142,10 @@ var View = class {
   drawnWell(c, i) {
     return i === this.home || !this.session && c.entry.seat >= 0;
   }
+  /** What the cars of this race count for among the parked ones. */
+  units(w) {
+    return w.cars.reduce((sum, c, i) => sum + (this.drawnWell(c, i) ? 3 : 1), 0);
+  }
   /** On a phone players on one screen see one another with fewer triangles from afar. A car that was drawn without can't be given them. */
   several(w) {
     return globalThis.__matrixLite && !globalThis.__torqueVR && w.cars.filter((c, i) => this.drawnWell(c, i)).length > 1;

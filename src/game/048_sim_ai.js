@@ -112,7 +112,8 @@ function chooseLane(w, c, list, factor, top) {
           const late = (n.wide - off * Math.sign(d - there)) / Math.max(0.6, crossing(u)) + 0.35 - Math.max(0, n.ahead) / Math.max(1, u - n.along);
           if (late > 0) {
             cost += Math.min(14, late * 5);
-            if (Math.abs(off) >= n.wide) room = Math.min(room, Math.max(0, n.ahead) + n.along * time);
+            // Its tail has to go by first. Round a car that stands or comes towards it there's time.
+            if (Math.abs(off) >= n.wide && (n.along > 1 || n.late)) room = Math.min(room, Math.max(0, n.ahead) + n.along * time);
           }
         }
       } else if (n.behind > 0 && Math.abs(d - n.d) < n.wide && Math.abs(c.d - n.d) > n.wide - 0.35 && n.behind < 1 + (n.along - u) * 1.4) cost += 16;
@@ -143,8 +144,8 @@ function mind(c, list, d, most, mu, standing) {
   for (const n of list) {
     if (n.ahead < -0.6) continue;
     const reach2 = Math.max(0, n.ahead) / Math.max(0.1, u - n.along), spun = n.spun && n.ahead > 0 && n.along < u, at3 = whereabouts(n, d, clamp(reach2, 0.4, spun ? 1.8 : 0.8), 1.5);
-    // Whoever has spun soon stands, wherever on the road that is.
-    if (spun) most = Math.min(most, Math.sqrt(64 + 0.4 * sq(Math.max(0, n.along)) + mu * G * n.ahead));
+    // Whoever is spinning soon stands, wherever on the road that is.
+    if (spun && sq(n.along) + sq(n.across) > 4) most = Math.min(most, Math.sqrt(121 + 0.4 * sq(Math.max(0, n.along)) + mu * G * n.ahead));
     // On its way round somebody who's late off the grid, a car stands at an angle: its nose needs the room.
     const now = n.wide - 0.12 - (n.late ? Math.min(Math.abs(c.d - at3), Math.abs(c.d + nose - at3), Math.abs(d + nose - at3)) : Math.abs(c.d - at3));
     // Past somebody in trouble it goes carefully: they may be about to move.

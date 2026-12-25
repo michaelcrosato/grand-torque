@@ -136,7 +136,7 @@ within a second of the winner.
 | Pile-ups (three or more standing together for over 4 s) | 182 | 0 |
 | Rivals that reached the flag | 160 of 1,012 | 1,012 of 1,012 |
 | Times a rival was held up for over 3 s, per 100 km | 388 | 1.9 |
-| The same with a player who looks where they're going | 463 | 1.0 |
+| The same with a player who looks where they're going | 463 | 1.6 |
 | A car left standing anywhere, at any angle, is under way | never, for half of them | after 2.4 s for half, 7.7 s at most |
 
 ## What was slow, and what was done
@@ -172,8 +172,8 @@ demo films are rehearsed out of sight when they fall due, so that they still run
 **Everything at once.** Another course or another car used to stop the game while it was built. Now both are built in
 small steps, their pictures painted one by one (`inSteps`, `thenPaint`), and the loading screen keeps moving. While a
 menu is left alone, the race or the car it leads to is got ready behind it, and is given up at once if the player chooses
-something else (`Game.foresee`). On phones that goes for cars, and for races on the course that's there. Another course
-waits for the loading screen, since its steps would hold up the menu.
+something else (`Game.foresee`). That goes for cars, and for races on the course that's there. Another course waits for
+the loading screen, since its steps would hold up the menu.
 
 **More detail than a phone can show.** On phones, parts smaller than a pixel or two are left out, and round shapes have
 fewer sides. Rivals and woods get simpler with distance, never by more than a pixel or so (`thinOut`), and the player's

@@ -199,7 +199,7 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
     if (first) v.scene.add(first.root);
     await start();
   };
-  // With a menu about to open, the course comes first: it's built in small steps, and a car is one long one.
+  // Behind a menu the course comes first.
   if (!hidden) {
     await say("cars", 4, t("event.drive"), "road");
     await own2();
@@ -216,7 +216,7 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
   v.setCourse(w);
   if (hidden) await own2();
   else await start();
-  v.due = w.cars.length + 2;
+  v.due = v.units(w);
   try {
     for (const i of w.cars.keys()) {
       const wait = () => say("cars", 33 + i * 8 / w.cars.length, t("event.drive"), "road_light");
@@ -262,6 +262,7 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
       rig.reset();
       v.compose(w, 1, 0, 0);
       await sendSight(v, () => say("road_view", 45 + i, t("menu.view"), "ready"));
+      go();
       draw(v, () => v.frame(w, 1, 0, 0));
     }
     // Then what the camera sees on its way round the grid, before the lights.
@@ -269,6 +270,7 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
       await say("road_view", 50, t("menu.view"), "ready");
       v.compose(w, 1, 0, 0, { sweep });
       await sendSight(v, () => say("road_view", 50, t("menu.view"), "ready"));
+      go();
       if (!brief) draw(v, () => v.frame(w, 1, 0, 0, { sweep }));
     }
     while (catchUp()) await say("road_view", 50, t("menu.view"), "ready");

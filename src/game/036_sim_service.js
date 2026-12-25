@@ -20,7 +20,8 @@ function call(w, c, press) {
 }
 function inTraffic(w, c, rel = w.track.rel(c.s)) {
   const r = w.track;
-  if (rel < pit.leave - 20 || rel > 154) return false;
+  // From 154 m on whoever is on the way out goes, and only whoever is still stopping stops.
+  if (rel < pit.leave - 20 || rel > (c.ax < -2 || c.speed < 0.3 ? 168 : 154)) return false;
   for (const o of w.cars) {
     if (o === c || !o.active || o.ghost || o.shield || guided(o)) continue;
     const speed = o.vx * o.p.fx + o.vz * o.p.fz;
@@ -55,8 +56,8 @@ function assemble(w, c, dt) {
     c.brain.moves = null;
   }
 }
-/** How hard the limiter brakes whoever comes into the pit lane too fast, in m/s². */
-var limiterBrake = 40;
+/** How hard the limiter brakes whoever comes into the pit lane too fast, and how hard a car in the lane brakes for the others, in m/s². */
+var limiterBrake = 40, laneBrake = 12;
 function service(w, c, cmd, dt = DT) {
   if (!w.spec.service) return false;
   const j = c.service, r = w.track, dir3 = r.dir, rel = r.rel(c.s);
@@ -79,17 +80,21 @@ function service(w, c, cmd, dt = DT) {
   const box12 = j.box - rel;
   const wait = j.state === "leave" && inTraffic(w, c, rel);
   const bound2 = j.state === "in" ? Math.max(0, box12) : wait ? Math.max(0, 151 - rel) : j.state === "box" ? 0 : Infinity;
-  let limit = pit.limit, most = Math.sqrt(bound2 * 2 * limiterBrake);
+  // Up to `most` the brakes of a car are enough. In the mouths of the lane nobody moves over into a car beside it.
+  const offset = line5(rel);
+  let limit = pit.limit, most = j.state === "in" ? Math.sqrt(bound2 * 2 * laneBrake) : Infinity, beside2 = false;
   for (const o of w.cars) {
-    if (o === c || !o.active || o.ghost || !guided(o)) continue;
-    const gap = r.rel(o.s - c.s);
+    if (o === c || !o.active || o.ghost) continue;
+    const gap = r.rel(o.s - c.s), aside = (o.d - c.d) * dir3;
+    if ((guided(o) ? Math.abs(rel) > 100 : rel < -160) && Math.abs(gap) < 6.2 && Math.abs(aside) < 2.7 && aside * (offset - c.d * dir3) > 0) beside2 = true;
+    if (!guided(o)) continue;
     if (gap < -31 || gap > 37) continue;
     const docked = Math.abs(o.service.box - r.rel(o.s)) < 4.4;
-    if (j.state === "leave" && -box12 < 0.6 && gap < 5.28 && !docked && o.speed > 1 && gap > -(8 + o.speed * 1.32) && o.service.state !== "box" && (o.service.state === "leave" || o.service.box > j.box)) limit = 0;
-    if (gap > 0 && !docked) {
+    if (j.state === "leave" && -box12 < 0.6 && gap < 5.28 && (!docked || o.service.state === "leave" && o.speed > c.speed + 1) && o.speed > 1 && gap > -(8 + o.speed * 1.32) && o.service.state !== "box" && (o.service.state === "leave" || o.service.box > j.box)) limit = 0;
+    if (gap > 0 && (!docked || o.service.state === "leave" && o.speed > 0)) {
       limit = Math.min(limit, Math.sqrt(o.speed * o.speed + Math.max(0, (gap - 7) * 16)));
       if (gap < 7) limit = Math.min(limit, Math.max(0, o.speed + (gap - 7) * 3));
-      most = Math.min(most, gap < 7 ? limit : Math.sqrt(o.speed * o.speed + (gap - 7) * 2 * limiterBrake));
+      if (Math.abs(aside) < 2.7) most = Math.min(most, Math.sqrt(o.speed * o.speed + Math.max(0, gap - 5.6) * 2 * laneBrake));
     }
   }
   function line5(x) {
@@ -99,26 +104,28 @@ function service(w, c, cmd, dt = DT) {
   }
   const before = c.speed;
   const wanted = Math.min(limit, approach(before, pit.limit, dt * 5.8), Math.sqrt(Math.max(0, bound2) * 13));
-  const request = j.state === "in" ? Math.min(most, Math.max(wanted, before - limiterBrake * dt)) : wanted;
+  const request = j.state === "box" ? 0 : Math.max(wanted, before - (before > Math.min(most, pit.limit + 0.5) ? limiterBrake : laneBrake) * dt);
   const budget2 = request * dt;
   if (j.state === "in" && bound2 < 1e-5) {
     j.state = "box";
     j.elapsed = 0;
     emit(w, "jack", c, boxNumber(w, c));
   }
-  const offset = line5(rel), p = r.at(c.s);
+  const p = r.at(c.s);
   const drift = clamp((offset * dir3 - c.d) * 0.35, -0.304, 0.304);
   const segment = (step6) => {
     const q3 = r.at(c.s + step6);
-    const d2 = c.d + drift * step6 + (line5(rel + step6) - offset) * dir3;
+    const d2 = beside2 ? c.d : c.d + drift * step6 + (line5(rel + step6) - offset) * dir3;
     const dx3 = q3.x - p.x - q3.fz * d2 + p.fz * c.d;
     const dz2 = q3.z - p.z + q3.fx * d2 - p.fx * c.d;
     return { q: q3, d: d2, dx: dx3, dz: dz2, span: Math.hypot(dx3, dz2) };
   };
-  let ds = j.state === "box" ? 0 : Math.min(bound2, budget2);
+  // Whoever stops for the traffic may need more room than there is. Its own box nobody overshoots.
+  const room = j.state === "in" ? bound2 : Infinity;
+  let ds = j.state === "box" ? 0 : Math.min(room, budget2);
   let path2 = segment(ds);
   for (let i = 0; i < 5 && path2.span > 1e-10 && Math.abs(path2.span - budget2) > 1e-10; i++) {
-    const step6 = Math.min(bound2, ds * budget2 / path2.span);
+    const step6 = Math.min(room, ds * budget2 / path2.span);
     if (step6 === ds) break;
     ds = step6;
     path2 = segment(ds);
@@ -128,7 +135,8 @@ function service(w, c, cmd, dt = DT) {
   const speed = length7 / dt;
   const scale2 = span5 > 1e-10 ? length7 / span5 : 0;
   const heading = span5 > 1e-9 ? Math.atan2(dz, dx2) : q2.yaw;
-  const dyaw = angle(heading - c.yaw) * clamp(11 * dt);
+  // Nobody turns on the spot.
+  const turn = length7 * 0.22, dyaw = clamp(angle(heading - c.yaw) * clamp(11 * dt), -turn, turn);
   c.yaw += dyaw;
   c.yawRate = dyaw / dt;
   c.steer = clamp(dyaw * c.data.base / Math.max(dt * 2, length7), -0.53, 0.53);
@@ -151,6 +159,7 @@ function service(w, c, cmd, dt = DT) {
   c.gas = speed > 0 ? speed > before + 1e-4 ? 0.49 : speed < before - 1e-4 ? 0.02 : 0.184 : 0;
   c.brake = speed < before - 1e-3 ? 0.65 : speed === 0 ? 1 : 0;
   c.gear = speed > 10 ? 2 : 1;
+  while (c.gear < c.ratios.length && gearRpm(c) > c.data.red * 0.92) c.gear++;
   c.rpm = damp(c.rpm, Math.max(c.data.idle, speed * c.setup.final * c.ratios[c.gear - 1] * 60 / (TAU * c.data.radius)), 15, dt);
   protection(w, c, dt);
   c.impact = Math.max(0, c.impact - dt);

@@ -34,7 +34,8 @@ var Films = class {
   }
   idle(now) {
     const g = this.game;
-    if (globalThis.__torqueVR || g?.rest) return false;
+    // With reduced motion a film plays only for whoever asks for it.
+    if (globalThis.__torqueVR || g?.rest || g?.settings.shake) return false;
     if (!g || document.body.dataset.ready !== "true" || document.hidden || g.phase !== "title" && g.phase !== "club" || !idleMenus.has(g.menu.name)) return false;
     const due = g.idle + delay;
     if (now >= due) return !g.rehearse();
@@ -78,6 +79,8 @@ var Films = class {
       a.pause(paused);
       if (g) g.idle = performance.now();
       if (g?.phase === "live" && !g.world.auto) window.boot.activity(g.world.tick ? "control" : "countdown");
+      // Hidden, the menu lost the focus.
+      g?.menu.hold();
     };
   }
   start(id, idle = false, finish) {

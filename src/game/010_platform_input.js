@@ -11,7 +11,8 @@ var Presses = class {
   queues = /* @__PURE__ */ new Map();
   set(id, n) {
     const owners = this.seats(), slot3 = owners.length ? id : "solo";
-    if (owners.length ? !owners.includes(id) : id === "keys2" || id === "touch2") return;
+    // Alone, the right half of the keyboard shifts and calls the pits too, as it steers.
+    if (owners.length ? !owners.includes(id) : id === "touch2") return;
     let q2 = this.queues.get(slot3);
     if (!q2) {
       q2 = [];
@@ -322,7 +323,7 @@ var Controls = class {
       if (id === "keys2" && fixed[action + "2"]) return fixed[action + "2"];
       // Of a steering wheel only the pedals and the two paddles are known. The rest is on the keyboard.
       const wheel = this.device === "pad" && this.pads[this.used]?.wheel;
-      const device = id === null ? wheel ? "keys" : this.device : typeof id === "number" ? "pad" : /^touch/.test(id) ? "touch" : "keys";
+      const device = id === null ? wheel ? "keys" : this.device : typeof id === "number" ? this.pads[id]?.wheel ? "keys" : "pad" : /^touch/.test(id) ? "touch" : "keys";
       return fixed[action] || (device === "pad" ? pad : device === "touch" ? touch : keys)[action] || keys[action] || action;
     };
     addEventListener("keydown", (e2) => {
@@ -345,7 +346,7 @@ var Controls = class {
         this.act(k === "KeyM" ? "pause" : "back");
         return;
       }
-      const a = { Enter: "ok", NumpadEnter: "ok", Escape: "back", KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyD: "right", ArrowRight: "right", KeyA: "left", ArrowLeft: "left", KeyQ: "prev", KeyE: "next", PageUp: "prev", PageDown: "next", KeyC: "camera", KeyH: "hud", KeyP: "pit", End: "camera", KeyR: "menu", Tab: "next" };
+      const a = { Enter: "ok", NumpadEnter: "ok", Escape: "back", KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyD: "right", ArrowRight: "right", KeyA: "left", ArrowLeft: "left", KeyQ: "prev", KeyE: "next", PageUp: "prev", PageDown: "next", KeyC: "camera", KeyH: "hud", KeyP: "pit", End: "camera", KeyR: "menu", Tab: e2.shiftKey ? "up" : "down" };
       if (this.drive) {
         if (k === "KeyV") {
           this.act("diagnostics");
@@ -358,7 +359,7 @@ var Controls = class {
         if (k === "KeyP" || k === "Slash") this.pitPress.set(k === "Slash" ? "keys2" : "keys1", 1);
         if (!["Escape", "KeyC", "KeyH", "End", "Enter", "Space", "KeyR"].includes(k)) return;
       }
-      if (!this.drive && (k === "Space" || k === "ShiftRight")) this.act(k === "Space" ? "joinkey" : "joinkey2", -1, k);
+      if (!this.drive && (k === "Space" || k === "ShiftRight")) this.act(k === "Space" ? "joinkey" : "joinkey2", -1, k, e2.isTrusted);
       if (a[k]) {
         this.repeatStart(k, a[k]);
         this.act(a[k], -1, k, e2.isTrusted);
@@ -366,7 +367,10 @@ var Controls = class {
     });
     addEventListener("keyup", (e2) => {
       // A Mac doesn't say when a key is let go of while ⌘ is down.
-      if (e2.key === "Meta") this.keys.clear();
+      if (e2.key === "Meta") {
+        this.keys.clear();
+        this.repeat.clear();
+      }
       // The game has answered already: the button under the focus shouldn't as well.
       if (e2.code === "Space" && !this.disabled) e2.preventDefault();
       this.keys.delete(this.code(e2));
@@ -482,7 +486,7 @@ var Controls = class {
         if (p && (p.mapping === "xr-standard" || this.xr?.pair.some((h) => h.source?.gamepad === p))) raw[i] = null;
       } catch { raw[i] = null; }
     }
-    this.pads = this.wheels && !this.seats.length ? this.wheels.scan(raw, this.pads) : raw;
+    this.pads = this.wheels ? this.wheels.scan(raw, this.pads) : raw;
     for (const id of this.edges.keys()) if (!this.pads[id]?.connected) {
       this.disconnect?.(id);
       this.edges.delete(id);
@@ -609,7 +613,8 @@ var Controls = class {
           o.reset = !!p.buttons[13]?.pressed;
         }
       }
-      const first = id === "keys1" || solo, second = id === "keys2" || solo;
+      // What a wheel hasn't got is on the keyboard, unless somebody else drives with that.
+      const first = id === "keys1" || solo || !!this.pads[id]?.wheel && !this.seats.includes("keys1"), second = id === "keys2" || solo;
       if (first || second) {
         const turn = (first ? k("KeyD") - k("KeyA") : 0) + (second ? k("ArrowRight") - k("ArrowLeft") : 0);
         if (turn) o.steer = clamp(turn, -1, 1);

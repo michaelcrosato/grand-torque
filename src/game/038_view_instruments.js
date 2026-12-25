@@ -29,6 +29,8 @@ var Dial = class {
   wide = false;
   color = hot;
   compact = false;
+  /** High contrast: plates that don't fade out, and one under what has none. */
+  solid = false;
   begin(r, compact = false, large = false, strip2 = 0) {
     const g = this.g;
     if (this.reserved) this.reserved.length = 0;
@@ -85,6 +87,7 @@ var Dial = class {
     g.fill();
   }
   band(x, y, w, h, right2 = false) {
+    if (this.solid) return this.block(x, y, w, h, "#071117eb", 0);
     this.reserve(x, y, w, h);
     const g = this.g, grad = g.createLinearGradient(x, y, x + w, y);
     grad.addColorStop(right2 ? 1 : 0, "#071117df");
@@ -295,8 +298,8 @@ var Dial = class {
     g.translate(x, y);
     g.scale(scale2, scale2);
     const shade2 = g.createLinearGradient(0, -100, 0, 23);
-    shade2.addColorStop(0, "#030b1000");
-    shade2.addColorStop(1, "#030b10c8");
+    shade2.addColorStop(0, this.solid ? "#030b10d8" : "#030b1000");
+    shade2.addColorStop(1, this.solid ? "#030b10eb" : "#030b10c8");
     g.fillStyle = shade2;
     g.fillRect(-182, -100, 364, 127);
     const ratio2 = clamp(v.rpm / d.red);
@@ -422,6 +425,10 @@ var HUD = class {
   minimal = false;
   split = { n: 0, at: -20, time: 0, delta: NaN };
   message = { text: "", speaker: "", time: 0, began: 0 };
+  /** For a screen reader: the last warning, but not the speeds that change all the time. */
+  told = "";
+  tell = () => {
+  };
   radioLine = "";
   clear() {
     this.message.time = 0;
@@ -477,6 +484,7 @@ var HUD = class {
     const coOp = w.spec.online && w.spec.rule === "team", stacked = coOp && tall;
     const middleSpace = coOp && !tall ? W - 2 * (pad + Math.min(304, W * 0.296 - pad) + 9) : W;
     const color5 = q2.color = settings.contrast ? "#ffd555" : ui.local ? c.entry.color : hot;
+    q2.solid = !!settings.contrast;
     const touch = ui.touch, trial = w.spec.rule === "trial" || w.spec.rule === "practice";
     if (ui.count < -3 && !w.spec.online && !ui.local && !w.goal) {
       const width = tall ? 331 : 416;
@@ -583,6 +591,7 @@ var HUD = class {
         const side2 = right2 > 0;
         const sideClearance = innerHeight <= 360 ? Math.max(0.145, 0.03 + 130 / innerWidth) : 0.145;
         const margin = coOp && !side2 && !tall && touch ? pad + Math.min(304, W * 0.296 - pad) + 25 : touch && !tall ? W * sideClearance : pad;
+        if (q2.solid) q2.block((side2 ? W - margin : margin) - 21, H * (touch && !tall ? 0.427 : 0.548) - 27, 42, 62, "#071016eb");
         q2.text(side2 ? "›" : "‹", side2 ? W - margin : margin, H * (touch && !tall ? 0.427 : 0.548), touch ? 56 : 74, Math.abs(right2) < 2.7 ? hot : amber2, "center", 800);
       }
     }
@@ -596,10 +605,17 @@ var HUD = class {
     }
     if (ui.local) {
       q2.block(0, 0, W, 4, color5, 0);
-      q2.text(["●", "◆", "▲", "■"][ui.seat] + " P" + (ui.seat + 1), pad + 157, top3 + 32, 25, color5, "left", 800);
+      q2.block(pad + 143, top3, 88, 60);
+      q2.text(["●", "◆", "▲", "■"][ui.seat] + " P" + (ui.seat + 1), pad + 155, top3 + 32, 25, color5, "left", 800);
+      if (ui.count < 0) {
+        const text2 = localName(this.input.owner(ui.seat)), y = H * (tall ? 0.266 : 0.176) + 64;
+        const width = Math.min(W * 0.74, text2.length * 15 + 51);
+        q2.block(mid2 - width / 2, y - 22, width, 43);
+        q2.text(text2, mid2, y + 1, 26, color5, "center", 800, false, width - 23);
+      }
     }
     if (w.spec.service && a.finish < 0 && ui.count >= 0 && !ui.tile) this.draw.stop(w, c, ui, top3);
-    let warning = "", bg = "#a8281ce5", protectedCar = false;
+    let warning = "", bg = "#a8281ce5", protectedCar = false, news = true;
     // Running wide is part of racing. Help is for whoever is stuck out there.
     const stuck = a.off > 2 && c.speed < 4;
     if (a.finish >= 0) {
@@ -616,8 +632,10 @@ var HUD = class {
       protectedCar = true;
     } else {
       const speed = brakeTo(w, c);
+      news = false;
       if (speed) warning = t("hud.approach", { speed });
     }
+    if (!ui.local && this.told !== (news ? warning : "")) this.tell(this.told = news ? warning : "");
     if (warning) {
       const slim = touch && tall;
       const hold = a.finish < 0 && c.reset > 0;

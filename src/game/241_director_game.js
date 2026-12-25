@@ -150,6 +150,7 @@ var Game = class {
     });
     this.menu.play = (s, vol) => this.sound.effect(s, vol);
     this.menu.wake = () => this.wake();
+    this.hud.tell = (line5) => this.menu.say(line5);
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && this.phase === "live" && !this.vr.active) this.pause();
     });
@@ -343,7 +344,7 @@ var Game = class {
   language = () => {
     const L = window.L;
     this.menu.open({ name: "language", back: this.title, defaultIndex: Math.max(0, L.languages.indexOf(L.lang)), choices: L.languages.map((code2) => ({
-      ...button(code2, () => code2 === L.lang ? this.title() : L.choose(code2), L.name(code2)), tag: code2 === L.lang ? "✓" : ""
+      ...button(code2, () => code2 === L.lang ? this.title() : L.choose(code2), L.name(code2)), lang: code2, tag: code2 === L.lang ? "✓" : ""
     })) });
   };
   drive() {
@@ -559,6 +560,7 @@ var Game = class {
     this.hud.radio(msg, window.L.proper(teo ? "Teo" : "Iva"), 3.7, this.world.time, id);
     if (this.vr.active) this.vr.radio = { text: msg, until: performance.now() + 3700 };
     this.sound.say(msg, teo, id);
+    this.menu.say(msg);
   }
   event(e2) {
     const w = this.world, c = w.cars.find((a) => a.entry.id === e2.actor);

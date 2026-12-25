@@ -83,6 +83,9 @@ if (one('play')) try {
   g.title(); pick('drive'); await drive(() => g.world.time > 6); g.pause(); g.photo.atPause(); await run(3, true); pick('shoot');
   for (let i = 0; i < 80 && g.menu.name !== 'lightbox'; i++) { await run(1, true); await turn(5); }
   pick('save'); await turn(50); pick('slot1'); await turn(80);
+  // No setting left as it comes, so that one that gets lost is missed.
+  for (const [k, v] of Object.entries(g.settings)) if (typeof v === 'boolean') g.settings[k] = !v;
+  Object.assign(g.settings, { voice: 0.5, effects: 0.6, hud: 1 }); g.store.save();
   g.title(); g.tour.open(); g.tour.enter('final2'); await run(2); await turn(20);
   writeFileSync(one('play'), v8.serialize({ kept, disk: db.disk })); process.exit(0);
 } catch (e) { stop(e); }
@@ -132,13 +135,14 @@ const Store = g.store.constructor, listen = window.addEventListener;
 const read = (text) => { kept.set(PROFILE, text); window.addEventListener = () => {}; const { open, savePreferences } = Store.prototype; Object.assign(Store.prototype, { open: async () => null, savePreferences: async () => {} }); try { return new Store(); } finally { Object.assign(Store.prototype, { open, savePreferences }); window.addEventListener = listen; } };
 // What may change along with a field: a career's stage hands out cars and races, a car is in the collection's picture.
 const along = { version: /./, tour: /^(cars|complete|plate|portrait|collection|points|active|activeModel|selected)$/, cars: /^(selected|activeModel|portrait|collection|active)$/, points: /^active$/, results: /^active$/, settings: /^active$/, activeModel: /^active$/, selected: /^activeModel$/, active: /^$/ };
-const base = plain(read(JSON.stringify(good)).real), broken = [];
+const base = plain(read(JSON.stringify(good)).real), kinds = leaves(base), broken = [];
 for (let i = 0, n = Number(one('count', '4000')); i < n; i++) {
   const [o, what] = spoil(good), why = what.map(short).join('; ').slice(0, 200); let s;
   try { s = read(written(o)); } catch (e) { wrong('stops the game: ' + String(e?.stack || e).slice(0, 200), why); continue; }
   if (s.warning) wrong('says that storage does not work', why);
   const real = plain(s.real), again = plain(read(JSON.stringify(real)).real);
   for (const [k, v] of leaves(s.real)) if (typeof v === 'number' && !Number.isFinite(v)) wrong('lets through a number that is none: ' + short(k), why);
+  for (const [k, v] of leaves(real)) if (/number|boolean/.test(typeof kinds.get(k)) && typeof v !== typeof kinds.get(k)) wrong('lets through something of another kind: ' + short(k), why);
   for (const k of differ(real, again)) if (!k.startsWith('/medals/')) wrong('not the same when saved and read again: ' + short(k), why);
   if (what.length === 1) { const top = what[0].split(/[/ ]/)[1]; for (const k of differ(base, real)) { const other = k.split('/')[1]; if (other !== top && !along[top]?.test(other)) wrong(`${top} was damaged, ${other} is gone`, why); } }
   if (broken.length < Number(one('walks', '40')) && what.length > 1) broken.push([s.real, why]);

@@ -20,6 +20,7 @@ function titleMark(p) {
   const wrap3 = div(p, "titleMark");
   const title2 = dom("h1", "wordmark", wrap3);
   const name2 = t("identity.name");
+  title2.id = "menuTitle";
   title2.setAttribute("aria-label", name2);
   if (name2 === "Grand Torque by GPT-6.3 Astra persistent") {
     span(title2, "grand", "Grand ");
@@ -111,6 +112,12 @@ var Touch = class {
     };
     b.onpointerup = (e2) => this.cancel(e2.pointerId, false, e2);
     b.onpointercancel = b.onlostpointercapture = (e2) => this.cancel(e2.pointerId, true);
+    // Pressed by a screen reader, a switch or a voice: no finger comes down, there's only the click.
+    b.onclick = (e2) => {
+      if (e2.detail || this.input.disabled) return;
+      down(e2);
+      up4(false, e2);
+    };
     return b;
   }
   // Keep the view control in one thumb target. Tapping changes the lens.

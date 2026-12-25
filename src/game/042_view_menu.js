@@ -10,6 +10,8 @@ function arrow(p, cls) {
   i.innerHTML = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 4 8 8-8 8"/></svg>';
   return i;
 }
+// Their sheet changes by itself, or lists what the choices say anyway.
+var sheetsUnread = /* @__PURE__ */ new Set(["wheel", "exposing", "portraitExposure", "finishshop"]);
 var Menu = class {
   constructor(input) {
     this.input = input;
@@ -21,7 +23,8 @@ var Menu = class {
       this.suppress = false;
     }, true);
     this.root.addEventListener("click", (e2) => {
-      if (e2.detail && (this.panel !== atDown || this.suppress)) {
+      // Behind the loading screen a key still presses what has the focus.
+      if (this.input.disabled || e2.detail && (this.panel !== atDown || this.suppress)) {
         e2.stopImmediatePropagation();
         e2.preventDefault();
       }
@@ -104,6 +107,11 @@ var Menu = class {
   say(text2 = "") {
     if (this.voice.textContent !== text2) this.voice.textContent = text2;
   }
+  /** So that a screen reader says what's chosen. Never out of another page's hands. */
+  hold() {
+    const target = this.items[this.index];
+    if (this.input.device !== "touch" && !this.root.hidden && target?.isConnected && document.hasFocus()) target.focus({ preventScroll: true });
+  }
   open(panel5) {
     if (this.barred) panel5 = { ...panel5, choices: panel5.choices.filter((c) => !this.barred.has(c.key)) };
     this.wake();
@@ -125,26 +133,35 @@ var Menu = class {
     else if (panel5.heading !== false) {
       const h = div(main, "head");
       if (panel5.sub) div(h, "eyebrow", panel5.sub);
-      div(h, "heading", panel5.title ?? t("menu." + name2));
+      const title2 = div(h, "heading", panel5.title ?? t("menu." + name2));
+      title2.id = "menuTitle";
+      title2.setAttribute("role", "heading");
+      title2.setAttribute("aria-level", "1");
     }
     this.list = div(main, "list");
+    // In a menu, screen readers leave the arrow keys to the game, and say which line of how many it is.
+    this.list.setAttribute("role", "menu");
+    this.list.setAttribute("aria-labelledby", "menuTitle");
     const saved = this.remembered[name2];
     const found = saved && saved.index === this.memory[name2] ? choices.findIndex((c) => c.key === saved.key) : -1;
     this.index = clamp(panel5.defaultIndex ?? (found >= 0 ? found : this.memory[name2] ?? 0), 0, Math.max(0, choices.length - 1));
     this.detail = div(main, "detail");
     this.detail.id = "menuHelp";
     this.body = div(this.root, "content");
+    this.body.id = "menuSheet";
     if (panel5.custom) panel5.custom(this.body);
     choices.forEach((o, i) => {
       const btn = dom("button", "choice", this.list);
       if (o.native) btn.dataset.native = "";
       btn.dataset.key = o.key;
+      btn.setAttribute("role", "menuitem");
       btn.classList.toggle("muted", !!o.disabled);
       btn.setAttribute("aria-disabled", String(!!o.disabled));
       if (o.ink) btn.style.setProperty("--inkmark", o.ink);
       if (o.icon || name2 === "title") icon(btn, "dial", o.icon || badges[o.key] || emblem_default);
       else if (o.ink) span(btn, "swatch");
-      span(btn, "label", o.label ?? t("menu." + o.key));
+      const label2 = span(btn, "label", o.label ?? t("menu." + o.key));
+      if (o.lang) label2.lang = o.lang;
       if (o.tag) span(btn, "tag", o.tag);
       if (o.value) {
         const value = div(btn, "value");
@@ -194,7 +211,8 @@ var Menu = class {
         if (e2.pointerType === "mouse" && (e2.movementX || e2.movementY)) this.focus(i, true, false);
       };
       btn.onclick = (e2) => {
-        if (this.suppress || e2.button === 2 || this.panel !== panel5) return;
+        // A finger's click was looked at on its way here. One without a finger always counts.
+        if (e2.button === 2 || this.panel !== panel5) return;
         this.focus(i, false, false);
         this.action("ok", e2.isTrusted);
       };
@@ -262,16 +280,18 @@ var Menu = class {
       b.classList.toggle("chosen", j === n);
       b.tabIndex = j === n ? 0 : -1;
       b.setAttribute("aria-current", String(j === n));
-      // What's said for the whole menu is said once.
-      if (j === n && (force || this.current.detail)) b.setAttribute("aria-describedby", "menuHelp");
-      else b.removeAttribute("aria-describedby");
+      b.removeAttribute("aria-describedby");
     });
     const target = this.items[n];
     this.refresh();
     this.prompts();
+    // What's said for the whole menu is said once, and what stands beside it whenever it's something new.
+    const sheet = this.paging.active && !sheetsUnread.has(this.name) ? this.body.textContent : "";
+    const read = [...force || this.current.detail ? ["menuHelp"] : [], ...sheet && (force || sheet !== this.told) ? ["menuSheet"] : []];
+    if (read.length) target.setAttribute("aria-describedby", read.join(" "));
+    this.told = sheet;
     if (scroll && target?.isConnected) this.reveal();
-    // So that a screen reader says what's chosen. Never out of another page's hands.
-    if (this.input.device !== "touch" && !this.root.hidden && target?.isConnected && document.hasFocus()) target.focus({ preventScroll: true });
+    this.hold();
   }
   reveal() {
     this.items[this.index]?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -320,6 +340,11 @@ var Menu = class {
   action(a, trusted = false) {
     const p = this.panel;
     if (!p || p.action?.(a)) return;
+    if (a === "joinkey") {
+      // The space bar, as on any page. Not the handbrake somebody was still working when the menu came.
+      if (performance.now() - this.start > 700) this.action("ok", trusted);
+      return;
+    }
     if (a === "up" || a === "down") this.focus(this.index + (a === "up" ? -1 : 1), true);
     if (a === "ok" && this.current) {
       if (this.current.disabled) {

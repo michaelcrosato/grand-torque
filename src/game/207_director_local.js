@@ -120,7 +120,6 @@ var Local = class {
     });
   };
   seatCard(parent) {
-    const full = this.seats.length === this.capacity;
     const box12 = card(parent, t("local.joined", { n: this.players, limit: this.capacity }), this.title);
     box12.classList.add("joinSheet");
     for (let i = 0; i < this.capacity; i++) {
@@ -135,15 +134,16 @@ var Local = class {
       status.classList.toggle("confirmed", !!ok);
     }
     if (!this.ready) {
-      div(box12, "cardCopy", t(this.touches ? "local.touch" : this.input.device === "pad" ? "local.twice" : "local.explain"));
-      if (!full || this.players) div(box12, "localHint", t("local.select"));
+      const twice = !this.touches && this.input.device === "pad";
+      div(box12, "cardCopy", t(this.active ? "local.choose" : this.touches ? "local.touch" : twice ? "local.twice" : "local.explain"));
+      if (!this.active && !twice) div(box12, "localHint", t("local.select"));
     } else {
       div(box12, "cardCopy", t(this.team ? "local.teams" : "local.vs"));
       if (this.team) div(box12, "localHint", t("local.score", { count: this.players * 2 }));
     }
   }
   help(id) {
-    if (typeof id === "number") return t("local.helppad");
+    if (typeof id === "number") return this.input.pads[id]?.wheel ? "" : t("local.helppad");
     if (id === "keys1") return t("local.help1");
     if (id === "keys2") return t("local.help2");
     return t(this.input.auto ? "local.helptouch" : "local.helpmanual");

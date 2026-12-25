@@ -84,7 +84,7 @@ var Broadcast = class {
       const yy = H - lower2 - (portrait2 ? 57 : 50);
       q2.block(x, yy, rw, 51, "#071520e6", 4);
       q2.block(x, yy, 6, 51, ci, 1);
-      const speed = a.finish >= 0 ? t("hud.over") : t("hud.speedguide", { speed: Math.round(c.speed * 3.6) });
+      const speed = count2 < 0 ? localName(hud.input.owner(i)) : a.finish >= 0 ? t("hud.over") : t("hud.speedguide", { speed: Math.round(c.speed * 3.6) });
       q2.text(speed, x + 21, yy + 26, 26, paper, "left", 750, false, rw * 0.56);
       const hold = c.reset > 0;
       const labelRight = hold ? t("hud.resetting") : a.wrong > 0.8 ? t("hud.wrong") : c.shield > 0 ? protectedLabel(c, true) : t("hud.gear") + " " + (c.gear < 0 ? "R" : c.gear);

@@ -18,7 +18,7 @@ if (parts.length > 1) {
   const run = (job) => new Promise((done) => {
     const k = spawn(process.execPath, [import.meta.filename, file, '--part', ...job, ...['lang', 'query'].flatMap((o) => one(o) ? ['--' + o, one(o)] : [])]);
     let said = ''; k.stdout.on('data', (b) => said += b); k.stderr.on('data', (b) => said += b);
-    k.on('exit', (code) => { if (code) bad++; console.log(said.replace(/warning:\s*Calling \[\w+ \([^)]*\)\]\.Draw with an index count of 0 is unusual\./g, '').replace(/^Warning: max.*$/gm, '').replace(/\n\s*\n+/g, '\n').trim()); done(); });
+    k.on('exit', (code, signal) => { if (code !== 0) bad++; if (signal) said += `BAD  ${job[0]} was stopped: ${signal}`; console.log(said.replace(/warning:\s*Calling \[\w+ \([^)]*\)\]\.Draw with an index count of 0 is unusual\./g, '').replace(/^Warning: max.*$/gm, '').replace(/\n\s*\n+/g, '\n').trim()); done(); });
   });
   await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
   console.log(bad ? `${bad} parts went wrong` : 'every way through works'); process.exit(bad ? 1 : 0);
@@ -27,6 +27,7 @@ if (parts.length > 1) {
 process.on('exit', (code) => { if (code === 0 && !finished) process.exitCode = 1; });
 let finished = false;
 const part = parts[0], rain = part === 'rain';
+if (!['menus', 'race', 'rain', 'split'].includes(part)) { console.log('no part called ' + part); process.exit(1); }
 const unknown = new Set();
 const page = await openPage(file, {
   ...(part === 'split' ? { width: 1366, height: 768 } : { width: 960, height: 540 }), query: `${rain ? 'first-race=rain&' : ''}inspect&${one('query', 'graphics=lite')}${one('lang') ? '&lang=' + one('lang') : ''}`,

@@ -226,7 +226,7 @@ function powertrain(w, c, cmd, dt) {
   c.clutch = rearOpen && !m.split ? 0 : clamp((shaft + 300) / (launch3 + 300), 0.73, 1);
   const target = Math.max(launch3, shaft);
   c.rpm = damp(c.rpm, clamp(target, m.idle, m.red * 1.045), c.shift > 0.05 ? 7 : 29, dt);
-  if (c.shift && manual && cmd.shift) c.waiting = cmd.shift;
+  if (c.shift && dir3 > 0 && manual && cmd.shift) c.waiting = cmd.shift;
   if (!c.shift && dir3 > 0) {
     let shift = manual ? Math.sign(cmd.shift || c.waiting) : 0;
     c.waiting = 0;

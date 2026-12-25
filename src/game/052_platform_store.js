@@ -6,7 +6,8 @@ var settingsDefault = {
   hud: 0,
   // "Reduced motion" starts as the system has it.
   shake: !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
-  contrast: false,
+  // So does "High contrast".
+  contrast: ["(prefers-contrast: more)", "(forced-colors: active)"].some((q2) => globalThis.matchMedia?.(q2)?.matches),
   fps: false,
   vibration: true,
   xbox: false,

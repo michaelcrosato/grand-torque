@@ -101,6 +101,7 @@ if (!isMainThread) {
   const src = path.resolve(arg('src', path.join(import.meta.dirname, '../src/game'))), only = arg('only', '').split(',');
   const list = races(+arg('sets', 1)).filter((j) => only.every((o) => label(j).includes(o))), cars = [];
   for (let n = 0; n < 480; n++) cars.push({ route: ['coast', 'ridge', 'ridge', 'yard'][n % 4], reverse: n % 4 === 2, model: ['leto', 'vela', 'brina'][n % 3], seed: 1000 + n * 7919 });
+  if (!list.length) { console.log('no race called ' + only.join(', ')); process.exit(1); }
   const jobs = [...list, ...cars], out = []; let next = 0;
   await Promise.all(Array.from({ length: +arg('jobs', 8) }, () => new Promise((done, fail) => { const k = new Worker(new URL(import.meta.url), { workerData: { src } }); k.on('error', fail); k.on('exit', done); k.on('message', (m) => { if (m.r !== undefined) out[m.i] = m.r; k.postMessage(next < jobs.length ? { i: next, job: jobs[next++] } : null); }); })));
   const rows = out.slice(0, list.length), times = out.slice(list.length).sort((a, b) => a - b), sum = (l, f) => l.reduce((n, r) => n + f(r), 0);

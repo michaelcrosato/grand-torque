@@ -14,6 +14,8 @@ var Prediction = class {
   lastSeq = 0;
   error = { x: 0, z: 0, yaw: 0 };
   lastTick = -1;
+  /** The gear change the car was keeping (see powertrain) when the host had last heard from here. */
+  waiting = 0;
   advance(input) {
     const { w, c, controls: controls2, history: history2 } = this;
     const before = c.serial;
@@ -21,7 +23,7 @@ var Prediction = class {
     w.tick++;
     w.time = w.tick / HZ;
     predictTick(w, c, input);
-    history2.push({ tick: w.tick, seq: controls2.num + 1, input, returnFrom: before === c.serial ? void 0 : before % 1024 });
+    history2.push({ tick: w.tick, seq: controls2.num + 1, input, returnFrom: before === c.serial ? void 0 : before % 1024, waiting: c.waiting });
     if (history2.length > 120) history2.shift();
   }
   reconcile(row2, stamp) {
@@ -32,8 +34,9 @@ var Prediction = class {
     this.snapshots++;
     const old = c.now, priorReset = c.reset;
     const live = { time: w.time, tick: w.tick, events: w.events, stamps: w.stamps };
-    while (history2.length && history2[0].seq <= row2[1]) history2.shift();
+    while (history2.length && history2[0].seq <= row2[1]) this.waiting = history2.shift().waiting;
     adopt(w, c, row2);
+    c.waiting = c.shift ? this.waiting : 0;
     observeTime(w, c, stamp * DT);
     const backlog = history2.length;
     for (let i = 0; i < 4; i++) c.wheels[i].angle = old.spin[i] - c.wheels[i].omega * backlog * DT;
@@ -51,6 +54,7 @@ var Prediction = class {
       const frame2 = history2[j];
       c.reset = frame2.returnFrom === c.serial % 1024 ? holdReset : -1;
       predictTick(w, c, frame2.input);
+      frame2.waiting = c.waiting;
       this.replayed++;
     }
     Object.assign(w, live);

@@ -86,6 +86,7 @@ var SplitView = class {
       // Every second frame, as in a race alone.
       const glance = inside && (this.turn === (i & 1) || this.seen[i] !== car2);
       this.seen[i] = inside ? car2 : null;
+      if (r.shadowMap.enabled) v.shadeless(this.seen[i]);
       if (glance) {
         if (v.pools) v.pools.show.value = 0;
         v.fx.draw(w, rig.rear, index2, true, true);
@@ -102,6 +103,7 @@ var SplitView = class {
     r.render(this.scene, this.composite);
   }
   dispose() {
+    this.v.shadeless(null);
     this.rigs.forEach((r) => {
       for (const v of this.v.cars) {
         const m = v.cabin.mirrorMat;

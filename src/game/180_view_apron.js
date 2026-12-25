@@ -73,6 +73,14 @@ function apron(k, r) {
     k.pole(signal, 0.081, 0.596, x, 0.381, d, "shell");
     k.pole(chalk, 0.083, 0.109, x, 0.519, d, "shell");
   }
+  // Where the drawn rail makes room for the pit lane, whoever isn't on the way to a stop is held at this line. Whoever is drives over the posts.
+  for (const [from, to] of [[-228, -139], [114.5, 228]]) for (let s = from; s < to; s += 5.5) {
+    const p = r.at(s), a2 = xyz(p, dir3 * ((dir3 > 0 ? r.bounds(p).right : r.bounds(p).left) + 0.12));
+    k.place(a2.x, a2.y, a2.z, p.yaw);
+    k.pole(tire, 0.144, 0.072, 0, 0.036, 0, "shell");
+    k.pole(signal, 0.081, 0.596, 0, 0.353, 0, "shell");
+    k.pole(chalk, 0.083, 0.109, 0, 0.491, 0, "shell");
+  }
   for (const [station, tall, side2] of [[-246, 2.42, 1], [-186, 3.12, 1], [146, 2.641, 1]]) {
     const p = r.at(station);
     k.place(p.x, p.y, p.z, p.yaw);

@@ -271,44 +271,46 @@ var RemoteInput = class {
       if (!at3 || at3 > 6) return false;
     }
     if (ms2 - this.ms > 350) this.expire();
-    const next = neutral();
+    const next = neutral(), gears = [], stops = [], press = v[11] > this.reset;
     next.steer = v[3] / 1e3;
     next.gas = v[4] / 100;
     next.brake = v[5] / 100;
     next.hand = !!(v[6] & 1);
     next.reset = !!(v[6] & 2);
-    for (let j = Math.min(windowSize, v[7] - this.shift) - 1; j >= 0; j--) this.gears.push(v[8] >>> j & 1 ? 1 : -1);
+    for (let j = Math.min(windowSize, v[7] - this.shift) - 1; j >= 0; j--) gears.push(v[8] >>> j & 1 ? 1 : -1);
     for (let j = Math.min(windowSize, v[9] - this.pit) - 1; j >= 0; j--) {
       const at3 = v[10] >>> j * 3 & 7;
-      this.stops.push(at3 === 6 ? -1 : at3);
+      stops.push(at3 === 6 ? -1 : at3);
     }
-    if (this.gears.length > windowSize) this.gears.splice(0, this.gears.length - windowSize);
-    if (this.stops.length > windowSize) this.stops.splice(0, this.stops.length - windowSize);
-    if (v[11] > this.reset) this.press = true;
     this.shift = v[7];
     this.pit = v[9];
     this.reset = v[11];
-    if (v[2] > at3 + 12) this.later.push({ tick: v[2], seq: v[1], held: next });
-    else {
-      this.later.length = 0;
-      this.held = next;
-      this.taken = v[1];
-    }
+    this.later.push({ tick: v[2], seq: v[1], held: next, gears, stops, press });
+    if (v[2] <= at3 + 12) this.due(v[2]);
     this.seq = v[1];
     this.tick = v[2];
     this.ms = ms2;
     return true;
+  }
+  /** What's for the steps up to this one. */
+  due(tick) {
+    while (this.later.length && this.later[0].tick <= tick) {
+      const { seq, held, gears, stops, press } = this.later.shift();
+      this.held = held;
+      this.taken = seq;
+      this.gears.push(...gears);
+      this.stops.push(...stops);
+      this.press ||= press;
+    }
+    if (this.gears.length > windowSize) this.gears.splice(0, this.gears.length - windowSize);
+    if (this.stops.length > windowSize) this.stops.splice(0, this.stops.length - windowSize);
   }
   take(c, ms2, at3 = Infinity) {
     if (ms2 - this.ms > 350) {
       this.expire();
       return neutral();
     }
-    while (this.later.length && this.later[0].tick <= at3) {
-      const { seq, held } = this.later.shift();
-      this.held = held;
-      this.taken = seq;
-    }
+    this.due(at3);
     const command = { ...this.held, reset: this.press };
     command.shift = this.gears.shift() ?? 0;
     command.pit = this.stops.shift() ?? 0;

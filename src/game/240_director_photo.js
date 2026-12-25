@@ -369,9 +369,16 @@ var Photo = class {
       s.renderFrom(cam);
     }
   }
+  /** What the right stick and the triggers of a pad ask of the camera, if anything. */
+  asked() {
+    const { input } = this.g, p = input.device === "pad" && this.menu.name === "shutter" && input.availablePad();
+    if (!p) return null;
+    const [x, y] = input.axis(p, 2), zoom = (p.buttons[7]?.value || 0) - (p.buttons[6]?.value || 0);
+    return x || y || Math.abs(zoom) > 0.02 ? { x, y, zoom } : null;
+  }
   /** Whether the picture is what it was a frame ago. */
   stands() {
-    return !this.dirty && !this.group;
+    return !this.dirty && !this.group && !this.asked();
   }
   render(dt) {
     const v = this.view, film = this.group, g = this.g;
@@ -409,9 +416,9 @@ var Photo = class {
           this.album.result(photo);
         }
       } else {
-        const p = g.input.availablePad();
-        if (p && this.menu.name === "shutter" && g.input.device === "pad") {
-          const [x, y] = g.input.axis(p, 2), zoom = (p.buttons[7]?.value || 0) - (p.buttons[6]?.value || 0);
+        const pad = this.asked();
+        if (pad) {
+          const { x, y, zoom } = pad;
           if (x || y) this.move(-x * dt * 99, -y * dt * 3.15);
           if (Math.abs(zoom) > 0.02) this.zoom(zoom * dt);
         }

@@ -14,7 +14,8 @@ var gripNow = (w, c) => gripScale(w, c, w.weather.at(c.s, c.d)) * w.tune.pace;
 function easeOff(w, c) {
   const b = c.brain;
   if (w.auto || w.goal || c.entry.seat >= 0 || c.timing.finish >= 0) return 1;
-  const human = w.order.find((o) => o.entry.seat >= 0);
+  // In a team race each has one of the players to race against, the quick and the slow.
+  const human = w.order.find((o) => o.entry.seat >= 0 && (c.entry.pair < 0 || o.entry.id === c.entry.pair));
   if (!human || human.timing.finish >= 0) return b.ease;
   if (b.want === void 0) {
     const quick = (o) => o.brain.pace * Math.pow(o.data.power / o.data.mass, 0.15);

@@ -4,6 +4,8 @@
  *   node bench/bare-vr.mjs [out/source.html] [--part menus,visits,loading,hands,ends,memory]
  */
 import { spawn } from 'node:child_process';
+import v8 from 'node:v8';
+import vm from 'node:vm';
 import { wear } from './bare-headset.mjs';
 
 const args = process.argv.slice(2), one = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
@@ -12,8 +14,8 @@ const file = args[0] && !args[0].startsWith('--') ? args[0] : 'out/source.html',
 if (parts.length > 1) {
   let bad = 0; const queue = [...parts];
   const run = (part) => new Promise((done) => {
-    const k = spawn(process.execPath, ['--expose-gc', import.meta.filename, file, '--part', part], { stdio: ['ignore', 'pipe', 'inherit'] });
-    let said = ''; k.stdout.on('data', (b) => said += b); k.on('exit', (code) => { if (code) bad++; console.log(`${part}\n${said.trim()}`); done(); });
+    const k = spawn(process.execPath, [import.meta.filename, file, '--part', part], { stdio: ['ignore', 'pipe', 'inherit'] });
+    let said = ''; k.stdout.on('data', (b) => said += b); k.on('exit', (code, signal) => { if (code !== 0) bad++; console.log(`${part}\n${said.trim()}${signal ? `\nBAD  stopped: ${signal}` : ''}`); done(); });
   });
   await Promise.all([0, 1, 2].map(async () => { while (queue.length) await run(queue.shift()); }));
   console.log(bad ? `${bad} parts went wrong` : 'the visit works'); process.exit(bad ? 1 : 0);
@@ -81,9 +83,10 @@ const all = {
     }
   },
   async memory() {
-    const models = Object.keys(g.profile.cars), weather = ['clear', 'damp', 'wet', 'shower'], light = ['morning', 'noon', 'sunset', 'dusk', 'night'], book = async () => { for (let i = 0; i < 4; i++) { globalThis.gc?.(); await sleep(30); } return process.memoryUsage().arrayBuffers / 1e6; }, sizes = [];
+    v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc');
+    const models = Object.keys(g.profile.cars), weather = ['clear', 'damp', 'wet', 'shower'], light = ['morning', 'noon', 'sunset', 'dusk', 'night'], book = async () => { for (let i = 0; i < 4; i++) { gc(); await sleep(30); } return process.memoryUsage().arrayBuffers / 1e6; }, sizes = [];
     for (let i = 1; i <= 12; i++) { const s = elsewhere(); s.weather = weather[i % 4]; s.light = s.time = light[i % 5]; s.grid[0].model = models[i % models.length]; g.enter(s, g.title); await sleep(80); await settled(); v.waiting = false; g.count = 0; g.world.auto = true; await sleep(500); await garage(); if (i % 4 === 0) sizes.push(await book()); }
-    check('twelve races take no more memory than eight', !globalThis.gc || sizes[2] - sizes[1] < 8, sizes); console.log('     MB of arrays after 4, 8 and 12 races:', sizes.map((n) => n.toFixed(0)).join(', '));
+    check('twelve races take no more memory than eight', sizes[2] - sizes[1] < 8, sizes); console.log('     MB of arrays after 4, 8 and 12 races:', sizes.map((n) => n.toFixed(0)).join(', '));
   },
 };
 const L10n = (id) => window.L.t(id);

@@ -275,7 +275,6 @@ class SeatedVR {
     const g = this.g, v = g.view, { r } = v;
     ownEyes(r);
     keepShaders(r);
-    clearUp(r);
     this.clock = new PageClock();
     r.eyeScale = this.likes.sharp || this.likes.room;
     this.loading = true;

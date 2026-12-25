@@ -3,7 +3,8 @@
  * (bare.mjs says what that needs, and what it can't show). Slow, but it runs on any Linux machine, graphics card or not.
  *   node bench/bare-looks.mjs --page before=old.html --page after=out/source.html [--scenes chase,cockpit | --scenes all]
  *                             [--query graphics=full | --query graphics=lite] [--size 960x540] [--dir results/looks] [--hud]
- * Says how far apart the pictures are, and what each scene asks of the graphics chip: draws and triangles.
+ * Says how far apart the pictures are, and what each scene asks of the graphics chip: draws and triangles. Fails when a
+ * picture is missing, not when two differ.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -49,18 +50,19 @@ if (one('draw')) {
 
 mkdirSync(dir, { recursive: true });
 const pages = all('page'), shots = {};
+if (!pages.length) pages.push('game=out/source.html');
 await Promise.all(pages.map((p) => new Promise((done) => {
   const name = p.slice(0, p.indexOf('=')), k = spawn(process.execPath, [import.meta.filename, ...args, '--draw', p], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
   k.on('message', (m) => { if (m.stopped) console.log(name, m.id, m.stopped); else (shots[m.id] ||= {})[name] = m; for (const s of m.said ?? []) console.log(name, m.id, s.slice(0, 400)); });
   let tail = ''; const hear = (b) => { tail = (tail + b).slice(-3000); }; k.stdout.on('data', hear); k.stderr.on('data', hear);
-  k.on('exit', (code) => { if (code) console.log(name, 'stopped:', tail); else if (/error|invalid/i.test(tail)) console.log(name, 'said:', tail.split('\n').filter((l) => /error|invalid/i.test(l)).slice(0, 5).join('\n').slice(0, 1500)); done(); });
+  k.on('exit', (code, signal) => { if (code !== 0) console.log(name, 'stopped:', signal ?? '', tail); else if (/error|invalid/i.test(tail)) console.log(name, 'said:', tail.split('\n').filter((l) => /error|invalid/i.test(l)).slice(0, 5).join('\n').slice(0, 1500)); done(); });
 })));
 const { canvas } = await import('./bare.mjs').then((m) => m.pictures());
 const read = async (f) => { const img = await canvas.loadImage(readFileSync(f)), c = canvas.createCanvas(img.width, img.height), x = c.getContext('2d'); x.drawImage(img, 0, 0); return { width: img.width, height: img.height, data: x.getImageData(0, 0, img.width, img.height).data }; };
 const names = pages.map((p) => p.slice(0, p.indexOf('='))), [a, b] = [names[0], names.at(-1)], many = (n) => (n / 1e3).toFixed(0).padStart(5) + 'k';
-let apart = 0;
+let apart = 0, missing = 0;
 for (const id of scenes) {
-  const v = shots[id]; if (!v?.[a] || !v[b]) { apart++; continue; }
+  const v = shots[id]; if (!v?.[a] || !v[b]) { apart++; missing++; continue; }
   if (a === b) { console.log(id.padEnd(16), `${v[a].draws} draws, ${many(v[a].triangles)} triangles, ${v[a].ms} ms`); continue; }
   const A = await read(file(id, a)), B = await read(file(id, b)), n = A.width * A.height, out = canvas.createCanvas(A.width, A.height), x = out.getContext('2d'), d = x.createImageData(A.width, A.height);
   let sum = 0, most = 0, over = 0, far = 0;
@@ -71,3 +73,5 @@ for (const id of scenes) {
   console.log(`${id.padEnd(16)} ${most ? `mean ${(sum / n).toFixed(3).padStart(6)}  most ${String(most).padStart(3)}  over 8: ${(100 * over / n).toFixed(2).padStart(5)}%  over 24: ${(100 * far / n).toFixed(2).padStart(5)}%` : 'the same, to the last pixel'.padEnd(54)}  draws ${v[a].draws} > ${v[b].draws}, triangles ${many(v[a].triangles)} > ${many(v[b].triangles)}${same}`);
 }
 console.log(a === b ? '' : apart ? `${apart} of ${scenes.length} not the same` : 'all the same');
+if (missing) console.log(`${missing} of ${scenes.length} without a picture`);
+process.exit(missing ? 1 : 0);

@@ -1236,3 +1236,20 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 @media(max-aspect-ratio:4/5){
  #ui:has(#practice:not([hidden])) .menu:is(.club,.lift,.routes,.table,.salon) .head{top:max(4.5vh,32px)}
 }
+
+
+/* Where the focus is, on a button that isn't one of a menu's lines */
+.menu button:not(.choice):focus-visible,.timeline:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+
+/* Windows' own colours take every background and gradient away, and with them what says which line is chosen. */
+@media(forced-colors:active){
+ #loader,.dialog .rail,.menu .slate,.menu .table.slate,.menu .credit{background:Canvas}
+ #startDrive,#retry,#preloadVR,.menu .back,.turnpage,.restoreValue{border:1px solid ButtonText}
+ .menu .list .choice{background:Canvas;color:CanvasText}
+ .menu .list .choice.chosen{forced-color-adjust:none;background:Highlight;color:HighlightText;outline:2px solid CanvasText;outline-offset:-2px;box-shadow:none}
+ .menu .list .chosen :is(.label,.value,.tag,.chev,.prev,.next,.ordinal,.sectionNumber){color:inherit;opacity:1}
+ .menu .list .chosen .dial svg path[fill]{fill:currentColor}
+ .portion,#bar,.gearFill,.readTrack>div,.filmLine .exposed,.timeDot,.exposing .progress{forced-color-adjust:none;background:Highlight}
+ .menu .list .choice.chosen .portion{background:HighlightText}
+ .swatch,.pigment,.ribbon,.ribbon *,.ribbonRack,.finisher .carID,.tvBand,.padZone .control,.localDeck .control{forced-color-adjust:none}
+}

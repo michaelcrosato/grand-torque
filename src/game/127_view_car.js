@@ -183,6 +183,8 @@ var CarView = class {
     const trim4 = unlit(color5.clone().multiplyScalar(0.43), { transparent: true, depthWrite: false, toneMapped: false });
     this.ghostMaterials = /* @__PURE__ */ new Map([[fill, 1.12], [glass12, 0.42], [bright2, 1.5], [trim4, 0.33]]);
     this.cabin.root.visible = false;
+    // One sees through the body, and on a whole car nobody sees these.
+    for (const { mount } of this.wheels) mount.root.visible = false;
     this.root.traverse((obj) => {
       if (!(obj instanceof T53.Mesh)) return;
       obj.castShadow = obj.receiveShadow = false;

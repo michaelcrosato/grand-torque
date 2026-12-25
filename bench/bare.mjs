@@ -38,7 +38,7 @@ export async function openPage(file, { query = 'inspect&lang=en', width = 960, h
 
   // ---- This realm as the page's window ----
   const G = globalThis;
-  const own = new Set(['globalThis', 'window', 'self', 'performance', 'console', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'structuredClone', 'fetch', 'Blob', 'URL', 'URLSearchParams', 'TextEncoder', 'TextDecoder', 'AbortController', 'AbortSignal', 'crypto', 'process', 'Buffer', 'localStorage', 'sessionStorage', 'Intl', 'JSON', 'Math', 'Reflect', 'Atomics', 'WebAssembly']);
+  const own = new Set(['globalThis', 'window', 'self', 'performance', 'console', 'setTimeout', 'setInterval', 'clearTimeout', 'clearInterval', 'queueMicrotask', 'structuredClone', 'fetch', 'Blob', 'URL', 'URLSearchParams', 'EventTarget', 'TextEncoder', 'TextDecoder', 'AbortController', 'AbortSignal', 'crypto', 'process', 'Buffer', 'localStorage', 'sessionStorage', 'Intl', 'JSON', 'Math', 'Reflect', 'Atomics', 'WebAssembly']);
   for (const k of Object.getOwnPropertyNames(w)) {
     if (own.has(k) || k in Object.prototype || /^(Object|Function|Array|Number|String|Boolean|Symbol|BigInt|Date|Promise|RegExp|.*Error|.*Array|ArrayBuffer|SharedArrayBuffer|DataView|Map|Set|WeakMap|WeakSet|WeakRef|Proxy|FinalizationRegistry|eval|is(NaN|Finite)|parse(Int|Float)|(en|de)codeURI(Component)?|(un)?escape|undefined|NaN|Infinity|Iterator)$/.test(k)) continue;
     const d = Object.getOwnPropertyDescriptor(w, k);

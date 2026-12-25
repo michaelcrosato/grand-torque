@@ -85,6 +85,7 @@ var View = class {
     if (early) r.backend.parameters.device = early;
     await r.init();
     ownDraws(r);
+    if (!r.backend.isWebGPUBackend) clearUp(r);
     lightPerView(r);
     if (!this.session && !globalThis.__matrixFast) this.pools = new Pools(r);
     r.toneMapping = T91.ACESFilmicToneMapping;

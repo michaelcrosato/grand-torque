@@ -6,6 +6,7 @@
  * --audit writes the shader again each time one is taken from the cache, and says when the two differ.
  * --race goes on after the menu: what's put together behind it, then three races (dry, wet at night, the second course),
  * each from all four views. Only for the tuned page.
+ * Fails when a shared shader isn't the one its material would get by itself.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -87,4 +88,5 @@ if (process.argv[1].endsWith('shaders.mjs')) {
     }
   }
   await browser.close(); server.close();
+  process.exit(d.audits?.some((x) => !x.same) || args.includes('--audit') && !d.audits?.length ? 1 : 0);
 }

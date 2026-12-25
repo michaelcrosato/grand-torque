@@ -31,6 +31,9 @@ for (const file of gameFiles('src')) for (const [, name] of read('src', `game/${
   if (names.has(name)) throw new Error(`${file}: ${name} is already the name of something in ${names.get(name)}`);
   names.set(name, file);
 }
+// The rest of them, as in `var a = 0, b = 0`: with `let` a second one is an error.
+writeFileSync(`${out}/game.mjs`, code.replace(/^var /gm, 'let '));
+run(process.execPath, ['--check', `${out}/game.mjs`]);
 writeFileSync(`${out}/game.mjs`, code);
 run(process.execPath, ['--check', `${out}/game.mjs`]);
 const whole = assemble('src');

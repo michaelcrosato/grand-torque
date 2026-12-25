@@ -67,7 +67,7 @@ const PARTS = {
   'every rival (to see their share)': swap(['      const car2 = this.cars[i];\n      car2.root.visible = c.active;\n', '      const car2 = this.cars[i];\n      car2.root.visible = c.active && !i;\n']),
   'the instruments on screen': swap(['if (!window.boot.noui && this.hud.due(this.count)) {', 'if (false) {']),
   'recording for replays': swap(['      this.review.capture(w);\n', '']),
-  'sound': swap(['      this.sound.update(w, [0], rig.mode === "cockpit");\n    }\n  }\n  tick', '    }\n  }\n  tick']),
+  'sound': swap(['      this.sound.update(w, [0], rig.mode === "cockpit");\n    }\n  }\n', '    }\n  }\n']),
   'a quarter of the pixels': { pixels: 0.75 },
   'half of the pixels': { pixels: 0.5 },
 };

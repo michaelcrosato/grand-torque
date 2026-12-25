@@ -388,8 +388,7 @@ var Garage = class {
       }
     }
     if (this.bay === "lift") {
-      const target = ray.intersectObject(this.car.root, true).find((o) => o.object !== this.car.contact.surface);
-      if (target && target.distance < distance4) return "lift";
+      if (this.car.struck(ray.ray) < distance4) return "lift";
     }
     return first;
   }

@@ -212,7 +212,8 @@ All cars together are the largest block: a quarter of the work from behind, over
 the player's own. Simpler cars for weak phones would be the next thing to make. Mountains, tyre smoke, the recording for
 replays and sound cost next to nothing; the instruments take 7% of the page's time.
 
-A race needs about 420 MB for the page and 240 MB for the graphics. The music alone is 84 MB of the first.
+A race needs about 420 MB for the page and 240 MB for the graphics. Sound was 84 MB of the first. With the garage's tune kept
+as one recording instead of two, and a beep once instead of four times, it's 54.
 
 ## What was worth cooking beforehand
 

@@ -40,7 +40,7 @@ var Gestures = class {
       const p = this.members.get(e2.pointerId);
       if (!p) return;
       this.members.delete(p.id);
-      if (e2.type !== "pointerup" && this.input.drive && !this.input.seats.length && this.input.device === "touch") this.input.touch[0].engaged = false;
+      if (e2.type !== "pointerup" && this.input.drive && !this.input.seats.length && this.input.device === "touch" && !el("touch").querySelector(".pressed")) this.input.touch[0].engaged = false;
       if (p.node.hasPointerCapture(p.id)) p.node.releasePointerCapture(p.id);
       if (!this.members.size) {
         const lens = this.lens, tap = this.moved < 7 && e2.type === "pointerup";

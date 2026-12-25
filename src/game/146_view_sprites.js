@@ -102,6 +102,18 @@ var Sprites = class {
     uv8[i + 2] = uv8[i + 4] = u + 0.498;
     uv8[i + 5] = uv8[i + 7] = v + 0.498;
   }
+  /** One colour between four corners of their own, each with an opacity: [x, y, z, a]. */
+  patch(corners, r, g, b) {
+    const n = this.count;
+    this.quad(line3, 0, 0, 0, 0, 0, 0, 0, 0, 0, r, g, b, 1);
+    if (this.count === n) return;
+    for (let i = 0; i < 4; i++) {
+      const v = n * 4 + i, [x, y, z, a] = corners[i];
+      this.positions.setXYZ(v, x, y, z);
+      this.colours.setW(v, a);
+      this.uv.setXY(v, 0.25, 0.75);
+    }
+  }
   face(type, x, y, z, w, h, r, g, b, a) {
     const rt = this.right, up4 = this.up;
     this.quad(type, x, y, z, rt.x * w, rt.y * w, rt.z * w, up4.x * h, up4.y * h, up4.z * h, r, g, b, a);

@@ -70,6 +70,8 @@ var Round = class {
   };
   label = (m) => m + " m";
   pointsLabel;
+  timeLabel;
+  far = 0;
   attach() {
     const on = (key2, f) => this.unsub.push(this.hub.on(key2, f));
     on("start", () => {
@@ -150,12 +152,14 @@ var Round = class {
           if (c === here) commands[c.entry.seat] = u;
           else {
             const input = this.inputs.get(id);
-            commands[c.entry.seat] = input.take(c, ms2);
+            commands[c.entry.seat] = input.take(c, ms2, w.tick);
             this.ack.set(id, input.ack);
           }
         }
         step(w, commands);
       } else step(w, [u]);
+      // Whoever drives through the box was never closer to standing in it.
+      if (w.goal) this.far = w.goal.test.box ? achieved(w) : Math.max(this.far, achieved(w));
       for (const e2 of w.events) {
         if (this.shared) {
           if (this.info.isHost) this.impacts.keep(e2);
@@ -227,7 +231,7 @@ var Round = class {
         ok = true;
       }
     } else if (this.shared && this.active.has(from)) {
-      ok = !!this.inputs.get(from)?.read(data, ms2, limit);
+      ok = !!this.inputs.get(from)?.read(data, ms2, limit, w.tick);
     }
     if (!ok) {
       this.stats.late++;
@@ -268,7 +272,7 @@ var Round = class {
       if (!timeout && this.lastWorld !== this.w.tick) this.transmit(ms2);
       this.terminal = true;
       this.stats.results++;
-      this.hub.finish(standings(this.w, this.pointsLabel));
+      this.hub.finish(standings(this.w, this.pointsLabel, this.timeLabel));
     } else {
       this.terminal = true;
       this.stats.results++;
@@ -278,7 +282,8 @@ var Round = class {
         // The moment the line was crossed, not the one this page came to say so.
         this.hub.result(!timeout && finish >= 0 ? { time: clamp(Math.round(finish * 1e3), 1, time) } : { score: this.score });
       } else {
-        this.hub.result({ won: !timeout && !!this.w.goal?.won, time });
+        const { goal } = this.w, won = !timeout && goal.won;
+        this.hub.result({ won, time: clamp(Math.round(goal.time * 1e3), 1, time), score: won ? 100 : Math.min(99, Math.floor(this.far * 100)), target: 100, label: "%" });
       }
     }
   }

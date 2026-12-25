@@ -135,7 +135,9 @@ var PitTeam = class {
         return;
       }
       t2 = v.pit === "in" ? 0 : 5;
-      const mount = root.parent, inverse = mount.quaternion.clone().invert();
+      const mount = root.parent;
+      if (!mount) return;
+      const inverse = mount.quaternion.clone().invert();
       const surface4 = road.at(slot3), point = xyz(surface4, bay * road.dir);
       root.position.set(point.x, point.y, point.z).sub(mount.position).applyQuaternion(inverse);
       root.rotation.set(-surface4.bank, -surface4.yaw, Math.atan(surface4.slope), "YZX");

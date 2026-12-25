@@ -1,5 +1,17 @@
 // src/view/sound.ts
 var fx = ["ui_confirm", "ui_countdown", "ui_go", "ui_purchase", "amb_rain", "amb_ocean", "crowd_cheer", "thud", "metal_clang", "ui_move", "ui_back", "ui_pause", "ui_error", "ui_success", "ui_warning"];
+// What a phone makes ready: the sounds that have to come on time. It makes the others when they're first asked for.
+var fxFirst = ["ui_confirm", "ui_move", "ui_back", "ui_countdown", "ui_go", "thud", "metal_clang", "ui_warning", "ui_pause", "amb_ocean", "amb_rain"];
+// How many versions of a sound there are. These are plain tones, or heard once in a race: more would sound the same.
+var fxTakes = { ui_confirm: 1, ui_countdown: 1, ui_go: 1, ui_purchase: 1, ui_back: 1, ui_pause: 1, ui_error: 1, ui_success: 1, ui_warning: 1, crowd_cheer: 2 };
+// The drums of the garage's tune always play at 0.55. Written into the tune, there's one recording to keep instead of two.
+var loungeTune = (() => {
+  const tune = structuredClone(gameScores["pit-lane"]);
+  for (const part of tune.layers.groove) tune.parts[part].gain = (tune.parts[part].gain ?? 0) + 20 * Math.log10(0.55);
+  tune.master.lufs -= 0.19;
+  delete tune.layers;
+  return tune;
+})();
 function mixOutput(ctx) {
   const input = ctx.createGain(), shape = ctx.createWaveShaper();
   input.gain.value = 0.25;
@@ -32,8 +44,10 @@ var Sound = class {
   layer = false;
   seq = 0;
   saying = null;
-  sea;
-  rainfall;
+  beds = {};
+  settled = false;
+  composed = false;
+  asleep = false;
   speaker;
   generation = 0;
   source;
@@ -57,28 +71,36 @@ var Sound = class {
         // Each tune renders entirely on a worker. Avoid mixing stems on a driving frame.
         workers: globalThis.__matrixLite || this.online ? 1 : 2,
         buses: { music: input, sfx: input, voice: input },
-        cache: this.online || globalThis.__matrixLite ? false : "grand-tour-de-torque:v1"
+        cache: this.online || globalThis.__matrixLite ? false : "grand-tour-de-torque:v2"
       });
+      for (const [name2, takes] of Object.entries(fxTakes)) player.define(name2, { ...library.SOUNDS[name2], takes });
       shape.connect(player.bus("master"));
       this.apply();
       hub?.addEventListener?.("change", this.apply);
       document.addEventListener("visibilitychange", this.away);
       // Prioritize the race. A smaller device only needs the lounge track
       // if the driver actually visits the menus. Neither delays the grid.
-      const night = () => player.prepare(gameScores["night-run"]).then(() => this.late()).catch(() => {});
+      const settle = () => {
+        this.settled = true;
+        this.compose();
+        player.preload(globalThis.__matrixLite ? fxFirst : fx).catch(() => {});
+      };
       // On a phone the tune is written while the menu shows: until then its processor is putting the race together.
       if (globalThis.__matrixLite && !this.online && document.body.dataset.ready !== "true") {
         const begin = (e2) => {
           if (e2.detail !== "loaded") return;
           window.removeEventListener("52in1:activity", begin);
-          if (!this.ended) night();
+          if (!this.ended) settle();
         };
         window.addEventListener("52in1:activity", begin);
-      } else night();
-      if (!this.online && !globalThis.__matrixLite) {
-        player.prepare(gameScores["pit-lane"]).catch(() => {});
-        player.preload(fx).catch(() => {});
+      } else settle();
+      try {
+        // The first cache kept the garage's tune in two parts.
+        if (!this.online && !globalThis.__matrixLite) indexedDB.deleteDatabase("grand-tour-de-torque:v1:my-game-audio");
+      } catch {
       }
+      // Whoever has touched the page while it loaded hears the countdown.
+      if (this.online && navigator.userActivation?.hasBeenActive) this.unlock();
     } catch {
       this.player?.dispose();
       this.player = null;
@@ -86,14 +108,28 @@ var Sound = class {
       });
     }
   }
+  get musical() {
+    return this.settings.music * (window.AIHubSettings?.music ?? 1) > 0;
+  }
+  /** The tunes are made for whoever has the music on, once the page has time for it. */
+  compose() {
+    if (!this.settled || this.composed || this.ended || !this.musical) return;
+    this.composed = true;
+    this.player.prepare(gameScores["night-run"]).then(() => this.late()).catch(() => {
+      this.composed = false;
+    });
+    if (!this.online && !globalThis.__matrixLite) this.player.prepare(loungeTune).catch(() => {});
+  }
   /** Nobody listens to a page that's put away. Not in a race with others: it goes on, and a silent page is slowed down. */
   away = () => {
     const { ctx } = this;
-    if (this.ended || this.online || globalThis.__torqueVR) return;
-    if (document.hidden && ctx.state === "running") {
+    if (this.ended) return;
+    if (document.hidden) {
+      if (this.online || globalThis.__torqueVR || ctx.state !== "running") return;
       this.asleep = true;
       ctx.suspend().catch(() => {});
-    } else if (!document.hidden && this.asleep) {
+    // A phone may have stopped it on its own, for a call or another app.
+    } else if (this.asleep || this.active && ctx.state !== "running") {
       this.asleep = false;
       ctx.resume().catch(() => {});
     }
@@ -112,10 +148,6 @@ var Sound = class {
   enable() {
     if (this.ended || this.active || this.ctx.state !== "running") return;
     this.active = true;
-    if (this.online) this.player.preload(fx).catch(() => {
-    });
-    this.sea = this.player.sfx("amb_ocean", { volume: 0, loop: true });
-    this.rainfall = this.player.sfx("amb_rain", { volume: 0, loop: true });
     this.room();
     this.sink();
     // A pointer press can unlock sound just before its click chooses Drive.
@@ -169,6 +201,8 @@ var Sound = class {
     this.player.volume("sfx", this.settings.effects * (hub?.effects ?? 1));
     this.player.volume("voice", this.settings.voice * (hub?.effects ?? 1));
     this.sink();
+    this.compose();
+    this.switch();
   };
   /** The race's tune is done after the race began: start it now. */
   late() {
@@ -180,7 +214,7 @@ var Sound = class {
     if (!this.active || this.ended) return;
     if (window.boot.drive && document.body.dataset.ready !== "true") return;
     const race = this.wanted === "rain" || this.wanted === "race";
-    const song = this.wanted === "grid" ? null : gameScores[race ? "night-run" : "pit-lane"];
+    const song = this.wanted === "grid" || !this.musical ? null : race ? gameScores["night-run"] : loungeTune;
     // Rain and dry running share the same take. Never restart on a weather
     // threshold, or bring in a late render halfway through a lap.
     if (song === this.song) return;
@@ -189,18 +223,30 @@ var Sound = class {
       // End the previous song even when a quick return from a replay
       // finds the lounge loop still rendering. Let only the menu stream in.
       this.player.stop({ fade: 0.3 });
+      if (race) this.compose();
       if (!song || race) return;
     }
-    const layers = race ? { push: this.layer ? 0.6 : 0 } : { groove: 0.55 };
+    const layers = race ? { push: this.layer ? 0.6 : 0 } : void 0;
     // The player's music() and stop() invalidate any prior pending start.
     this.player.music(song, { fade: 0.45, layers }).catch(() => {
       if (this.song === song && !this.ended) this.player.stop({ fade: 0.3 });
     });
   }
+  /** A sound that goes on for as long as it's heard. */
+  bed(name2, volume) {
+    const old = this.beds[name2];
+    if (volume < 1e-3) {
+      old?.sound.stop(0.08);
+      delete this.beds[name2];
+    } else if (!old || Math.abs(volume - old.volume) > 5e-4) {
+      const { sound } = this.beds[name2] = { volume, sound: old?.sound ?? this.player.sfx(name2, { volume: 0, loop: true }) };
+      sound.set({ volume });
+    }
+  }
   room() {
-    this.rainfall?.set({ volume: 0 });
-    const harbour = this.paused ? 0 : this.wanted === "garage" ? 0.064 : this.wanted === "return" ? 0.027 : 0;
-    this.sea?.set({ volume: harbour });
+    if (!this.active) return;
+    this.bed("amb_rain", 0);
+    this.bed("amb_ocean", this.paused ? 0 : this.wanted === "garage" ? 0.064 : this.wanted === "return" ? 0.027 : 0);
   }
   cue(name2) {
     const change = this.wanted !== name2;
@@ -210,11 +256,11 @@ var Sound = class {
     this.switch();
   }
   effect(name2, volume = 0.48, pan2 = 0, pitch2 = 1) {
-    if (!this.active || this.ended) return;
+    if (!this.active || this.ended || !this.player.volume("sfx")) return;
     return this.player.sfx(name2, { volume, pan: clamp(pan2, -1, 1), pitch: pitch2 });
   }
   async say(text2, teo = false, id = "") {
-    if (!this.active || this.ended || !this.settings.voice) return;
+    if (!this.active || this.ended || !this.player.volume("voice")) return;
     const seq = ++this.seq;
     this.saying?.stop?.();
     try {
@@ -246,10 +292,9 @@ var Sound = class {
     if (this.ended || this.paused === pause) return;
     this.paused = pause;
     this.player?.duck(pause, { depth: 0.23, fade: 0.11 });
-    if (pause || !this.motors.size) this.room();
+    // Engines that nobody hears still cost a phone's battery, and a pause can be long.
+    this.stopMotors();
     if (pause) {
-      this.listener = void 0;
-      for (const motor of this.motors.values()) motor.silence();
       this.saying?.stop?.();
       this.seq++;
     }
@@ -266,12 +311,16 @@ var Sound = class {
       this.layer = last;
       if (this.player.cur?.song === gameScores["night-run"]) this.player.layer("push", last ? 0.6 : 0, 0.65);
     }
+    if (!this.player.volume("sfx")) {
+      if (this.motors.size) this.stopMotors();
+      return;
+    }
     const interior = (c) => Array.isArray(inside) ? !!inside[humans.indexOf(c)] : inside;
     const eye = this.listener = shot ? listen(w, shot, this.listener) : void 0;
     const exposed = eye ? (1 - 0.92 * eye.cover) * 0.356 : humans.reduce((v, c) => v + (1 - 0.92 * shelter(w.track, c.s)) * (interior(c) ? 0.253 : 0.356), 0) / humans.length;
-    this.rainfall?.set({ volume: w.weather.rain * exposed });
+    this.bed("amb_rain", w.weather.rain * exposed);
     const speed = eye ? Math.hypot(eye.vx, eye.vz) : me.speed;
-    this.sea?.set({ volume: 0.021 * clamp(1 - speed / 22) * clamp(1 - Math.abs(w.track.rel(eye?.s ?? me.s)) / 307) });
+    this.bed("amb_ocean", 0.021 * clamp(1 - speed / 22) * clamp(1 - Math.abs(w.track.rel(eye?.s ?? me.s)) / 307));
     const sorted = w.cars.filter((c) => c.active && !c.ghost).map((c) => placement(c, humans, eye)).filter((a) => a.gain > 0).sort((a, b) => a.priority - b.priority).slice(0, 6);
     for (const [id, motor] of this.motors) if (!sorted.some((a) => a.c.entry.id === id)) {
       motor.stop();
@@ -322,8 +371,7 @@ var Sound = class {
     this.player.mute("master", true);
     this.stopMotors();
     this.saying?.stop?.();
-    this.rainfall?.stop?.(0);
-    this.sea?.stop?.(0);
+    for (const { sound } of Object.values(this.beds)) sound.stop(0);
     this.player.stop({ fade: 0 });
     this.player.dispose();
     const ctx = this.ctx;

@@ -86,6 +86,7 @@ var Tour = class {
       e2.look = { ...p.cars[m].look };
       e2.setup = { ...p.cars[m].setup };
       p.active = structuredClone(spec);
+      g.store.racing = spec.token;
       g.store.save();
       g.enter(spec, () => this.brief(id));
     };

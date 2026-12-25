@@ -14,6 +14,7 @@ var Menu = class {
   constructor(input) {
     this.input = input;
     this.paging = new Paging(input, () => this.prompts());
+    this.voice.setAttribute("role", "status");
     let atDown;
     addEventListener("pointerdown", () => {
       atDown = this.panel;
@@ -72,6 +73,7 @@ var Menu = class {
   }
   input;
   root = el("menu");
+  voice = dom("div", "spoken", this.root.parentElement);
   index = 0;
   items = [];
   memory = {};
@@ -98,6 +100,10 @@ var Menu = class {
   }
   /** Lines that have no place where the menu shows now: see vr/session.ts. */
   barred = null;
+  /** For a screen reader: the focus alone doesn't say it. */
+  say(text2 = "") {
+    if (this.voice.textContent !== text2) this.voice.textContent = text2;
+  }
   open(panel5) {
     if (this.barred) panel5 = { ...panel5, choices: panel5.choices.filter((c) => !this.barred.has(c.key)) };
     this.wake();
@@ -126,6 +132,7 @@ var Menu = class {
     const found = saved && saved.index === this.memory[name2] ? choices.findIndex((c) => c.key === saved.key) : -1;
     this.index = clamp(panel5.defaultIndex ?? (found >= 0 ? found : this.memory[name2] ?? 0), 0, Math.max(0, choices.length - 1));
     this.detail = div(main, "detail");
+    this.detail.id = "menuHelp";
     this.body = div(this.root, "content");
     if (panel5.custom) panel5.custom(this.body);
     choices.forEach((o, i) => {
@@ -201,6 +208,7 @@ var Menu = class {
     }
     if (name2 === "playback" || name2 === "shutter") this.strip = new FilmStrip(this);
     this.paging.open(this.root, this.list, this.body, this.detail, name2, () => this.items[this.index]);
+    this.say(this.root.querySelector(".heading")?.textContent);
     this.focus(this.index, false, true, true);
     this.prompts();
   }
@@ -254,6 +262,9 @@ var Menu = class {
       b.classList.toggle("chosen", j === n);
       b.tabIndex = j === n ? 0 : -1;
       b.setAttribute("aria-current", String(j === n));
+      // What's said for the whole menu is said once.
+      if (j === n && (force || this.current.detail)) b.setAttribute("aria-describedby", "menuHelp");
+      else b.removeAttribute("aria-describedby");
     });
     const target = this.items[n];
     this.refresh();
@@ -302,6 +313,7 @@ var Menu = class {
     this.play("ui_move", 0.2);
     this.current.adjust(n);
     this.refresh();
+    this.say(this.current?.value?.());
     this.reveal();
     this.paging.schedule();
   }
@@ -319,7 +331,10 @@ var Menu = class {
       this.current.run();
       if (this.panel === p) {
         this.refresh();
-        if (this.current?.adjust) this.reveal();
+        if (this.current?.adjust) {
+          this.say(this.current.value?.());
+          this.reveal();
+        }
       }
     }
     if (a === "back" || a === "pause") {

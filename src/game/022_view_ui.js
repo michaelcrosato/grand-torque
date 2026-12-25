@@ -74,7 +74,8 @@ var Touch = class {
     b.classList.remove("pressed");
     b.style.removeProperty("--fill");
     end2(aborted, e2);
-    if (aborted && seat2 >= 0) {
+    // A palm the phone takes back doesn't lift the thumb that steers.
+    if (aborted && seat2 >= 0 && ![...this.active.values()].some((o) => o.seat === seat2)) {
       const s = this.input.touch[seat2];
       s.engaged = false;
     }
@@ -103,6 +104,8 @@ var Touch = class {
       down(e2);
       if (b.isConnected) move?.(e2);
     };
+    // The steering reaches the edge of a phone held upright. Safari takes a thumb there for a swipe back to the last page.
+    b.addEventListener("touchstart", (e2) => e2.preventDefault(), { passive: false });
     b.onpointermove = (e2) => {
       if (this.active.get(e2.pointerId)?.b === b) move?.(e2);
     };

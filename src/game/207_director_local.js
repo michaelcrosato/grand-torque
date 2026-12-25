@@ -434,7 +434,7 @@ var Local = class {
   result = () => {
     const g = this.g, w = g.world, s = teamScore(w), top3 = w.order[0];
     const team = this.team, tied = !team && comparePlace(top3, w.order[1]) === 0;
-    const title2 = team ? t(s.won ? "local.teamwin" : "local.teamloss") : tied ? t("local.tie") : t("local.winner", { n: top3.entry.seat + 1 });
+    const title2 = team ? t(s.won ? "local.teamwin" : s.humans === s.rivals ? "local.tie" : "local.teamloss") : tied ? t("local.tie") : t("local.winner", { n: top3.entry.seat + 1 });
     this.menu.open({ name: "localResult", title: title2, sub: this.title, back: this.open, defaultIndex: 0, choices: [
       button("again", this.start, t("local.again")),
       button("swap", () => this.swap(this.result), t("local.swap")),

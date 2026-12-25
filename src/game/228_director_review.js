@@ -12,6 +12,7 @@ var Review = class {
   film;
   reel;
   deck;
+  take;
   resumeView = "chase";
   showAgain;
   award = null;
@@ -285,6 +286,10 @@ var Review = class {
       f.playing = true;
     }
     const take = reel.edit(this.mode, g.sound.active ? g.sound.player.pos : void 0, results ? [this.first, this.last] : void 0);
+    if (this.take !== take) {
+      this.take = take;
+      g.view.rig.reset();
+    }
     const shot = reel.shot(results ? "results" : this.menu.hide ? "clear" : "deck");
     g.view.feature(w, f.focus);
     g.view.cameraMode = take.view;

@@ -24,7 +24,7 @@ function gates(w, c, old, dt = DT, metres = dt * c.speed) {
   const r = w.track, a = c.timing;
   if (a.finish >= 0) return;
   const delta = c.s - old;
-  a.wrong = delta < -3e-3 && c.speed > 1.4 ? a.wrong + dt : Math.max(0, a.wrong - dt * 2);
+  a.wrong = delta < -3e-3 && c.speed > 1.4 && c.gear > 0 ? a.wrong + dt : Math.max(0, a.wrong - dt * 2);
   a.off = onCourse(c, r) ? 0 : a.off + dt;
   for (let g = nextGate(c, r); delta > 0 && c.s >= g; g = nextGate(c, r)) {
     const t2 = Math.max(0, w.time - dt + dt * clamp((g - old) / delta));

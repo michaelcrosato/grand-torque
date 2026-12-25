@@ -3,7 +3,7 @@
 [hidden]{display:none!important}
 body,html{background:#0d1217;color:var(--paper);font:500 16px var(--font);width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;font-variant-numeric:tabular-nums}
 button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;background:none;outline:0}
-#loader{--advance:0;--rail:min(87vw,max(51vw,85vh),1140px);position:fixed;z-index:1000;inset:0;display:grid;align-content:safe center;justify-items:center;padding:3vh 0;overflow:hidden auto;background:radial-gradient(ellipse at 50% 38%,#253947,#101c26 60%,#080f15);isolation:isolate}
+#loader{--advance:0;--rail:min(87vw,max(51vw,85vh),1140px);position:fixed;z-index:1000;inset:0;display:grid;align-content:safe center;justify-items:center;padding:3vh 0;overflow:hidden auto;touch-action:pan-y;background:radial-gradient(ellipse at 50% 38%,#253947,#101c26 60%,#080f15);isolation:isolate}
 #loader:before,#loader:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
 #loader:before{background:linear-gradient(90deg,#bedbee08 1px,transparent 1px),linear-gradient(#bedbee08 1px,transparent 1px);background-size:clamp(34px,5vh,80px) clamp(34px,5vh,80px);mask-image:linear-gradient(transparent,#000 28%,#000 66%,transparent)}
 #loader:after{inset:auto -3vw 0 auto;width:21vw;height:35vh;transform:skew(-27deg);border-left:3.4vw solid #f44b3115;box-shadow:-1.6vw 0 transparent,-2.6vw 0 #f44b3115;mask-image:linear-gradient(transparent,#000)}
@@ -97,7 +97,7 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 .hints{position:absolute;bottom:4vh;display:flex;gap:2vw;font-size:var(--copy)}
 .hint{display:flex;align-items:center;gap:.65em}
 .key{border:1px solid;border-radius:.28em;display:inline-block;text-align:center;padding:.13em .35em;font-weight:600;min-width:1.3em;font-size:.85em}
-#hud{color:white;text-shadow:0 2px 5px #0009;font-size:var(--item)}
+#hud{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);color:white;text-shadow:0 2px 5px #0009;font-size:var(--item)}
 .timing,.speed{position:absolute;white-space:pre;font:700 calc(4 * var(--unit)) var(--num)}
 .timing{right:4vw;top:4vh}
 .speed{bottom:5vh;left:50%;transform:translateX(-50%);font-size:calc(6 * var(--unit))}
@@ -155,6 +155,15 @@ button{color:inherit;border:none;padding:0;margin:0;font:inherit;cursor:pointer;
 .joined .choice .label[dir=rtl]{text-align:right;line-height:1.35}
 .joined .heading[dir=rtl]{line-height:1.18}
 .joined .about .head .eyebrow{direction:ltr;text-align:left}
+.spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* These scripts put marks above and below their letters, and some hang the letters from one line: two lines need more
+   room between them, and the letters none. */
+#loader:is(:lang(hi),:lang(mr),:lang(ne),:lang(bn),:lang(as),:lang(pa),:lang(gu),:lang(or),:lang(ta),:lang(te),:lang(kn),:lang(ml),:lang(si),:lang(th),:lang(lo),:lang(km),:lang(my)) :is(#stage,strong),
+#ui :is(:lang(hi),:lang(mr),:lang(ne),:lang(bn),:lang(as),:lang(pa),:lang(gu),:lang(or),:lang(ta),:lang(te),:lang(kn),:lang(ml),:lang(si),:lang(th),:lang(lo),:lang(km),:lang(my)){letter-spacing:normal!important}
+.menu :is(.heading,.cardTitle,.caption,.eyebrow,.label,.readout,.detail,.cardCopy):is(:lang(hi),:lang(mr),:lang(ne),:lang(bn),:lang(as),:lang(pa),:lang(gu),:lang(or),:lang(ta),:lang(te),:lang(kn),:lang(ml),:lang(si),:lang(th),:lang(lo),:lang(km),:lang(my)){line-height:1.45!important}
+.menu :is(.heading,.label,.readout):is(:lang(hi),:lang(mr),:lang(ne),:lang(bn),:lang(as),:lang(pa),:lang(gu),:lang(or),:lang(ta),:lang(te),:lang(kn),:lang(ml),:lang(si),:lang(th),:lang(lo),:lang(km),:lang(my)){margin-block:-.16em}
+/* A long German or Dutch word on a phone parts where it may. */
+@supports(hyphenate-limit-chars:16 6 6){.menu :is(.heading,.choice .label){hyphens:auto;hyphenate-limit-chars:16 6 6}}
 .large{--copy:clamp(18px,calc(2.9 * var(--unit)),50px);--item:clamp(22px,calc(3.61 * var(--unit)),66px)}
 .contrast{--hot:#fdc736}
 .contrast .chosen{background:#ffcf47;color:#061018}

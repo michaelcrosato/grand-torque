@@ -118,7 +118,7 @@ var tests_default = [
     ],
     hold: 2,
     silver: 5,
-    gold: 2,
+    gold: 3,
     accuracy: true
   },
   {

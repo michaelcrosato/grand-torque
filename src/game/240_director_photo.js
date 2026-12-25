@@ -58,6 +58,7 @@ var Photo = class {
   };
   develop = (p, back) => this.open(structuredClone(p.frame), p.selected, back, { ...p.lens });
   open(frame2, i, back, lens) {
+    if (this.g.furnish(() => this.open(frame2, i, back, lens))) return;
     const g = this.g, s = this.garage, light4 = s.light.key, car2 = structuredClone(s.car.e), bay2 = s.bay;
     const { line: line5, contacts: contacts2, probes, visible } = g.debug;
     const aids = g.phase === "pause" ? { line: line5, contacts: contacts2, probes, visible } : null;
@@ -167,11 +168,10 @@ var Photo = class {
         let item = -1, d = Infinity;
         for (const [i, car2] of cars3.entries()) {
           if (!car2.root.visible) continue;
-          const hits = ray.intersectObject(car2.body, true);
-          const first = hits.find((a) => a.object.visible && a.object.parent?.visible);
-          if (first && first.distance < d) {
+          const near = car2.struck(ray.ray);
+          if (near < d) {
             item = i;
-            d = first.distance;
+            d = near;
           }
         }
         if (item >= 0) {

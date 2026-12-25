@@ -1,5 +1,23 @@
 // src/view/motor.ts
-var glide = (param, val, time, fade = 0.024) => param.setTargetAtTime(Number.isFinite(val) ? val : 0, time, fade);
+var glide = (param, val, time, fade = 0.024) => {
+  const aim = Number.isFinite(val) ? val : 0;
+  if (param.aim === aim) return;
+  param.aim = aim;
+  param.setTargetAtTime(aim, time, fade);
+};
+// A browser works out a tone's tables for every wave it's given: a few milliseconds and half a megabyte each time.
+var toneBank = /* @__PURE__ */ new WeakMap();
+function toneWave(ctx, shape) {
+  let bank = toneBank.get(ctx);
+  if (!bank) toneBank.set(ctx, bank = /* @__PURE__ */ new Map());
+  const key2 = shape.join();
+  let made = bank.get(key2);
+  if (!made) {
+    const imag = new Float32Array([0, ...shape]);
+    bank.set(key2, made = ctx.createPeriodicWave(new Float32Array(imag.length), imag));
+  }
+  return made;
+}
 var noises = /* @__PURE__ */ new WeakMap();
 function noiseBuffer(ctx) {
   let buf = noises.get(ctx);
@@ -20,18 +38,16 @@ function voice(ctx, dest, shape, offset = 0) {
   filter.type = "lowpass";
   filter.frequency.value = 710;
   filter.Q.value = 0.51;
+  // It glides all the time. Once per block is as smooth to the ear as at every sample, for far less work.
+  filter.frequency.automationRate = "k-rate";
   filter.connect(level);
   if (Array.isArray(shape)) {
-    const osc = ctx.createOscillator(), imag = new Float32Array([0, ...shape]);
-    const real = new Float32Array(imag.length);
-    for (let i = 1; i < imag.length; i++) {
-      real[i] = imag[i] * Math.sin(TAU * offset * i);
-      imag[i] *= Math.cos(TAU * offset * i);
-    }
-    osc.setPeriodicWave(ctx.createPeriodicWave(real, imag));
+    const osc = ctx.createOscillator();
+    osc.setPeriodicWave(toneWave(ctx, shape));
     osc.frequency.value = 74;
     osc.connect(filter);
-    osc.start();
+    // Two of the same car never sing in step.
+    osc.start(ctx.currentTime + offset % 1 / 74);
     return { osc, level, filter };
   } else {
     const stock5 = typeof shape === "string";
@@ -121,12 +137,13 @@ var Motor = class {
     this.intake = voice(ctx, mix16, "bandpass", phase * 1.372);
     this.intake.filter.Q.value = 1.7;
     this.whine = voice(ctx, mix16, [1, 0.26, 0.08, 0.075], phase * 1.593);
-    this.whistle = voice(ctx, mix16, [1, 0.46, 0.56, 0.11, 0.14], phase * 2.26);
+    this.whistle = d.drive === "AWD" && voice(ctx, mix16, [1, 0.46, 0.56, 0.11, 0.14], phase * 2.26);
     this.scrub = voice(ctx, mix16, "bandpass", phase * 1.828 + 0.619);
     this.scrub.filter.Q.value = 5.7;
     this.tread = voice(ctx, mix16, "lowpass", phase * 1.241 + 1.527);
     this.tread.filter.Q.value = 0.48;
-    this.voices = [this.power, this.exhaust, this.intake, this.whine, this.whistle, this.scrub, this.tread];
+    this.voices = [this.power, this.exhaust, this.intake, this.whine, this.scrub, this.tread];
+    if (this.whistle) this.voices.push(this.whistle);
   }
   ctx;
   model;
@@ -160,6 +177,7 @@ var Motor = class {
     glide(this.out.gain, level, time, 0.042);
     glide(this.echoGain.gain, tunnel3 ? 0.37 : 0.028, time, 0.123);
     const param = (a2, gain, hz, pitch2 = 0) => {
+      if (!gain && a2.level.gain.aim === 0) return;
       glide(a2.filter.frequency, hz * tone, time, 0.028);
       glide(a2.level.gain, gain, time, 0.018);
       if (a2.osc instanceof OscillatorNode) glide(a2.osc.frequency, pitch2, time, 0.016);
@@ -172,7 +190,7 @@ var Motor = class {
     this.last = time;
     this.prev = load;
     param(this.intake, 0.022 * ratio2 + 0.071 * load + 0.11 * this.hiss, 517 + 2650 * ratio2 + this.hiss * 2211);
-    param(this.whistle, d.drive === "AWD" ? 0.012 * boost * boost : 0, 4150, 640 + boost * 1880);
+    if (this.whistle) param(this.whistle, 0.012 * boost * boost, 4150, 640 + boost * 1880);
     const skid = smooth(0.085, 0.38, v.slip) * smooth(1, 8, v.speed);
     const hard = 1 - 0.79 * road.loose;
     param(this.scrub, skid * 0.207 * hard, 954 + 172 * Math.sin(v.s * 0.071) + 218 * skid);
@@ -202,10 +220,6 @@ var Motor = class {
   release() {
     this.bay?.release();
     this.bay = void 0;
-  }
-  silence() {
-    this.release();
-    glide(this.out.gain, 0, this.ctx.currentTime);
   }
   stop() {
     this.release();

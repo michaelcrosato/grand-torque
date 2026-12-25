@@ -59,9 +59,14 @@ function company(w, c) {
     const ahead = mid2 - long - me.half, behind = -mid2 - long - me.half;
     // Nobody can touch a car that has just been put back on the road; later they can.
     if (Math.max(o.shield, c.shield) > (ahead > 0 ? ahead / Math.max(1, u - along) : 0)) continue;
-    list.push({ d: o.d + body.center * si, wide: wide + me.width + 0.32, ahead, behind, along, across: o.vz * o.p.fx - o.vx * o.p.fz });
+    list.push({ d: o.d + body.center * si, wide: wide + me.width + 0.32, ahead, behind, along, across: o.vz * o.p.fx - o.vx * o.p.fz, spun: co < 0.8 });
   }
   return list;
+}
+/** Where that car is across the road `soon` seconds from now. One that has spun and drives back can be anywhere on the way there: what's nearest to `d`. */
+function whereabouts(n, d, soon, most) {
+  const goes = n.across * soon;
+  return n.spun && Math.abs(n.across) > 1 ? clamp(d, n.d + Math.min(0, goes), n.d + Math.max(0, goes)) : n.d + clamp(goes, -most, most);
 }
 /** The bend a car sees that keeps `d` metres from the middle of the road. */
 var bendAt = (p, d) => p.k / (1 - clamp(d * p.k, -0.7, 0.7));
@@ -97,7 +102,7 @@ function chooseLane(w, c, list, factor, top) {
     for (const n of list) {
       if (n.ahead > -0.6) {
         const soon = clamp(Math.max(0, n.ahead) / Math.max(1, u - n.along), 0.4, 1.1);
-        const there = n.d + clamp(n.across * soon, -1.8, 1.8), off = c.d - there;
+        const there = whereabouts(n, d, soon, 1.8), off = c.d - there;
         if (Math.abs(d - there) < n.wide) room = Math.min(room, Math.max(0, n.ahead) + n.along * time);
         else if (Math.abs(off) < n.wide || off * (d - there) < 0) {
           // It has to get clear of this one first, and there may not be the time.
@@ -131,7 +136,9 @@ function mind(c, list, d, most, mu, standing) {
   const u = Math.max(0, c.u), sideways = Math.max(0.5, crossing(u) * 0.9);
   for (const n of list) {
     if (n.ahead < -0.6) continue;
-    const reach2 = Math.max(0, n.ahead) / Math.max(0.1, u - n.along), at3 = n.d + clamp(n.across * clamp(reach2, 0.4, 0.8), -1.5, 1.5);
+    const reach2 = Math.max(0, n.ahead) / Math.max(0.1, u - n.along), spun = n.spun && n.ahead > 0 && n.along < u, at3 = whereabouts(n, d, clamp(reach2, 0.4, spun ? 1.8 : 0.8), 1.5);
+    // Whoever has spun soon stands, wherever on the road that is.
+    if (spun) most = Math.min(most, Math.sqrt(64 + 0.4 * sq(Math.max(0, n.along)) + mu * G * n.ahead));
     const now = n.wide - 0.12 - Math.abs(c.d - at3);
     // Past somebody in trouble it goes carefully: they may be about to move.
     if (n.ahead > 0 && n.along < 8 && n.along < 0.4 * u && Math.min(Math.abs(c.d - at3), Math.abs(d - at3)) < n.wide + 2.4) most = Math.min(most, Math.sqrt(sq(Math.max(0, n.along) + 13) + mu * G * n.ahead));
@@ -255,7 +262,8 @@ function ai(w, c) {
   const ease = easeOff(w, c), factor = grip4 * c.brain.pace * 0.888 * ease, trait = rivals_default[c.entry.driver]?.trait;
   const planned = testing ? () => w.goal.test.leader[1] / 3.6 : (s) => plan[mod(Math.round(s / track.ds), track.n)] * factor;
   let top = planned(c.s + u * 0.12), hold = null, squeezed = false, list = [];
-  if (c.timing.finish >= 0) top = Math.min(top, 21);
+  // After the flag it slows down gently: whoever crosses the line right behind it is still at full speed.
+  if (c.timing.finish >= 0) top = Math.min(top, Math.max(21, u - 1.5));
   const wet = suggest(w, c);
   const needService = wet === "wet" && c.setup.tyre !== "wet" || wet === "sport" && c.setup.tyre === "wet" && c.wet < 0.25;
   if (!testing && w.spec.service && c.service.state === "out" && needService && rel > -366 && rel < -256 && (c.service.done === 0 && c.timing.lap < w.spec.laps - 1 || c.service.done === 1 && wet === "sport" && c.timing.lap < w.spec.laps - 3) && (c.entry.driver % 4 !== 2 || c.wet > 0.75)) cmd.pit = 1;

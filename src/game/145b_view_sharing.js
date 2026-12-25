@@ -290,9 +290,12 @@ function shareBuilds(renderer) {
   for (const make of ["createAttribute", "createIndexAttribute"]) {
     const create2 = gpu[make];
     gpu[make] = function(a) {
-      // Three makes 32-bit numbers of an index's 16, unless it's told they are as they should be.
+      // Three makes 32-bit numbers of an index's 16, unless it's told they are as they should be. Told for good, it reads
+      // them as fractions wherever a click looks for what it hit.
+      const as = a.normalized;
       if (make === "createIndexAttribute" && gpu.isWebGPUBackend && a.usage === T62S.StaticDrawUsage && a.array instanceof Uint16Array) a.normalized = true;
       create2.call(this, a);
+      a.normalized = as;
       if (chipOnly.has(a)) a.array = new a.array.constructor(0);
     };
   }

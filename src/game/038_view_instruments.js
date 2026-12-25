@@ -454,16 +454,20 @@ var HUD = class {
     this.shown = { at: now, count: step6, w: innerWidth, h: innerHeight };
     return true;
   }
+  /** The page without a phone's notch and rounded corners. */
+  room = { x: 0, y: 0, w: innerWidth, h: innerHeight };
   start() {
     this.root.hidden = false;
     const canvas = this.canvas, px2 = Math.round(innerWidth * devicePixelRatio), py = Math.round(innerHeight * devicePixelRatio);
     if (canvas.width !== px2 || canvas.height !== py) {
       canvas.width = px2;
       canvas.height = py;
+      const css = getComputedStyle(this.root), [top3, left2, right2] = ["Top", "Left", "Right"].map((side2) => parseFloat(css["padding" + side2]) || 0);
+      this.room = { x: left2, y: top3, w: innerWidth - left2 - right2, h: innerHeight - top3 };
     }
     this.draw.g.clearRect(0, 0, px2, py);
   }
-  show(w, c, ui, settings, rect = { x: 0, y: 0, w: innerWidth, h: innerHeight }) {
+  show(w, c, ui, settings, rect = this.room) {
     const q2 = this.draw, scale2 = devicePixelRatio;
     const strip2 = clamp(this.stripBottom - rect.y, 0, rect.h * 0.4);
     q2.begin({ x: rect.x * scale2, y: rect.y * scale2, w: rect.w * scale2, h: rect.h * scale2 }, ui.tile, settings.large, strip2 * scale2);
@@ -605,7 +609,7 @@ var HUD = class {
       warning = t("hud.resetting");
       bg = "#132631f0";
     } else if (a.wrong > 0.8) warning = t("hud.wrong");
-    else if (stuck && c.service.state === "out") warning = t("hud.recover");
+    else if (stuck && c.service.state === "out") warning = ui.local ? this.input.sayTo(this.input.owner(ui.seat), "hud.recover") : t("hud.recover");
     else if (c.shield > 0) {
       warning = protectedLabel(c);
       bg = "#063b40ef";
@@ -675,7 +679,7 @@ var HUD = class {
       const offset = tall && touch && busy;
       const width = clamp(this.message.text.length * 11 + 106, 316, tall ? W * (offset ? 0.689 : 0.89) : Math.min(W * 0.534, W - 659));
       const x = (offset ? W * 0.619 : mid2) - width * 0.5;
-      const y = tall ? w.spec.service ? touch ? H * (busy ? 0.35 : 0.364) : Math.max(236, H * 0.249) : Math.max(171, H * 0.172) : H * (busy ? 0.178 : 0.121);
+      const y = tall ? w.spec.service ? touch ? H * (busy ? 0.35 : 0.364) : Math.max(236, H * 0.249) : Math.max(171, H * 0.172) : H * (busy ? w.grace > 0 ? 0.25 : 0.178 : 0.121);
       q2.block(x, y, width, 47);
       q2.block(x, y, 6, 47, amber2, 0);
       q2.text(this.message.speaker, x + 20, y + 23, 22, amber2);

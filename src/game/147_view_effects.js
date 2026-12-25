@@ -9,6 +9,9 @@ function raindrops() {
   }
   return dropSeeds;
 }
+/** How bright the road is ahead of a car's headlights: by metres from its nose, and across from edge to edge. */
+var lit = [[1, 0], [4, 0.12], [8, 0.45], [13, 0.84], [20, 1], [28, 0.78], [37, 0.34], [49, 0]];
+var litAcross = [[-1, 0], [-0.72, 0.17], [-0.38, 0.72], [0, 1], [0.38, 0.72], [0.72, 0.17], [1, 0]];
 var Effects = class {
   pool;
   live;
@@ -19,6 +22,7 @@ var Effects = class {
   dark = 0;
   stats = { skid: 0, spray: 0, dust: 0, smoke: 0, spark: 0, rain: 0, glow: 0, exhaust: 0 };
   constructor(parent, fast) {
+    this.fast = fast;
     this.pool = new Sprites(parent, fast ? 5760 : 11776);
   }
   begin(w, poses, cars3) {
@@ -40,6 +44,8 @@ var Effects = class {
     const pool = this.pool, t2 = w.time, stats = this.stats;
     stats.skid = stats.spray = stats.smoke = stats.dust = stats.spark = stats.rain = stats.glow = stats.exhaust = 0;
     pool.begin(cam);
+    const own2 = this.poses[focus];
+    if (this.fast && this.dark > 0.3 && !mirror && cam.isPerspectiveCamera && w.cars[focus].active && own2.boxTime < 0) this.headlit(w, own2, w.cars[focus].data, 0.6 * this.dark * lightNeed(w, own2) * (1 - 0.6 * shelter(w.track, own2.s)));
     this.lights(w, t2, focus, inside, mirror);
     h.visit((a, b, age2, seed) => {
       const dx2 = a.x - pool.camera.x, dz = a.z - pool.camera.z;
@@ -170,6 +176,23 @@ var Effects = class {
       }
     }
   }
+  /** What the headlights show of the road, for light graphics, where no lamp really shines (Beams): a carpet that lies on it. */
+  headlit(w, p, d, power) {
+    const { pool } = this, r = w.track, co = Math.cos(p.yaw), si = Math.sin(p.yaw), nose = envelope(d).front;
+    // Seen from ahead, a lit road throws little of it back.
+    power *= lerp(0.3, 1, smooth(-0.2, 0.7, pool.view.x * co + pool.view.z * si));
+    let before;
+    for (const [ahead, k] of lit) {
+      const x = p.x + co * (nose + ahead), z = p.z + si * (nose + ahead), width = 2.6 + 0.27 * ahead;
+      const q2 = r.project(x, z, p.s + ahead), along = co * q2.fx + si * q2.fz, across = co * q2.fz - si * q2.fx;
+      const row2 = litAcross.map(([u, k2]) => {
+        const v = u * width, d2 = q2.d + v * along;
+        return [x - si * v, r.pos(q2.s + v * across, d2).y + 0.07, z + co * v, power * k * k2 * smooth(-0.5, 2, Math.min(q2.left + d2, q2.right - d2))];
+      });
+      if (before) for (let i = 1; i < row2.length; i++) pool.patch([before[i - 1], before[i], row2[i], row2[i - 1]], 0.3, 0.32, 0.35);
+      before = row2;
+    }
+  }
   lights(w, t2, focus, inside, mirror) {
     const pool = this.pool, eye = pool.camera;
     if (this.dark > 0.3) for (const { bulb } of lamps(w.track)) {
@@ -234,7 +257,8 @@ var Effects = class {
         if (facing > 0.052 && beam2 > 0.044) {
           const z = front[0] * sign;
           const { x, y, z: Z3 } = V(nose, front[1], z).applyMatrix4(frame2);
-          const intensity = smooth(0.052, 0.86, facing) * fade * beam2;
+          const intensity = smooth(0.052, 0.86, facing) * fade * beam2 * smooth(0, 0.6, co * (eye.x - x) + si * (eye.z - Z3));
+          if (!intensity) continue;
           const height3 = 0.276 + 0.572 * intensity + 64e-4 * distance4;
           pool.face(shine2, x, y, Z3, height3 * 1.42, height3, 2.29, 2.99, 3.74, intensity * 0.289);
           if (intensity > 0.49) pool.face(shine2, x, y, Z3, height3 * 2.18, 0.031 + height3 * 0.049, 2.91, 3.58, 4.64, intensity * 0.367);

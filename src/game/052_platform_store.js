@@ -10,6 +10,7 @@ var settingsDefault = {
   fps: false,
   vibration: true,
   xbox: false,
+  xboxManual: false,
   music: 0.1,
   effects: 0.86,
   voice: 0.88,
@@ -146,6 +147,7 @@ function personal(s) {
     voice: voice2,
     effects,
     xbox,
+    xboxManual,
     large,
     hud,
     shake,
@@ -168,6 +170,7 @@ function personal(s) {
     voice: voice2,
     effects,
     xbox,
+    xboxManual,
     large,
     hud,
     shake,
@@ -271,6 +274,11 @@ function validated(v) {
   }
   return a;
 }
+function refill(into, from) {
+  for (const k of Object.keys(into)) if (!Object.hasOwn(from, k)) delete into[k];
+  for (const [k, v] of Object.entries(from)) if (record(v) && record(into[k])) refill(into[k], v);
+  else into[k] = v;
+}
 var Store = class {
   constructor(online = false) {
     this.online = online;
@@ -285,6 +293,7 @@ var Store = class {
       this.warn();
     }
     this.db = online ? Promise.resolve(null) : this.open();
+    if (!online) addEventListener("storage", (e2) => this.share(e2));
   }
   online;
   real = initProfile();
@@ -294,6 +303,26 @@ var Store = class {
   warning = false;
   onWarning = () => {
   };
+  /** The Tour race this tab is in. */
+  racing;
+  onShared = () => {
+  };
+  /** The game in another tab has saved. This one goes on from there, or its next save would undo that. */
+  share({ key: key2, newValue }) {
+    if (key2 !== ROOTKEY + "profile" || !newValue) return;
+    let next;
+    try {
+      const saved = JSON.parse(newValue);
+      if (saved?.version === 1) next = validated(saved);
+    } catch {
+    }
+    if (!next) return;
+    const { active, activeModel } = this.real;
+    if (active && active.token === this.racing && !next.results[active.token]) Object.assign(next, { active, activeModel });
+    // In place: an open menu holds on to its parts.
+    refill(this.real, next);
+    this.onShared();
+  }
   prefs;
   prior = JSON.stringify(personal(settingsDefault));
   get profile() {

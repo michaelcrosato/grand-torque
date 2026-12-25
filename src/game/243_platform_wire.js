@@ -44,7 +44,16 @@ function sessionSpec(info2, seed) {
   }
   return e2;
 }
-function standings(w, pointsLabel) {
+/** How much of a challenge is done, from 0 to 1. */
+function achieved(w) {
+  const { test: a, hold, metric } = w.goal, c = w.cars[0];
+  if (a.id === "launch") return clamp(courseSpeed(c) * 3.6 / a.target);
+  if (a.id === "draft") return clamp(hold / a.hold);
+  if (a.id === "pass") return clamp(1 - metric / (a.leader[0] + 2 * c.data.length));
+  const end2 = a.end ?? (a.box ? (a.box[0] + a.box[1]) / 2 : (a.gates ?? a.beats).at(-1)[0]);
+  return clamp(1 - Math.abs(end2 - c.s) / (end2 - a.start));
+}
+function standings(w, pointsLabel, timeLabel) {
   const humans = w.order.filter((r) => r.active && r.entry.seat >= 0);
   if (w.spec.rule === "team") {
     const team = teamScore(w), standings2 = [humans.map((c) => c.entry.id)];
@@ -60,7 +69,8 @@ function standings(w, pointsLabel) {
     scores[id] = t2.finish >= 0 ? Math.round(w.track.L * w.spec.laps * 100) / 100 : Math.max(0, Math.floor(t2.credit * 100) / 100);
     last = c;
   }
-  return { standings: groups2, scores };
+  const times2 = timeLabel ? humans.filter((c) => c.timing.finish >= 0).map((c) => [c.entry.id, { [timeLabel]: formatTime(c.timing.finish) }]) : [];
+  return { standings: groups2, scores, ...times2.length ? { stats: Object.fromEntries(times2) } : {} };
 }
 var round = Math.round;
 var flags = ["out", "request", "in", "box", "leave"];
@@ -241,12 +251,15 @@ var RemoteInput = class {
   gears = [];
   stops = [];
   held = neutral();
+  /** What's for steps this page hasn't got to: a hidden one runs a second of them at once. */
+  later = [];
+  taken = 0;
   expire() {
     this.held = neutral();
     this.press = false;
-    this.gears.length = this.stops.length = 0;
+    this.gears.length = this.stops.length = this.later.length = 0;
   }
-  read(v, ms2, limit) {
+  read(v, ms2, limit, at3 = Infinity) {
     if (!Array.isArray(v) || v.length !== 12 || v[0] !== 1 || !num(v[1], this.seq + 1, 1e6) || !num(v[2], Math.max(0, this.tick), limit)) return false;
     if (!num(v[3], -1e3, 1e3) || !num(v[4], 0, 100) || !num(v[5], 0, 100) || !num(v[6], 0, 3)) return false;
     const room = Math.max(0, v[2] - this.tick);
@@ -275,21 +288,31 @@ var RemoteInput = class {
     this.shift = v[7];
     this.pit = v[9];
     this.reset = v[11];
-    this.held = next;
+    if (v[2] > at3 + 12) this.later.push({ tick: v[2], seq: v[1], held: next });
+    else {
+      this.later.length = 0;
+      this.held = next;
+      this.taken = v[1];
+    }
     this.seq = v[1];
     this.tick = v[2];
     this.ms = ms2;
     return true;
   }
-  take(c, ms2) {
+  take(c, ms2, at3 = Infinity) {
     if (ms2 - this.ms > 350) {
       this.expire();
       return neutral();
     }
+    while (this.later.length && this.later[0].tick <= at3) {
+      const { seq, held } = this.later.shift();
+      this.held = held;
+      this.taken = seq;
+    }
     const command = { ...this.held, reset: this.press };
     command.shift = this.gears.shift() ?? 0;
     command.pit = this.stops.shift() ?? 0;
-    if (!this.gears.length && !this.stops.length) this.ack = this.seq;
+    if (!this.gears.length && !this.stops.length) this.ack = this.taken;
     if (this.press) {
       c.reset = holdReset;
       this.press = false;

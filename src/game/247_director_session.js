@@ -183,6 +183,7 @@ async function session(info2) {
   const h = window.AIHub;
   const round2 = new Round(info2, h);
   round2.pointsLabel = t("local.points");
+  round2.timeLabel = t("result.time");
   h.probe(() => round2.inspect());
   window.boot.onStop = () => round2.end({ reason: "error" });
   round2.attach();

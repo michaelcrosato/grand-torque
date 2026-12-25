@@ -1,7 +1,7 @@
 // src/director/settings.ts
 function applyPreferences(s, input, hud, diag) {
   input.auto = s.throttle;
-  input.xbox = s.xbox;
+  input.labels = s.xboxManual || s.xbox ? s.xbox : null;
   input.extras.set(s);
   document.documentElement.classList.toggle("large", s.large);
   document.documentElement.classList.toggle("contrast", s.contrast);
@@ -126,7 +126,10 @@ var Preferences = class {
   controller(back) {
     const s = this.settings;
     this.menu.open({ name: "controller", back, choices: [
-      cycle("xbox", t("setting.xbox"), [false, true], () => s.xbox, (v) => this.set("xbox", v), (v) => t(v ? "option.xbox" : "option.ps")),
+      cycle("xbox", t("setting.xbox"), [false, true], () => this.input.xbox, (v) => {
+        s.xboxManual = true;
+        this.set("xbox", v);
+      }, (v) => t(v ? "option.xbox" : "option.ps")),
       this.flag("vibration"),
       button("extras", () => this.extras(() => this.controller(back)), t("setting.extras")),
       cycle(

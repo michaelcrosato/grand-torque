@@ -133,7 +133,8 @@ function evaluate(w, dt = DT) {
       const [lo, hi, lateral] = a.gap, x = leader.x - c.x, z = leader.z - c.z;
       const co = Math.cos(c.yaw), si = Math.sin(c.yaw);
       const gap = x * co + z * si;
-      const active = gap >= lo && gap <= hi && Math.abs(z * co - x * si) <= lateral && c.u >= 10 && leader.u >= 10 && Math.abs(angle(c.yaw - leader.yaw)) < 0.27;
+      // It counts from where this car has caught up. At the start it's the slower one, and being left behind would do.
+      const active = (g.hold > 0 || c.u >= leader.u) && gap >= lo && gap <= hi && Math.abs(z * co - x * si) <= lateral && c.u >= 10 && leader.u >= 10 && Math.abs(angle(c.yaw - leader.yaw)) < 0.27;
       if (active) {
         g.error += Math.abs(gap - a.leader[0]) * dt;
         g.hold += dt;

@@ -124,6 +124,10 @@ var Game = class {
     if (!headset) await window.boot.detail(window.boot.drive ? "road_view" : "title_view", 98, "", "ready");
     if (!headset) this.photo.album.load();
     this.store.onWarning = () => this.vr.active ? this.notify(t("setting.storage"), 6) : notice(t("setting.storage"), 6, true);
+    this.store.onShared = () => {
+      this.apply();
+      this.menu.refresh();
+    };
     this.gestures.start = (e2) => this.gesture(e2);
     this.input.unlock = this.sound.unlock;
     this.input.act = (a, id, code2, trusted) => this.action(a, id, code2, trusted);
@@ -535,7 +539,8 @@ var Game = class {
         this.store.save();
       }
       else if ((a === "ok" || a === "gearup") && this.count < 0) {
-        this.count = this.count < -3 ? -3 : 0;
+        // Just before the number, so that its sound is heard as well.
+        this.count = this.count < -3 ? -3 - 1e-6 : -1e-6;
         this.input.shifts.clear();
       }
     } else this.menu.action(a, trusted);
@@ -656,7 +661,7 @@ var Game = class {
   }
   /** Nobody touches the screen while driving with a gamepad, or watching: it mustn't go dark for that. */
   watched() {
-    const on = !document.hidden && (this.playing || this.phase === "replay");
+    const on = !document.hidden && (this.playing || this.phase === "replay" && !!this.review.film?.playing);
     if (this.vigil?.released) this.vigil = void 0;
     if (on === !!this.vigil || !navigator.wakeLock) return;
     if (!on) {

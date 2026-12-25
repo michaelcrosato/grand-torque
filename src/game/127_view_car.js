@@ -196,6 +196,21 @@ var CarView = class {
     this.ghostOpacity = f;
     for (const [m, q2] of this.ghostMaterials) m.opacity = q2 * f;
   }
+  /** How far along a ray this car is, by its measures: its triangles are the graphics chip's alone (handOver). */
+  struck(ray) {
+    const d = cars_default[this.e.model], { body } = d, [cowl, a, b, deck2, top3] = d.glass;
+    const near = ray.clone().applyMatrix4(this.body.matrixWorld.clone().invert()), box12 = new T53.Box3(), at3 = V();
+    const boxes = body.slice(1).map((q2, i) => [body[i][0], q2[0], 0.1, Math.max(body[i][2], q2[2]), Math.max(body[i][1], q2[1])]);
+    const sill = smoothLookup(body, (deck2 + cowl) / 2, 2);
+    boxes.push([deck2, cowl, sill, (sill + top3) / 2, 0.86], [b, a, sill, top3, 0.72]);
+    let first = Infinity;
+    for (const [x0, x1, y0, y1, w] of boxes) {
+      box12.min.set(x0, y0, -w * d.width / 2);
+      box12.max.set(x1, y1, w * d.width / 2);
+      if (near.intersectBox(box12, at3)) first = Math.min(first, at3.distanceTo(near.origin));
+    }
+    return first;
+  }
   pose(v) {
     this.root.position.set(v.x, v.y + v.jack * .145, v.z);
     this.root.rotation.set(-v.roll, -v.yaw, v.pitch, "YZX");

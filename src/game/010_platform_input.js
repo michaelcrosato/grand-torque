@@ -233,10 +233,25 @@ var Controls = class {
   lastUnlock = -Infinity;
   swallowed = /* @__PURE__ */ new Set();
   repeat = /* @__PURE__ */ new Map();
+  /** What a pad's buttons are called: as the player chose (true for Xbox), or else as that pad has them. */
+  labels = null;
+  get xbox() {
+    const id = typeof this.speaking === "number" ? this.speaking : this.used;
+    return this.labels ?? /x-?box|xinput|045e/i.test(this.pads[id]?.id || "");
+  }
+  /** Which player a line is for, in split screen: it names the buttons in that one's hands, whoever pressed one last. */
+  speaking = null;
+  sayTo(id, line) {
+    this.speaking = id;
+    try {
+      return t(line);
+    } finally {
+      this.speaking = null;
+    }
+  }
   repeatStart(k, action, id = -1) {
     if (!this.drive && ["up", "down", "left", "right"].includes(action)) this.repeat.set(k, { action, next: performance.now() + 407, id });
   }
-  xbox = false;
   disabled = false;
   auto = true;
   drive = false;
@@ -303,7 +318,12 @@ var Controls = class {
         touchBrake: touch.brake,
         touchGas: touch.gas
       };
-      return fixed[action] || (this.device === "pad" ? pad : this.device === "touch" ? touch : keys)[action] || keys[action] || action;
+      const id = this.speaking;
+      if (id === "keys2" && fixed[action + "2"]) return fixed[action + "2"];
+      // Of a steering wheel only the pedals and the two paddles are known. The rest is on the keyboard.
+      const wheel = this.device === "pad" && this.pads[this.used]?.wheel;
+      const device = id === null ? wheel ? "keys" : this.device : typeof id === "number" ? "pad" : /^touch/.test(id) ? "touch" : "keys";
+      return fixed[action] || (device === "pad" ? pad : device === "touch" ? touch : keys)[action] || keys[action] || action;
     };
     addEventListener("keydown", (e2) => {
       const k = this.code(e2);
@@ -352,6 +372,8 @@ var Controls = class {
       this.keys.delete(this.code(e2));
       this.repeat.delete(this.code(e2));
     });
+    // A phone's own pen is one more finger. A desk's is a mouse.
+    const finger = (e2) => e2.pointerType === "touch" || e2.pointerType === "pen" && matchMedia("(pointer:coarse)").matches;
     addEventListener("pointerdown", (e2) => {
       if (this.disabled) return;
       if (this.xr?.live) {
@@ -359,7 +381,7 @@ var Controls = class {
         return;
       }
       this.unlock();
-      if (this.use(e2.pointerType === "touch" ? "touch" : "keys")) {
+      if (this.use(finger(e2) ? "touch" : "keys")) {
         e2.preventDefault();
         e2.stopImmediatePropagation();
         return;
@@ -367,8 +389,14 @@ var Controls = class {
       if (e2.button === 2) this.act("back");
       if (this.immersive && !this.drive && e2.button === 0 && e2.pointerType === "mouse") this.act("ok");
     }, true);
+    // Browsers let a page start its sound when a finger lifts, not when it lands.
+    for (const name of ["pointerup", "touchend", "click"]) addEventListener(name, () => {
+      if (!this.disabled && !this.xr?.live) this.unlock();
+    }, { capture: true, passive: true });
     addEventListener("pointermove", (e2) => {
-      if (!this.disabled && (e2.pointerType === "mouse" || e2.pointerType === "pen") && (e2.movementX || e2.movementY) && this.use("keys")) e2.stopImmediatePropagation();
+      // Nobody drives with the mouse: a nudge of the desk mustn't take the car from the pad.
+      if (this.disabled || finger(e2) || this.drive && this.device === "pad" || !e2.movementX && !e2.movementY) return;
+      if (this.use("keys")) e2.stopImmediatePropagation();
     }, true);
     addEventListener("touchmove", (e2) => {
       if (!this.disabled && !this.drive && e2.changedTouches.length && this.activity()) e2.stopImmediatePropagation();
@@ -503,7 +531,9 @@ var Controls = class {
       }
       // A conflicting chord is not a menu confirmation. Preserve platform shortcuts above.
       if (this.immersive && !this.drive && changes.length !== 1) continue;
-      if (!changes.length && Math.abs(x) + Math.abs(y) + Math.abs(a) + Math.abs(b) < 0.018 && !(p.buttons[6]?.value > 0.04 || p.buttons[7]?.value > 0.04)) continue;
+      // A worn stick leans a little by itself. That doesn't take over from the keys or the touch screen.
+      const idle = this.device === "pad" ? 0.018 : 0.15, slack = this.device === "pad" ? 0.04 : 0.15;
+      if (!changes.length && Math.abs(x) + Math.abs(y) + Math.abs(a) + Math.abs(b) < idle && !(p.buttons[6]?.value > slack || p.buttons[7]?.value > slack)) continue;
       if (changes.length || performance.now() - this.lastUnlock > 825) {
         this.unlock();
         this.lastUnlock = performance.now();

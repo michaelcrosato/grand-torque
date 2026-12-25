@@ -201,11 +201,20 @@ var PadEffects = class {
   }
   event(e2, seat2 = 0) {
     const id = this.input.owner(seat2);
+    if (id === "touch1" && !this.input.seats.length && (e2.kind === "contact" || e2.kind === "rail")) this.buzz(e2.value);
     if (typeof id !== "number") return;
     if (e2.kind === "shift") this.pulse(id, 2, { duration: 55, strongMagnitude: 0.136, weakMagnitude: 0.44 });
     if (e2.kind === "kerb") this.pulse(id, 1, { duration: 67, strongMagnitude: 0.27, weakMagnitude: 0.669 });
     if (e2.kind === "contact" || e2.kind === "rail") this.pulse(id, 4, { duration: 147, strongMagnitude: clamp(0.24 + e2.value * 0.083), weakMagnitude: 0.26 });
   }
+  /** A phone in the hands is felt as a pad is, where the browser can (Android). */
+  buzz(value) {
+    const now = performance.now();
+    if (!this.allowed || !this.settings?.vibration || !this.input.drive || this.input.disabled || value < 1 || now < this.buzzed) return;
+    this.buzzed = now + 240;
+    safely(() => navigator.vibrate?.(Math.round(clamp(16 + value * 7, 16, 60))));
+  }
+  buzzed = 0;
   frame(c, seat2 = 0) {
     if (!this.allowed || this.input.disabled || !this.input.drive || !this.settings) return;
     const id = this.input.owner(seat2);

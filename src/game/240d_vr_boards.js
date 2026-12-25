@@ -634,7 +634,7 @@ class VRDash {
     const { pen } = this.strip, line5 = warning ? "#ffb33e" : sea;
     const lap = a.lap + 1, best = Number.isFinite(a.best) && t("lap.best", { time: formatTime(a.best, 2) });
     const delta = g.hud.timing?.delta, sector = g.hud.attempt;
-    const live = w.spec.rule === "trial" && Number.isFinite(delta) ? (delta > 0 ? "+" : "") + delta.toFixed(3) + " s" :
+    const live = w.spec.rule === "trial" && Number.isFinite(delta) ? signed2(delta) + " s" :
       w.spec.id === "practice" && sector ? sector.result ? formatTime(sector.result.time) : t("sector.remain", { n: Math.max(0, Math.ceil(sector.end - a.credit)) }) : "";
     const hz = vr.session?.frameRate, rate = (vr.showRate ?? g.settings.fps) && vr.measured ? vr.measured + " FPS" + (hz ? " / " + Math.round(hz) + " Hz" : "") : "";
     const place3 = w.order.length > 1 ? "P" + a.rank + " / " + w.order.length : t("hud.best") + " " + formatTime(a.best, 1);

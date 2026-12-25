@@ -165,6 +165,25 @@ function decode(t2, index2, car2) {
   Object.assign(out, unpackGear(out.gear));
   return out;
 }
+/** What decode() gives of these four, for one frame after another: a whole lap in one go. */
+function* pedalwork(t2, from, car2) {
+  const kept = ["s", "speed", "gas", "brake"].map((k) => scalar.indexOf(k));
+  let chunk, next, row2;
+  const add = (n) => {
+    for (const k of kept) row2[k] += chunk.data[n * chunk.base.length + car2 * size + k];
+  };
+  for (let i = from; i < t2.length; i++) {
+    if (!chunk || i === next?.index) {
+      const at3 = keyIndex(t2, i);
+      chunk = t2.chunks[at3];
+      next = t2.chunks[at3 + 1];
+      row2 = Array.from(chunk.base.subarray(car2 * size, (car2 + 1) * size));
+      for (let n = 0; n < i - chunk.index; n++) add(n);
+    } else add(i - chunk.index - 1);
+    const [s, speed, gas, brake] = kept.map((k) => row2[k] / scale[k]);
+    yield [i, { s, speed, gas, brake }];
+  }
+}
 function sampleTape(t2, time, car2 = 0) {
   const q2 = sampleIndex(t2, time), i = Math.floor(q2 + 1e-7), a = decode(t2, i, car2);
   if (q2 - i < 1e-5) return a;

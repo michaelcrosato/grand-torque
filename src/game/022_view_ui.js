@@ -115,8 +115,8 @@ var Touch = class {
     const text2 = span(b, "controlLabel", t(label2));
     writeLabel(text2, t(label2));
     b.setAttribute("aria-label", text2.textContent);
-    b.onpointerdown = (e2) => {
-      if (e2.button !== 0 || this.input.disabled || !b.isConnected) return;
+    const take = (e2) => {
+      if (this.input.disabled || !b.isConnected || this.active.has(e2.pointerId)) return;
       if ([...this.active.values()].some((a) => a.b === b)) return;
       e2.preventDefault();
       b.setPointerCapture(e2.pointerId);
@@ -125,10 +125,15 @@ var Touch = class {
       down(e2);
       if (b.isConnected) move?.(e2);
     };
+    b.onpointerdown = (e2) => {
+      if (e2.button === 0) take(e2);
+    };
     // The steering reaches the edge of a phone held upright. Safari takes a thumb there for a swipe back to the last page.
     b.addEventListener("touchstart", (e2) => e2.preventDefault(), { passive: false });
     b.onpointermove = (e2) => {
       if (this.active.get(e2.pointerId)?.b === b) move?.(e2);
+      // A thumb that never left takes hold again once the page has its focus back, or the finger that was first is gone.
+      else if (/^(steer|brake|gas)$/.test(cls) && e2.buttons & 1) take(e2);
     };
     b.onpointerup = (e2) => this.cancel(e2.pointerId, false, e2);
     b.onpointercancel = b.onlostpointercapture = (e2) => this.cancel(e2.pointerId, true);

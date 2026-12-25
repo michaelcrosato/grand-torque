@@ -21,6 +21,8 @@ var Trial = class {
   factory;
   prior;
   last;
+  /** The sectors of the ghost that `last` was driven against. */
+  rival;
   // A result can seed a comparison, but is never a time-trial best or a ghost.
   baseline;
   loading;
@@ -52,7 +54,7 @@ var Trial = class {
   begin(baseline) {
     const g = this.g, w = this.w;
     g.view.clearPacer();
-    this.ghost = this.last = this.best = this.prior = this.factory = void 0;
+    this.ghost = this.last = this.rival = this.best = this.prior = this.factory = void 0;
     g.hud.timing = void 0;
     this.baseline = void 0;
     this.loading = void 0;
@@ -80,16 +82,18 @@ var Trial = class {
   use() {
     const g = this.g, w = this.w;
     if (w.spec.rule !== "trial" || w.spec.online) return;
-    g.view.clearPacer();
-    const ref = this.current;
-    this.ghost = ref ? new Samples(ref) : void 0;
-    if (!ref || this.target === "none" || !this.show || w.modified) return;
+    const ref = this.current, old = g.view.pacer;
+    if (this.ghost?.trace !== ref) this.ghost = ref ? new Samples(ref) : void 0;
+    if (!ref || this.target === "none" || !this.show || w.modified) return g.view.clearPacer();
     const e2 = structuredClone(ref.tape.spec.grid[ref.id]);
     e2.ghost = true;
     e2.driver = -1;
     e2.name = t("hud.ghost");
     e2.look.paint = "#80e4f0";
     e2.look.stripe = 1;
+    // Building one takes a moment, and the player is just crossing the line.
+    if (old?.world === w && JSON.stringify(old.car.e) === JSON.stringify(e2)) return;
+    g.view.clearPacer();
     const car2 = new CarView(e2, false);
     car2.root.visible = false;
     g.view.scene.add(car2.root);
@@ -102,12 +106,15 @@ var Trial = class {
     const timed = lapTrace(tape, 0, this.lapNo - 1, w.track.L);
     if (!timed) return;
     const lap = this.last = sealLap(timed, c);
+    this.rival = this.ghost?.trace.sectors;
     if (!lap.legal || w.modified || g.store.sandbox) return;
     const [key2, factory] = this.keys;
-    if (this.best && this.best.time <= lap.time || this.p.trials[key2] && this.p.trials[key2] < lap.time) return;
+    if (this.best && this.best.time <= lap.time) return;
     this.prior = this.best;
     this.best = lap;
     if (key2 === factory) this.factory = lap;
+    // The record's own ghost may be gone. Until it's beaten the best lap of this visit stands in.
+    if (this.p.trials[key2] < lap.time) return this.use();
     this.p.trials[key2] = lap.time;
     c.timing.best = lap.time;
     this.changed = w.time;
@@ -123,23 +130,26 @@ var Trial = class {
     const distance4 = clamp(c.s - a.lap * w.track.L, 0, w.track.L);
     const ghost = g.view.pacer;
     if (ghost) {
-      ghost.pose = !w.modified && time <= lap.trace.time ? sampleLap(lap.trace, time) : void 0;
+      // The player's car is drawn between its last two ticks, and so is this one.
+      const now = Math.max(0, time - DT + g.acc);
+      ghost.pose = !w.modified && now <= lap.trace.time ? sampleLap(lap.trace, now) : void 0;
     }
-    const split = lap?.trace.sectors.map((s, i) => Number.isFinite(a.splits[i]) ? a.splits[i] - s : NaN);
+    const over = time < 3.4 && this.last?.lap === a.lap - 1, sectors = over ? this.last.sectors : a.splits;
+    const split = (over ? this.rival : lap?.trace.sectors)?.map((s, i) => Number.isFinite(sectors[i]) ? sectors[i] - s : NaN);
     g.hud.timing = {
       mode: this.target,
       delta: !w.modified && lap && a.valid ? time - lap.read(distance4).elapsed : NaN,
       record: this.changed >= 0 && w.time - this.changed < 4,
       last: this.last?.time || 0,
       valid: this.last?.legal ?? true,
-      sectors: a.splits,
+      sectors,
       gaps: split || [],
       pose: ghost?.pose
     };
   }
   table = () => {
-    const g = this.g, c = g.player, a = c.timing, base2 = this.current, back = g.pause;
-    const left2 = this.last;
+    const g = this.g, c = g.player, a = c.timing, back = g.pause;
+    const left2 = this.last, beaten = !!left2 && this.current === left2, base2 = beaten ? this.prior : this.current;
     g.menu.open({
       name: "times",
       title: t("lap.times"),
@@ -150,7 +160,7 @@ var Trial = class {
       custom: (p) => {
         const group7 = card(p, formatTime(a.best), t("hud.best"));
         labelled(group7, t("lap.total"), left2 ? formatTime(left2.time) : "—");
-        if (base2) labelled(group7, t("lap." + this.target), formatTime(base2.time));
+        if (base2) labelled(group7, t("lap." + (beaten ? "prior" : this.target === "none" ? "saved" : this.target)), formatTime(base2.time));
         for (let i = 0; i < 3; i++) {
           const here = left2?.sectors[i] ?? a.splits[i], there = base2?.sectors[i];
           const v = labelled(group7, t("hud.sector", { n: i + 1 }), formatTime(here));

@@ -14,11 +14,11 @@ var Samples = class {
       }
       last = q2;
     };
-    for (let i = Math.max(0, Math.floor(start2 * 20) + 1); i < tape.length; i++) {
+    for (const [i, frame2] of pedalwork(tape, Math.max(0, Math.floor(start2 * 20) + 1), id)) {
       const at4 = frameTime(tape, i);
       if (at4 >= end2 - 1e-8) break;
       if (at4 <= start2) continue;
-      const q2 = row2(decode(tape, i, id), at4 - start2);
+      const q2 = row2(frame2, at4 - start2);
       q2.s = Math.min(q2.s, distance4 - 1e-5);
       take(q2);
     }
@@ -132,6 +132,7 @@ function choicesFor(t2, L) {
   return { user, matches };
 }
 function signed2(n, places = 3) {
-  return (n > 0 ? "+" : n < 0 ? "−" : "±") + Math.abs(n).toFixed(places);
+  const text2 = Math.abs(n).toFixed(places);
+  return (!+text2 ? "±" : n > 0 ? "+" : "−") + text2;
 }
 

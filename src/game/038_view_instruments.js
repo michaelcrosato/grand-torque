@@ -401,7 +401,7 @@ var Dial = class {
       this.block(x - 284, row2 - 19, 4, 38, prior && delta <= 0 ? green : amber2, 0);
       this.text(t("hud.sector", { n }), x - 270, row2 + 1, 20, muted, "left", 600, false, prior ? 71 : 146);
       this.text(formatTime(time), x - (prior ? 94 : 11), row2 + 1, 24, paper, "right", 700, true, 107);
-      if (prior) this.text((delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(3), x - 10, row2 + 1, 21, delta <= 0 ? green : amber2, "right", 700, true, 75);
+      if (prior) this.text(signed2(delta), x - 10, row2 + 1, 21, delta < 5e-4 ? green : amber2, "right", 700, true, 75);
       g.restore();
     } else if (Number.isFinite(a.best)) {
       const delta = w.spec.rule === "trial" ? NaN : lapDelta(w, c), show = Number.isFinite(delta);
@@ -717,7 +717,7 @@ var HUD = class {
             q2.band(pad, dy2 - 16, 298, 32);
             q2.text("S" + (i + 1), xs, dy2, 20, paper, "left", 700, true, 31);
             q2.text(formatTime(s), xs + 137, dy2, 24, paper, "right", 600, true, 103);
-            if (Number.isFinite(d)) q2.text((d >= 0 ? "+" : "−") + Math.abs(d).toFixed(3), xs + 231, dy2, 23, d <= 0 ? green : amber2, "right", 600, true, 82);
+            if (Number.isFinite(d)) q2.text(signed2(d), xs + 231, dy2, 23, d < 5e-4 ? green : amber2, "right", 600, true, 82);
           });
         }
         if (ui.count > 0.75 && w.time < 4.1 && !ui.touch && !ui.minimal && settings.hints) {
@@ -851,7 +851,7 @@ var HUD = class {
       const lines2 = q2.fold(text2, 21, 500, most), two = lines2.length > 1, high = two ? 57 : 47;
       const width = Math.min(most, Math.max(...lines2.map((s) => q2.across(s, two ? 18.9 : 21, 500))) + 2) + name2 + 38;
       const x = (offset ? W * 0.619 : mid2) - width * 0.5;
-      const y = tall ? w.spec.service ? touch ? H * (busy ? 0.35 : 0.364) : Math.max(236, H * 0.249) : Math.max(171, H * 0.172) : H * (busy ? w.grace > 0 ? 0.25 : 0.178 : 0.121);
+      const y = tall ? w.spec.service ? touch ? H * (busy ? 0.35 : 0.364) : Math.max(236, H * 0.249) : Math.max(w.spec.rule === "trial" && !touch ? 262 : 171, H * 0.172) : H * (busy ? w.grace > 0 ? 0.25 : 0.178 : 0.121);
       // Who speaks comes first, on the side where reading starts.
       const rtl = dir === "rtl", from = rtl ? x + width : x, way = rtl ? -1 : 1, side2 = rtl ? "right" : "left";
       q2.block(x, y, width, high);

@@ -89,7 +89,26 @@ var Photo = class {
     this.lens.pan ??= 0;
     this.last = 0;
     this.prepare();
+    if (!lens && this.world) this.lens.azimuth = this.unhidden();
     this.editor();
+  }
+  /** From which corner of the car the picture starts: the first that no other car stands in front of. */
+  unhidden() {
+    const { azimuth, range } = this.lens, me = this.world.cars[this.selected];
+    const behind = (side2) => {
+      const theta = me.yaw + side2 * Math.PI / 180, x = me.x + range * Math.cos(theta), z = me.z + range * Math.sin(theta);
+      return this.world.cars.some((c) => {
+        if (c === me || c.entry.ghost) return false;
+        const co = Math.cos(c.yaw), si = Math.sin(c.yaw);
+        // Looked for along the way to the middle of the car, and to both its ends.
+        for (const end2 of [-1.6, 0, 1.6]) for (let k = 0.3; k <= 1; k += 0.1) {
+          const dx2 = lerp(me.x + end2 * Math.cos(me.yaw), x, k) - c.x, dz = lerp(me.z + end2 * Math.sin(me.yaw), z, k) - c.z;
+          if (Math.abs(dx2 * co + dz * si) < c.data.length * 0.5 + 0.2 && Math.abs(dz * co - dx2 * si) < c.data.width * 0.5 + 0.2) return true;
+        }
+        return false;
+      });
+    };
+    return [azimuth, -azimuth, azimuth - 92, 92 - azimuth].find((side2) => !behind(side2)) ?? azimuth;
   }
   prepare() {
     const a = this.frame, g = this.g;

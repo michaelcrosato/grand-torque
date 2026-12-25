@@ -142,7 +142,7 @@ var CarView = class {
       ...w.flatMap(({ mount: o }) => o.bones), ...cabin.bones
     ], ball, {
       repeats: high ? [w.map((o) => o.spin), w.map((o) => o.rotor)] : [],
-      split: high ? [[cabin.pilot], w.map((o) => o.mount.root)] : [],
+      split: high ? [[cabin.pilot], w.flatMap((o) => [o.mount.root, o.hub])] : [],
       keep: [...this.pods, ...cabin.places],
       // Not for the driver's own: from the seat, the backs of its panels would show.
       double: !high
@@ -246,6 +246,10 @@ var CarView = class {
     if (working && !this.e.ghost) this.crew();
     this.team?.update(v, tyre, request, course2, box12);
   }
+  /** On a phone the wheels, brakes and springs are over half of the player's car. No camera on the car itself sees them. */
+  showWheels(on) {
+    if (globalThis.__matrixLite && !globalThis.__torqueVR && this.high && this.frame) for (const { hub, mount } of this.wheels) hub.visible = mount.root.visible = on;
+  }
   seatedAt = -Infinity;
   interior(on, aspect) {
     if (on) this.seatedAt = performance.now();
@@ -261,6 +265,7 @@ var CarView = class {
     }
     for (const lens of this.wings) lens.visible = on;
     this.cabin.interior(on, aspect);
+    this.showWheels(!on);
     this.glass.opacity = on ? 0.082 : 0.57;
     // From the seat the windscreen is all of the view and hardly there: on a phone, without the lacquer that nobody can see.
     if (globalThis.__matrixLite && !this.e.ghost && (on || this.panes)) {

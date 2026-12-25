@@ -92,6 +92,7 @@ var CameraRig = class {
     const inside = this.mode === "cockpit" && !look.rear;
     cam.near = inside ? 0.038 : this.mode === "chase" ? 0.32 : 0.153;
     car2.interior(inside, aspect);
+    if (this.mode !== "chase" || look.rear) car2.showWheels(false);
     const tall = clamp((1.14 - aspect) * 1.53);
     if (look.rear) {
       this.orbit = NaN;

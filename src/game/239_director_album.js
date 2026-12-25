@@ -4,6 +4,22 @@ var key = (slot3) => "album-" + slot3;
 var photoName = (p) => window.L.proper(cars_default[p.frame.spec.grid[p.selected].model].name);
 var title = (p) => t("photo.name", { car: photoName(p), spot: locationOf(p.frame) });
 var optics2 = (p) => t("photo.eyes", { length: Math.round(p.lens.focal), stop: p.lens.aperture, value: p.lens.ev.toFixed(1) });
+/** A copy outside the game: a phone's own share sheet where there is one, a file in the downloads elsewhere. */
+async function takeOut(p) {
+  const name2 = photoName(p).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-") + "-" + new Date(p.stamp || Date.now()).toISOString().slice(0, 10) + ".jpg";
+  const blob = await (await fetch(p.jpeg)).blob(), file = new File([blob], name2, { type: "image/jpeg" });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) try {
+    return await navigator.share({ files: [file] });
+  } catch (e2) {
+    // Closed again by the player, or not allowed from here: only then is the file still wanted.
+    if (e2?.name === "AbortError") return;
+  }
+  const url = URL.createObjectURL(blob), link2 = document.createElement("a");
+  link2.href = url;
+  link2.download = name2;
+  link2.click();
+  setTimeout(() => URL.revokeObjectURL(url), 6e4);
+}
 var empty = () => Array.from({ length: 6 }, () => null);
 async function decoded(src) {
   if (!src) return null;
@@ -302,6 +318,9 @@ var Album = class {
     paper2.onclick = click;
     menu.root.prepend(paper2);
   }
+  takeOut(p) {
+    void takeOut(p).catch(() => this.g.notify(t("photo.unavailable"), 3));
+  }
   async showPortrait(back) {
     if (this.g.vr.active) return back();
     if (!this.portrait && !await openMedia(this.g, this.ready, "menu.portrait", back)) return;
@@ -333,6 +352,7 @@ var Album = class {
     this.preview(p, [
       button("save", () => this.select(p), t("photo.save")),
       button("edit", back, t("photo.again")),
+      button("device", () => this.takeOut(p), t("photo.device")),
       button("hide", () => this.menu.root.classList.toggle("bare"), t("photo.clean")),
       button("done", () => discard(this.photo.finish))
     ], back);
@@ -372,6 +392,7 @@ var Album = class {
         if (after) this.photo.edit();
         else this.photo.develop(p, resume);
       }, t(after ? "photo.take" : p.jpeg ? "photo.again" : "photo.retake")),
+      ...p.jpeg && !this.g.vr.active ? [button("device", () => this.takeOut(p), t("photo.device"))] : [],
       button("hide", () => this.menu.root.classList.toggle("bare"), t("photo.clean")),
       button("delete", remove, t("photo.delete"))
     ], back, i, false, at3);

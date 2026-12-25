@@ -1,7 +1,7 @@
 /**
  * flows.mjs — walks through the game without a browser (bare.mjs says what that needs): every menu there is, a race and a
  * lesson, a replay, photos, split screen, and the rainy first race of the landing page. Fails on anything thrown, on
- * graphics the chip would refuse, and on a menu without a way back.
+ * graphics the chip would refuse, on a line there isn't, and on a menu without a way back.
  *   node bench/flows.mjs [out/source.html] [--part menus,race,rain,split] [--lang de] [--query graphics=lite]
  */
 import { spawn } from 'node:child_process';
@@ -24,12 +24,17 @@ if (parts.length > 1) {
 process.on('exit', (code) => { if (code === 0 && !finished) process.exitCode = 1; });
 let finished = false;
 const part = parts[0], rain = part === 'rain';
+const unknown = new Set();
 const page = await openPage(file, {
   ...(part === 'split' ? { width: 1366, height: 768 } : { width: 960, height: 540 }), query: `${rain ? 'first-race=rain&' : ''}inspect&${one('query', 'graphics=lite')}${one('lang') ? '&lang=' + one('lang') : ''}`,
-  before(window) { if (rain) window.parent = {}; },
+  before(window) {
+    if (rain) window.parent = {};
+    // Whatever the game asks to say has to be a line there is.
+    let words; Object.defineProperty(window, 'L', { configurable: true, get: () => words, set(all) { const t = all.t; all.t = (id, ...more) => { if (!all.has(id)) unknown.add(id); return t(id, ...more); }; words = all; } });
+  },
 });
 const problems = [], seen = new Set();
-const check = (where) => { for (const s of page.said.splice(0)) problems.push(where + ': ' + s.slice(0, 500)); if (boot.failed) problems.push(where + ': the game stopped'); };
+const check = (where) => { for (const s of page.said.splice(0)) problems.push(where + ': ' + s.slice(0, 500)); if (boot.failed) problems.push(where + ': the game stopped'); for (const id of unknown) problems.push(where + ': no line ' + id); unknown.clear(); };
 await page.until(() => boot.failed || document.body.dataset.ready === 'true' && window.pitwall && !pitwall.rest);
 check('start');
 const g = pitwall, r = g.view.r, draw = r.render;
@@ -64,7 +69,7 @@ if (part === 'menus') {
     seen.add(id); if (args.includes('--say')) console.log(`${((performance.now()) / 1000).toFixed(0)} s, ${todo.length} to go: ${way} = ${name}`);
     if (!panel?.back && !['title', 'vrpage'].includes(name)) problems.push(`${way}: no way back from "${name}"`);
     if (choices.some(mute)) problems.push(`${way}: a line without words: ${choices.filter(mute).map((c) => c.key)}`);
-    for (let i = 0; i < choices.length && g.menu.panel === panel; i++) await guard(`${way} (${choices[i].key})`, async () => { g.menu.focus(i); if (choices[i].adjust) { g.menu.adjust(1); g.menu.adjust(-1); } await run(1, false); });
+    for (let i = 0; i < choices.length && g.menu.panel === panel; i++) await guard(`${way} (${choices[i].key})`, async () => { g.menu.focus(i); if (choices[i].adjust) for (const way2 of [1, -1]) for (let n = 0; n < 8; n++) g.menu.adjust(way2); await run(1, false); });
     for (const { key, disabled, adjust } of choices) if (!leave.has(key) && !disabled && !adjust) todo.push([...keys, key]);
   }
   console.log(`menus: ${seen.size} of them opened (${[...new Set([...seen].map((s) => s.split(':')[0]))].join(' ')})`);

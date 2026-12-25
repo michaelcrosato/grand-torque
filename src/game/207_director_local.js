@@ -12,6 +12,9 @@ var Local = class {
   reverse = false;
   route = "coast";
   model = "sera";
+  laps = 2;
+  weather = "clear";
+  light = "noon";
   seats = [];
   split;
   shared;
@@ -100,6 +103,9 @@ var Local = class {
     if (!this.yard) choices.push(
       cycle("route", t("menu.route"), ["coast", "ridge"], () => this.route, (v) => this.route = v, (v) => t("course." + v)),
       cycle("direction", t("menu.direction"), [false, true], () => this.reverse, (v) => this.reverse = v, (v) => t(v ? "course.reverse" : "course.forward")),
+      slider("laps", t("menu.laps"), 1, 8, 1, () => this.laps, (v) => this.laps = v),
+      cycle("weather", t("menu.weather"), ["clear", "damp", "wet", "shower"], () => this.weather, (v) => this.weather = v, (v) => t("weather." + v)),
+      cycle("time", t("menu.time"), times, () => this.light, (v) => this.light = v, (v) => t("light." + v)),
       cycle("car", t("menu.car"), models, () => this.model, (v) => this.model = v, (v) => window.L.proper(cars_default[v].name))
     );
     choices.push(button("assists", () => g.prefs.assists(this.options)));
@@ -326,11 +332,11 @@ var Local = class {
       route: this.specRoute,
       reverse: !yard && this.reverse,
       model: yard ? "leto" : this.model,
-      laps: yard ? 6 : 2,
+      laps: yard ? 6 : this.laps,
       rule: team ? "team" : "versus",
       humans: this.players,
-      light: "noon",
-      weather: "clear",
+      light: yard ? "noon" : this.light,
+      weather: yard ? "clear" : this.weather,
       start: "standing",
       stock: true
     });
@@ -340,6 +346,8 @@ var Local = class {
       e2.assists = { ...g.settings.assists };
       if (typeof id !== "number") e2.assists.auto = true;
     }
+    // Nobody stops for tyres here, so everybody starts on the right ones.
+    if (spec.weather === "wet" || spec.weather === "shower") for (const e2 of spec.grid) e2.setup.tyre = "wet";
     for (const rival of spec.grid.slice(this.players)) {
       if (yard) {
         rival.look.paint = rival.pair === 0 ? "#f0ede7" : "#e8b344";

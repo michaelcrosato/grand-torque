@@ -654,6 +654,21 @@ var Game = class {
       this.sound.update(w, [0], rig.mode === "cockpit");
     }
   }
+  /** Nobody touches the screen while driving with a gamepad, or watching: it mustn't go dark for that. */
+  watched() {
+    const on = !document.hidden && (this.playing || this.phase === "replay");
+    if (this.vigil?.released) this.vigil = void 0;
+    if (on === !!this.vigil || !navigator.wakeLock) return;
+    if (!on) {
+      if (this.vigil.release) this.vigil.release().catch(() => {});
+      this.vigil = this.vigil.release ? void 0 : this.vigil;
+      return;
+    }
+    // Asked for once, whatever the browser says.
+    this.vigil = {};
+    navigator.wakeLock.request("screen").then((lock) => this.vigil = lock, () => {});
+  }
+  vigil;
   tick = (now, frame) => {
     // Animation.start invokes its callback once without a timestamp on session end.
     if (window.boot.failed || !Number.isFinite(now)) return;
@@ -672,7 +687,7 @@ var Game = class {
       this.films.render(now);
       return;
     }
-    this.time += dt;
+    if (Math.floor(this.time) !== Math.floor(this.time += dt)) this.watched();
     this.local.poll();
     this.menu.paging.stick(dt);
     const before = performance.now();

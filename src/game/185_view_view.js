@@ -307,8 +307,21 @@ var View = class {
     return poses;
   }
   reflect(w, p, cam) {
-    if (this.pools && this.road) this.pools.draw(this.r, this.scene, cam, w, p, [...this.road.wetPavement, this.fx.pool.object]);
+    if (this.pools && this.road) this.settled(() => this.pools.draw(this.r, this.scene, cam, w, p, [...this.road.wetPavement, this.fx.pool.object]));
   }
+  /** Everything's place in the world is worked out for a frame's first picture. The others, from the same moment, go by it. */
+  settled(draw) {
+    const { scene, r: { info } } = this, before = info.calls;
+    scene.matrixWorldAutoUpdate = this.placed !== true;
+    try {
+      draw();
+    } finally {
+      scene.matrixWorldAutoUpdate = true;
+      if (this.placed === false) this.placed = info.calls !== before;
+    }
+  }
+  /** Nothing outside of frame(): split screen, photos and films move things between their pictures. */
+  placed = null;
   compose(w, f, t2, dt, shot = {}) {
     const poses = this.sync(w, f, t2);
     const i = shot.focus ?? 0, p = poses[i], cam = this.camera;
@@ -366,14 +379,16 @@ var View = class {
     if (glance) {
       if (this.pools) this.pools.show.value = 0;
       this.fx.draw(w, this.rig.rear, i, true, true);
-      this.rig.drawMirror(this.cars[i], this.r, this.scene, this.camera);
+      this.settled(() => this.rig.drawMirror(this.cars[i], this.r, this.scene, this.camera));
     }
     this.reflect(w, p, cam);
     this.fx.draw(w, cam, i, inside);
   }
   frame(w, f, t2, dt, shot = {}) {
+    this.placed = false;
     this.compose(w, f, t2, dt, shot);
-    this.r.render(this.scene, this.camera);
+    this.settled(() => this.r.render(this.scene, this.camera));
+    this.placed = null;
   }
   async prepareGrid(w, focus, steady) {
     const {r, scene, camera} = this;

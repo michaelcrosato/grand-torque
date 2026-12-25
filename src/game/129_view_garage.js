@@ -159,18 +159,47 @@ var Garage = class {
       this.photoTime = -1;
     };
   }
-  mount(e2 = entry("sera", 0, 0)) {
-    // Another colour is a coat of paint, not another car. The lettering on it is light or dark (livery.ts).
+  mount(e2) {
+    atOnce(this.mounting(e2));
+  }
+  /** The car that was on show before this one, or the next. */
+  spare = null;
+  /** Another colour is a coat of paint, not another car. The lettering on it is light or dark (livery.ts). */
+  idOf(e2) {
     const { r, g, b } = new T54.Color(e2.look.paint), { gears, brakes, aero } = e2.setup;
-    const id = JSON.stringify([e2.model, { ...e2.look, paint: r * 0.3 + g * 0.62 + b * 0.08 > 0.38 }, !!gears, !!brakes, !!aero]);
+    return JSON.stringify([e2.model, { ...e2.look, paint: r * 0.3 + g * 0.62 + b * 0.08 > 0.38 }, !!gears, !!brakes, !!aero]);
+  }
+  /** Has this car wait beside the one on show. */
+  *fetching(e2) {
+    const id = this.idOf(e2);
+    if (this.key === id || this.spare?.id === id) return;
+    let car2, done = false;
+    try {
+      car2 = new CarView(structuredClone(e2), true, true);
+      yield* car2.made();
+      yield;
+      done = true;
+    } finally {
+      if (!done) car2?.dispose();
+    }
+    this.spare?.car.dispose();
+    this.spare = { id, car: car2 };
+  }
+  *mounting(e2 = entry("sera", 0, 0)) {
+    const id = this.idOf(e2);
     if (this.key === id) {
       this.car.e = structuredClone(e2);
       this.car.m.paint.color.set(e2.look.paint);
       return;
     }
+    yield* this.fetching(e2);
+    const { car: car2 } = this.spare;
+    this.car?.root.removeFromParent();
+    this.spare = this.car ? { id: this.key, car: this.car } : null;
     this.key = id;
-    this.car?.dispose();
-    this.car = new CarView(structuredClone(e2));
+    this.car = car2;
+    car2.e = structuredClone(e2);
+    car2.m.paint.color.set(e2.look.paint);
     this.scene.add(this.car.root);
     this.car.cabin.parked();
     this.body = { ...spawn(course("coast"), e2).now, x: 0, y: 0, z: 0, yaw: -0.854, pitch: 0, roll: 0, steer: -0.114, spin: [0.25, 0.25, 0.12, 0.12] };

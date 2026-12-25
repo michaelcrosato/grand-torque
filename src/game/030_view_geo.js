@@ -196,13 +196,39 @@ function handOver(g) {
  */
 var postponed = [];
 function catchUp() {
-  const next = postponed.shift();
-  next?.();
+  return paintNext(postponed);
+}
+/**
+ * Puts something together without its pictures, which are left in `queue`: painting each can be a step of its own then,
+ * and nothing stands still for all of them. In the order they were asked for, too, and at the latest when they're first
+ * looked at.
+ */
+var unpainted = null;
+function patiently(build, queue) {
+  const before = unpainted;
+  unpainted = queue;
+  try {
+    return build();
+  } finally {
+    unpainted = before;
+  }
+}
+function paintNext(queue) {
+  const next = queue[0];
+  if (next?.(true)) queue.shift();
   return next;
+}
+/** What `steps2` comes to, without a pause. */
+function atOnce(steps2) {
+  for (; ; ) {
+    const { done, value } = steps2.next();
+    if (done) return value;
+  }
 }
 /**
  * A texture drawn here, or on a phone the same drawing ready made: the few that take a phone long to draw come as
- * pictures in one small file (see tools/ready.mjs). `made` is its name there. If it hasn't come, it's drawn.
+ * pictures in one small file (see tools/ready.mjs). `made` is its name there. If it hasn't come, it's drawn. `draw` may be
+ * a generator: it's drawn in as many steps then, where there's time for that.
  */
 function fabric(w, h, draw, srgb = true, live = false, made = "", later = false) {
   const picture = made && globalThis.__torqueReady?.take(made);
@@ -220,22 +246,31 @@ function fabric(w, h, draw, srgb = true, live = false, made = "", later = false)
   // static artwork before the CPU readback and the upload to the device.
   const scale = globalThis.__matrixLite && !live && Math.max(w, h) > 512 ? 512 / Math.max(w, h) : 1;
   const width = Math.max(1, Math.round(w * scale)), height3 = Math.max(1, Math.round(h * scale));
-  const paint = () => {
+  const begin = () => {
     const el5 = document.createElement("canvas");
     el5.width = w;
     el5.height = h;
     const ctx = el5.getContext("2d", { willReadFrequently: true });
-    draw(ctx, w, h);
+    const steps2 = draw(ctx, w, h);
+    return { ctx, steps: steps2?.next ? steps2 : null };
+  };
+  const finish = (ctx) => {
     if (scale === 1) return ctx;
     const smaller = document.createElement("canvas");
     smaller.width = width;
     smaller.height = height3;
     const surface2 = smaller.getContext("2d", {willReadFrequently: true});
-    surface2.drawImage(el5, 0, 0, width, height3);
-    el5.width = el5.height = 1;
+    surface2.drawImage(ctx.canvas, 0, 0, width, height3);
+    ctx.canvas.width = ctx.canvas.height = 1;
     return surface2;
   };
-  const surface = later ? null : paint(), tex = new T3.DataTexture(later ? null : new Uint8Array(width * height3 * 4), width, height3);
+  const paint = () => {
+    const { ctx, steps: steps2 } = begin();
+    if (steps2) atOnce(steps2);
+    return finish(ctx);
+  };
+  const queue = later ? postponed : live ? null : unpainted;
+  const surface = queue ? null : paint(), tex = new T3.DataTexture(queue ? null : new Uint8Array(width * height3 * 4), width, height3);
   if (srgb) tex.colorSpace = T3.SRGBColorSpace;
   tex.minFilter = T3.LinearMipmapLinearFilter;
   tex.magFilter = T3.LinearFilter;
@@ -250,22 +285,38 @@ function fabric(w, h, draw, srgb = true, live = false, made = "", later = false)
   }
   if (surface) surface.canvas.width = surface.canvas.height = 1;
   // The graphics chip has its own copy, so this one goes. Should it ever be asked for again, it's drawn again.
-  let { data } = tex.image;
-  const again = () => {
-    if (data) return;
-    const surface2 = paint();
+  let { data } = tex.image, painted = !queue;
+  let drawing = null;
+  /** Draws it, or only a `bit` more of it: true once it's there. */
+  const again = (bit) => {
+    if (data) return true;
+    if (!draw) return data = new Uint8Array(width * height3 * 4);
+    drawing ??= begin();
+    if (drawing.steps) {
+      if (!bit) atOnce(drawing.steps);
+      else if (!drawing.steps.next().done) return false;
+    }
+    const surface2 = finish(drawing.ctx);
+    drawing = null;
+    painted = true;
     data = flipped(surface2);
     surface2.canvas.width = surface2.canvas.height = 1;
+    return true;
   };
-  if (later) postponed.push(again);
+  queue?.push(again);
   tex.image = { width, height: height3, get data() {
-    if (postponed.includes(again)) while (catchUp() !== again) {}
+    if (queue?.includes(again)) for (let next; next !== again; next()) next = queue.shift();
     again();
     return data;
   } };
   tex.onUpdate = () => {
     data = null;
   };
+  // The drawing knows the course or the car it was for. Once that's gone, a picture that's kept mustn't keep it.
+  tex.userData.forget = () => {
+    if (painted) draw = null;
+  };
+  tex.addEventListener("dispose", tex.userData.forget);
   return tex;
 }
 function tile(tex, x = 1, y = 1) {
@@ -351,7 +402,36 @@ function batch(parent, descend = false, combine3) {
     merged.receiveShadow = receives;
   }
 }
+/**
+ * What nothing uses any more, for whoever needs the same again. When there's more than `most` of it, what has been there
+ * the longest goes. `size4`: how much of that one takes.
+ */
+var Shelf = class {
+  kept = /* @__PURE__ */ new Map();
+  constructor(most, free, size4 = () => 1) {
+    Object.assign(this, { most, free, size: size4 });
+  }
+  keep(key2, item) {
+    const { kept } = this;
+    kept.delete(key2);
+    kept.set(key2, item);
+    let all = 0;
+    for (const o of kept.values()) all += this.size(o);
+    for (const [k, o] of kept) {
+      if (all <= this.most) return;
+      kept.delete(k);
+      all -= this.size(o);
+      this.free(o, k);
+    }
+  }
+};
 var prints = /* @__PURE__ */ new Map();
+/** Pictures that the last course or car was painted with, a few million pixels of them: the next one wants many again. */
+var idlePrints = new Shelf(few(8e6, 1.5e6), (sheet) => {
+  if (sheet.users) return;
+  prints.delete(sheet.id);
+  sheet.texture.dispose();
+}, ({ users, texture: { image } }) => users ? 0 : image.width * image.height);
 var images = /* @__PURE__ */ new WeakSet();
 var holdings = /* @__PURE__ */ new WeakMap();
 function sharedTexture(owner, id, draw) {
@@ -379,8 +459,8 @@ function destroy(root, materials = true) {
     const set2 = holdings.get(obj);
     if (set2 && materials) {
       for (const sheet of set2) if (--sheet.users === 0) {
-        prints.delete(sheet.id);
-        maps.add(sheet.texture);
+        sheet.texture.userData.forget?.();
+        idlePrints.keep(sheet.id, sheet);
       }
       holdings.delete(obj);
     }

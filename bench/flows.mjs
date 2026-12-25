@@ -90,8 +90,8 @@ if (part === 'race') {
   console.log('race: ended in', g.phase, g.menu.name, 'with', g.menu.choices.map((c) => c.key).join(' '));
   if (g.phase !== 'results') problems.push('a whole race: never got to its results');
   for (const key of g.menu.choices.map((c) => c.key).filter((k) => ['compare', 'replay', 'photo', 'details'].includes(k))) await guard('results > ' + key, async () => { const i = g.menu.choices.findIndex((c) => c.key === key); if (i < 0) return; const back = g.menu.panel; g.menu.focus(i); g.menu.action('ok', true); await settled(); await run(30); g.menu.panel?.back?.(); await run(2); if (g.menu.panel !== back && !g.menu.choices.some((c) => c.key === 'replay')) g.menu.open(back); });
-  await guard('photo from the pause', async () => { g.enter((g.makeEvent ?? g.event)({ id: 'drive' }), g.title); g.world.auto = true; g.count = 0; await run(90); g.pause(); await run(2); g.photo.atPause(); await run(30); });
-  for (let i = 0; i < 9; i++) await guard('lesson ' + i, async () => { g.title(); g.school.start(i); await run(150); g.pause(); await run(1); });
+  await guard('photo from the pause', async () => { g.enter((g.makeEvent ?? g.event)({ id: 'drive' }), g.title); await settled(); g.world.auto = true; g.count = 0; await run(90); g.pause(); await run(2); g.photo.atPause(); await run(30); });
+  for (let i = 0; i < 9; i++) await guard('lesson ' + i, async () => { g.title(); g.school.start(i); await settled(); await run(150); g.pause(); await run(1); });
 }
 if (rain) {
   if (g.phase !== 'live') problems.push('the landing page\'s race did not start by itself');

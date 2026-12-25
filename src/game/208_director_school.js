@@ -191,6 +191,7 @@ var School = class {
     const spec = event({ id: "test", goal: a.id, stock: true, assists: g.settings.assists });
     const shed = g.view.garage;
     g.phase = "options";
+    g.likely = { race: () => event({ id: "test", goal: a.id, stock: true, assists: g.settings.assists }) };
     shed.mount(spec.grid[0]);
     shed.focus("car");
     const again = () => this.brief(this.index);

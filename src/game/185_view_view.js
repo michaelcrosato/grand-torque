@@ -125,6 +125,40 @@ var View = class {
   resident(track) {
     return this.road?.track === track || this.previous?.track === track;
   }
+  /** Whether a race in this world can begin at once: no more than a rival or two may be missing. */
+  stocked(w, missing = 2) {
+    if (!this.resident(w.track)) return false;
+    const old = [...this.cars, ...this.parked];
+    let units = 0;
+    for (const [i, c] of w.cars.entries()) {
+      const j = old.findIndex(this.like(w, i));
+      if (j < 0) units += this.drawnWell(c, i) ? 3 : 1;
+      else old.splice(j, 1);
+    }
+    return units <= missing;
+  }
+  /** Which cars are drawn in full: the players'. */
+  drawnWell(c, i) {
+    return i === this.home || !this.session && c.entry.seat >= 0;
+  }
+  /** On a phone players on one screen see one another with fewer triangles from afar. A car that was drawn without can't be given them. */
+  several(w) {
+    return globalThis.__matrixLite && !globalThis.__torqueVR && w.cars.filter((c, i) => this.drawnWell(c, i)).length > 1;
+  }
+  /** Tells whether a car there is will do for this one. */
+  like(w, i) {
+    const c = w.cars[i], sig = signature(c.entry), high = this.drawnWell(c, i), slim = high && this.several(w);
+    return (m) => m.high === high && (!slim || m.slim) && signature(m.e) === sig;
+  }
+  /** On a phone a race is on: no room for a course that was got ready for another. */
+  spareCourse(w) {
+    if (!globalThis.__matrixLite) return;
+    if (this.pending?.track !== w.track) this.cancelPrepare();
+    if (this.previous?.track !== w.track) {
+      this.previous?.dispose();
+      this.previous = null;
+    }
+  }
   // Advance the existing generator without replacing the visible road.
   // A cut may arrive early if the browser missed part of the programme.
   prepareCourse(track, finish = false) {
@@ -167,16 +201,27 @@ var View = class {
   // During the studio shot build missing grid cars one at a time. The
   // visible field and the detailed player car are never taken off stage.
   // Use the same bounded pool as a regular change of event.
-  prepareCar(c, i) {
-    const e2 = c.entry, sig = signature(e2), high = i === this.home || e2.seat >= 0;
-    const same = (m) => m.high === high && signature(m.e) === sig;
+  prepareCar(w, i) {
+    return atOnce(this.carSteps(w, i));
+  }
+  *carSteps(w, i) {
+    const c = w.cars[i], e2 = c.entry, same = this.like(w, i), high = this.drawnWell(c, i);
     if (this.cars.some(same)) return;
     const stored = this.parked.findIndex(same);
     if (stored >= 0) {
       this.parked.unshift(...this.parked.splice(stored, 1));
       return;
     }
-    const car2 = new CarView(structuredClone(e2), high);
+    let car2, done = false;
+    try {
+      car2 = new CarView(structuredClone(e2), high, true);
+      yield* car2.made();
+      if (high && this.several(w)) car2.thin();
+      yield;
+      done = true;
+    } finally {
+      if (!done) car2?.dispose();
+    }
     car2.interior(false);
     car2.sync(c.now, 0);
     this.surround?.finish(car2);
@@ -189,8 +234,7 @@ var View = class {
     const old = [...this.cars, ...this.parked];
     this.cars = w.cars.map((c, i) => {
       const e2 = c.entry;
-      const sig = signature(e2), high = i === this.home || !this.session && e2.seat >= 0;
-      const j = old.findIndex((m) => m.high === high && signature(m.e) === sig);
+      const high = this.drawnWell(c, i), j = old.findIndex(this.like(w, i));
       const car2 = j < 0 ? new CarView(structuredClone(e2), high) : old.splice(j, 1)[0];
       if (j >= 0) car2.e = structuredClone(e2);
       if (!car2.root.parent) this.scene.add(car2.root);
@@ -199,15 +243,19 @@ var View = class {
       car2.sync(c.now, 0);
       return car2;
     });
-    // Players on one screen see one another from afar.
-    if (globalThis.__matrixLite && !globalThis.__torqueVR && this.cars.filter((o) => o.high).length > 1) for (const car2 of this.cars) if (car2.high) car2.thin();
+    if (this.several(w)) for (const car2 of this.cars) if (car2.high) car2.thin();
     this.retain(old);
     this.active = w;
     this.rig.reset();
   }
+  /** Whether a race has been got ready before. */
+  raced = false;
+  /** What the race being put together needs of parked cars at least. */
+  due = 0;
   retain(old) {
     this.parked = [];
     let units = 0;
+    const most = Math.max(this.due, globalThis.__matrixLite ? 10 : this.session ? 18 : 34);
     for (const car2 of old) {
       car2.root.removeFromParent();
       const m = car2.cabin.mirrorMat;
@@ -217,7 +265,7 @@ var View = class {
         m.needsUpdate = true;
       }
       const cost = car2.high ? 3 : 1;
-      if (units + cost <= (globalThis.__matrixLite ? 10 : this.session ? 18 : 34) && (this.session || !car2.e.ghost)) {
+      if (units + cost <= most && (this.session || !car2.e.ghost)) {
         this.parked.push(car2);
         units += cost;
       } else {

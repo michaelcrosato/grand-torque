@@ -56,7 +56,7 @@ var Player = class {
     await window.boot.stage(1);
     // This driver's car and then the course compile while the rest is put together.
     v.setLight(w);
-    const own2 = v.prepareCar(w.cars[r.seat], r.seat), compiling = [];
+    const own2 = v.prepareCar(w, r.seat), compiling = [];
     if (own2) v.scene.add(own2.root);
     compiling.push((await brew(v, [v.scene])).done);
     await Promise.race([globalThis.__torqueReady.fetched, new Promise((resolve) => setTimeout(resolve, 300))]);

@@ -21,18 +21,37 @@ async function breathe(every = 70) {
   breathed = performance.now();
   if (window.boot.failed) throw new Error("Startup stopped");
 }
+/** What `steps2` comes to, with a moment for the loading screen after each. */
+async function inSteps(steps2, say) {
+  for (; ; ) {
+    const { done, value } = steps2.next();
+    if (done) return value;
+    try {
+      await say();
+    } catch (stop) {
+      steps2.return();
+      throw stop;
+    }
+  }
+}
+/** Puts something together, then paints its pictures one by one. */
+function* thenPaint(build) {
+  const queue = [], out2 = patiently(build, queue);
+  yield;
+  while (paintNext(queue)) yield;
+  return out2;
+}
 /**
  * Has the graphics card compile what `roots` will draw, one object for each program, and doesn't wait for it:
  * the browser compiles on other threads while the next part of the game is put together here.
  */
 const brewed = /* @__PURE__ */ new WeakMap();
 async function brew(view, roots, progress, eyes) {
-  const { r, scene } = view, studio = view instanceof Garage, camera = eyes ?? (studio ? view.cam : view.camera);
+  const { scene } = view;
   let known = brewed.get(scene);
   if (!known) brewed.set(scene, known = /* @__PURE__ */ new Set());
-  const chosen = [], lights = [], loose = roots.filter((o) => o !== scene && !o.parent);
+  const chosen = [], loose = roots.filter((o) => o !== scene && !o.parent);
   scene.updateMatrixWorld();
-  camera.updateMatrixWorld();
   for (const root of loose) root.updateMatrixWorld();
   for (const root of roots) root.traverseVisible((o) => {
     if (!o.geometry || !o.material || Array.isArray(o.material)) return;
@@ -42,6 +61,23 @@ async function brew(view, roots, progress, eyes) {
       chosen.push(o);
     }
   });
+  return introduce(view, chosen, { loose, progress, eyes });
+}
+/** What the camera sees goes to the graphics chip a few things at a time, not all with the first picture. */
+async function sendSight(view, say) {
+  const { scene, camera } = view, chosen = [], sight2 = new T2.Frustum();
+  scene.updateMatrixWorld();
+  camera.updateMatrixWorld();
+  sight2.setFromProjectionMatrix(new T2.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+  scene.traverseVisible((o) => {
+    if (o.geometry && o.material && !Array.isArray(o.material) && (!o.frustumCulled || sight2.intersectsObject(o))) chosen.push(o);
+  });
+  await (await introduce(view, chosen, { say })).done;
+}
+/** Has three.js prepare `chosen` for drawing, without drawing them. */
+async function introduce(view, chosen, { loose = [], progress, eyes, say }) {
+  const { r, scene } = view, studio = view instanceof Garage, camera = eyes ?? (studio ? view.cam : view.camera), lights = [];
+  camera.updateMatrixWorld();
   scene.traverseVisible((o) => {
     if (o.isLight) lights.push(o);
   });
@@ -50,8 +86,11 @@ async function brew(view, roots, progress, eyes) {
     type: T2.HalfFloatType, colorSpace: T2.LinearSRGBColorSpace, samples
   }));
   const jobs = [], shadow = view.light.light.shadow;
-  for (let i = 0; i < chosen.length && !window.boot.failed; i += 3) {
-    const some = chosen.slice(i, i + 3), culled = some.map((o) => o.frustumCulled), previous = r.getRenderTarget(), mask = camera.layers.mask, shadowMask = shadow.camera.layers.mask;
+  let step6 = 1;
+  for (let i = 0, some; i < chosen.length && !window.boot.failed; i += some.length) {
+    const began = performance.now();
+    some = chosen.slice(i, i + step6);
+    const culled = some.map((o) => o.frustumCulled), previous = r.getRenderTarget(), mask = camera.layers.mask, shadowMask = shadow.camera.layers.mask;
     try {
       for (const o of some) {
         o.frustumCulled = false;
@@ -77,7 +116,11 @@ async function brew(view, roots, progress, eyes) {
       });
     }
     progress?.((i + some.length) / chosen.length);
-    await breathe(eyes ? 7 : 70);
+    // New shaders take their time to be written, known ones hardly any.
+    const took = performance.now() - began;
+    step6 = took < 15 ? Math.min(24, step6 * 2) : took > 40 ? Math.max(1, step6 >> 1) : step6;
+    if (say) await say();
+    else await breathe(eyes ? 7 : 70);
   }
   const done = Promise.all(jobs).finally(() => targets.forEach((target) => target.dispose()));
   done.catch(() => {});
@@ -100,11 +143,15 @@ async function buildRoad(v, track, from, to) {
 async function buildTitle(v, say, meanwhile) {
   const { r } = v;
   await say("cars", 4, t("location.club"), "title_view");
-  const garage = v.garage = new Garage(r, true);
-  await say("cars", 12, t("location.club"), "title_view");
-  garage.outside();
-  await say("cars", 16, t("location.club"), "title_view");
-  garage.mount();
+  const club = (done) => () => say("cars", done, t("location.club"), "title_view");
+  // The garage has a map of both courses.
+  course("ridge");
+  await club(5)();
+  reliefNow();
+  await club(6)();
+  const garage = await inSteps(thenPaint(() => v.garage = new Garage(r, true)), club(8));
+  await inSteps(thenPaint(() => garage.outside()), club(12));
+  await inSteps(garage.mounting(), club(16));
   garage.lightAt("morning");
   await say("road_light", 28, t("menu.garage"), "title_view");
   const { done } = await brew(garage, [garage.scene]);
@@ -114,19 +161,26 @@ async function buildTitle(v, say, meanwhile) {
   garage.animate(0, smooth(-0.63, 2.23, 1e-3));
   garage.car.cabin.parked();
   garage.position(0, v.width, v.height, true);
+  garage.onTable(0);
+  await say("title_view", 47, t("menu.garage"), "ready");
   garage.render(1e-3, v.width, v.height, 0);
   await r.waitForGPU();
 }
 /**
  * The race: its course, its cars and the first pictures from every seat. Programs compile on other threads while the
- * next part is put together here. `hidden`: behind a menu, so nothing may show.
+ * next part is put together here. `hidden`: behind a menu, so nothing may show. `task` may be given up at any `say`: its
+ * undo() then puts back at once what it had changed.
  */
-async function buildRace(v, w, skipSweep, say, hidden) {
+async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
+  // Of the race before, what's still there may be of use. As a whole it's gone.
+  v.active = null;
   const { r, rig } = v, waits = [], place = t("course." + w.track.id);
   const start = async () => waits.push((await brew(v, [v.scene])).done);
   const own2 = async () => {
+    const wait = () => say("cars", hidden ? 32 : 4, t("event.drive"), "road");
     v.setLight(w);
-    const first = v.prepareCar(w.cars[0], 0);
+    await wait();
+    const first = await inSteps(v.carSteps(w, 0), wait);
     if (first) v.scene.add(first.root);
     await start();
   };
@@ -145,16 +199,20 @@ async function buildRace(v, w, skipSweep, say, hidden) {
   v.setCourse(w);
   if (hidden) await own2();
   else await start();
-  for (const [i, car] of w.cars.entries()) {
-    await say("cars", 33 + i * 8 / w.cars.length, t("event.drive"), "road_light");
-    v.prepareCar(car, i);
+  v.due = w.cars.length + 2;
+  for (const i of w.cars.keys()) {
+    const wait = () => say("cars", 33 + i * 8 / w.cars.length, t("event.drive"), "road_light");
+    await wait();
+    await inSteps(v.carSteps(w, i), wait);
   }
+  v.due = 0;
   v.setCars(w);
   await say("road_light", 42, place, "road_view");
   await start();
   v.standBy(w);
   await Promise.all(waits);
-  const restore = rig.remember(), target = hidden && new T2.RenderTarget(64, 36, { type: T2.HalfFloatType, colorSpace: T2.LinearSRGBColorSpace, samples: r.samples });
+  await say("road_view", 45, t("menu.view"), "ready");
+  const lens = rig.remember(), target = hidden && new T2.RenderTarget(64, 36, { type: T2.HalfFloatType, colorSpace: T2.LinearSRGBColorSpace, samples: r.samples });
   const draw = !hidden ? smallDraw : (_, picture) => {
     const previous = r.getRenderTarget();
     r.setRenderTarget(target);
@@ -164,11 +222,25 @@ async function buildRace(v, w, skipSweep, say, hidden) {
       r.setRenderTarget(previous);
     }
   };
+  task.undo = () => {
+    task.undo = null;
+    lens();
+  };
   try {
-    v.road.quay.update(skipSweep ? -3 : -5);
+    v.road.quay?.update(skipSweep ? -3 : -5);
     v.compose(w, 1, 0, 0, { sweep: 0 });
     // The first pictures from inside, behind and outside send the graphics card everything around the grid.
-    const modes = globalThis.__matrixLite ? ["cockpit", "rear", "chase"] : ["cockpit", "bonnet", "bumper", "rear", "chase"];
+    // After the first race the cars' insides and the way round them are known.
+    const brief = globalThis.__matrixLite || v.raced, modes = brief ? ["cockpit", "rear", "chase"] : ["cockpit", "bonnet", "bumper", "rear", "chase"];
+    for (const way of [1, -1]) {
+      const { x, y, z, yaw } = w.cars[0], dx2 = Math.cos(yaw) * way, dz = Math.sin(yaw) * way;
+      v.compose(w, 1, 0, 0, { direct: (cam) => {
+        cam.position.set(x - dx2 * 5, y + 2, z - dz * 5);
+        cam.lookAt(x, y + 1, z);
+        cam.fov = 75;
+      } });
+      await sendSight(v, () => say("road_view", 45, t("menu.view"), "ready"));
+    }
     for (const [i, mode] of modes.entries()) {
       await say("road_view", 45 + i, t("menu.view"), "ready");
       rig.mode = mode === "rear" ? "chase" : mode;
@@ -177,13 +249,14 @@ async function buildRace(v, w, skipSweep, say, hidden) {
       draw(v, () => v.frame(w, 1, 0, 0));
     }
     // Then what the camera sees on its way round the grid, before the lights.
-    if (!globalThis.__matrixLite && !skipSweep) for (const sweep of [0, 0.25, 0.5, 0.75, 1]) {
+    if (!brief && !skipSweep) for (const sweep of [0, 0.25, 0.5, 0.75, 1]) {
       await say("road_view", 50, t("menu.view"), "ready");
       draw(v, () => v.frame(w, 1, 0, 0, { sweep }));
     }
     while (catchUp()) await say("road_view", 50, t("menu.view"), "ready");
+    v.raced = true;
   } finally {
-    restore();
+    task.undo?.();
     target?.dispose?.();
   }
   await r.waitForGPU();
@@ -339,9 +412,9 @@ async function prepareShow(v, w, show) {
       if (id === "doors") continue;
       const world = shots.stage.sample(0);
       await say("cars", 59 + clips.size - 2, t("tools.preview"), "road_light");
-      for (const [i, c] of world.cars.entries()) {
+      for (const i of world.cars.keys()) {
         if (halted()) return;
-        const car = v.prepareCar(c, i);
+        const car = v.prepareCar(world, i);
         if (car) {
           extra.push(car.root);
           await loadTurn();

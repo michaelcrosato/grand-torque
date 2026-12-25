@@ -2,7 +2,7 @@
 const T41=__webgpu;
 function vintageConsole(p, e2, m, x, y, w) {
   const steel6 = mat(14539729, 0.231, 0.84), black4 = mat(2300695, 0.382, 0.213);
-  const veneer = fabric(1024, 128, (c, W, H) => {
+  const veneer = sharedTexture(p, "veneer", () => fabric(1024, 128, (c, W, H) => {
     c.fillStyle = "#9f5024";
     c.fillRect(0, 0, W, H);
     for (let j = 0; j < 213; j++) {
@@ -15,7 +15,7 @@ function vintageConsole(p, e2, m, x, y, w) {
       }
       c.stroke();
     }
-  });
+  }));
   const wood2 = mat(15853519, 0.34, 0.34, { map: veneer });
   const cover = mesh(p, new T41.PlaneGeometry(w * 1.5, 0.164), wood2, x - 0.116, y - 0.048, 0);
   cover.rotation.y = -Math.PI / 2;

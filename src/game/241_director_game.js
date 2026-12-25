@@ -1,4 +1,6 @@
 // src/director/game.ts
+/** Whether two races need the same course and the same cars. */
+var sameField = (a, b) => a.track === b.track && a.cars.length === b.cars.length && a.cars.every((c, i) => signature(c.entry) === signature(b.cars[i].entry));
 var Game = class {
   world;
   store = new Store();
@@ -231,6 +233,8 @@ var Game = class {
   }
   resetUI() {
     this.token++;
+    this.likely = null;
+    this.giveUp();
     this.local.close();
     this.gestures.reset();
     if (this.view.furnished) this.view.garage.editing = false;
@@ -282,6 +286,52 @@ var Game = class {
     this.idle = performance.now();
     if (this.rehearsal && !this.rehearsal.stopped) this.rehearsal.cancel();
   }
+  /**
+   * What the menu on show leads to, if the player goes on: what `race` they'd start, and which `car` they'd find in the
+   * garage. While nobody touches anything it's got ready, a step at a time.
+   */
+  likely = null;
+  ahead = null;
+  lookedAt = 0;
+  foresee(now) {
+    if (!this.likely || now - this.idle < 1200 || this.phase !== "title" && this.phase !== "club" && this.phase !== "options" || this.rest || this.rehearsal || this.films.run || this.behindAt >= 0) return;
+    // Once for each time they pause: they may have chosen something else since.
+    if (this.lookedAt === this.idle) return;
+    this.lookedAt = this.idle;
+    const v = this.view, { race, car: car2 } = this.likely, w = makeWorld(race());
+    if (this.ahead?.w && sameField(this.ahead.w, w)) return;
+    this.giveUp();
+    const wanted = !v.stocked(w, 0), ahead = this.ahead = { w: wanted ? w : null, stopped: false, now: ["road", 11, "", "cars"] };
+    if (!v.resident(w.track)) v.showReady = false;
+    const work = async () => {
+      if (wanted) await buildRace(v, w, this.settings.shake, ahead.say, true, ahead);
+      ahead.w = null;
+      if (car2) await inSteps(v.garage.fetching(car2()), ahead.say);
+    };
+    ahead.say = async (...now2) => {
+      ahead.now = now2;
+      while (this.rest !== ahead && !ahead.stopped) {
+        await loadTurn();
+        if (performance.now() - this.idle > 600) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if (ahead.stopped) throw ahead;
+      if (this.rest === ahead) await window.boot.detail(...now2);
+    };
+    ahead.done = work().catch((error) => {
+      if (error !== ahead && !window.boot.failed) window.boot.fail(error);
+    }).then(() => {
+      if (this.rest === ahead) this.rest = null;
+      if (this.ahead === ahead) this.ahead = null;
+    });
+  }
+  giveUp() {
+    const { ahead } = this;
+    if (!ahead) return;
+    this.ahead = null;
+    ahead.stopped = true;
+    ahead.undo?.();
+  }
   /** Does `go` once everything is there. Until then the loading screen is back up, from where it had got to. */
   finish(go) {
     const rest = this.rest ?? this.rehearsal;
@@ -328,6 +378,7 @@ var Game = class {
     this.practiceForms = void 0;
     this.photo.album.leave();
     this.apply();
+    this.likely = { race: this.driveSpec, car: this.ownEntry };
     const p = this.profile;
     this.menu.open({ name: "title", choices: [
       button("drive", () => this.drive()),
@@ -347,16 +398,20 @@ var Game = class {
       ...button(code2, () => code2 === L.lang ? this.title() : L.choose(code2), L.name(code2)), lang: code2, tag: code2 === L.lang ? "✓" : ""
     })) });
   };
+  driveSpec = () => event({ id: "drive", assists: this.settings.assists });
+  ownEntry = () => {
+    const p = this.profile, m = p.selected;
+    return { ...entry(m, 0, 0), look: p.cars[m].look, setup: p.cars[m].setup };
+  };
   drive() {
-    return this.enter(event({ id: "drive", assists: this.settings.assists }), this.title);
+    return this.enter(this.driveSpec(), this.title);
   }
   club = () => {
     if (this.furnish(this.club)) return;
     this.resetUI();
     this.phase = "club";
-    const p = this.profile, m = p.selected;
     const s = this.view.garage;
-    s.mount({ ...entry(m, 0, 0), look: p.cars[m].look, setup: p.cars[m].setup });
+    s.mount(this.ownEntry());
     s.lightAt("morning");
     this.menu.open({ name: "club", sub: t("club.ferry"), back: this.title, choices: [
       { ...button("routes", this.clubRoutes, void 0, t("club.routeinfo")), icon: badges.routes },
@@ -407,12 +462,13 @@ var Game = class {
     const o = this.forms.open(id), custom = id === "custom";
     const back = () => this.options(id);
     const fitted = () => this.forms.gridSetup(this.profile.cars[o.model].setup, o);
+    const race = () => {
+      const startS = id === "practice" && this.section ? course(o.route, o.reverse).sections[this.section - 1] : 0;
+      return event({ ...o, startS, assists: this.settings.assists, look: this.profile.cars[o.model].look, setup: fitted() });
+    };
+    this.likely = { race };
     const choices = [
-      button("play", () => {
-        const m = o.model, a = this.profile.cars[m];
-        const startS = id === "practice" && this.section ? course(o.route, o.reverse).sections[this.section - 1] : 0;
-        this.enter(event({ ...o, startS, assists: this.settings.assists, look: a.look, setup: fitted() }), back);
-      }),
+      button("play", () => this.enter(race(), back)),
       cycle("car", t("menu.car"), models, () => o.model, (v) => o.model = v, (v) => window.L.proper(cars_default[v].name)),
       cycle("route", t("menu.route"), ["coast", "ridge"], () => o.route, (v) => o.route = v, (v) => t("course." + v)),
       cycle("direction", t("menu.direction"), [false, true], () => !!o.reverse, (v) => o.reverse = v, (v) => t(v ? "course.reverse" : "course.forward")),
@@ -440,12 +496,27 @@ var Game = class {
   };
   enter(spec, exit, baseline) {
     if (this.rest || this.rehearsal) return this.finish(() => this.enter(spec, exit, baseline));
+    const w = makeWorld(spec);
+    if (this.ahead?.w && sameField(this.ahead.w, w)) {
+      // It's being got ready already.
+      this.rest = this.ahead;
+      this.ahead = null;
+      return this.finish(() => this.enter(spec, exit, baseline));
+    }
+    this.giveUp();
+    // Another course, or another car: the loading screen, and a step at a time.
+    if (!this.vr.active && !this.view.stocked(w)) {
+      this.sound.stopMotors();
+      this.later(buildRace(this.view, w, this.settings.shake, this.say, true));
+      return this.finish(() => this.enter(spec, exit, baseline));
+    }
     this.token++;
+    this.likely = null;
     this.gestures.reset();
     if (spec.id !== "local") this.local.close();
     if (exit) this.offlineExit = exit;
     this.spec = structuredClone(spec);
-    this.world = makeWorld(spec);
+    this.world = w;
     this.calls.start(spec);
     this.world.modified = !!this.store.sandbox;
     this.dev.reset();
@@ -458,6 +529,7 @@ var Game = class {
     this.view.cameraMode = cameraModes[this.settings.view];
     if (this.vr.active) return void this.vr.launch(baseline);
     this.view.setWorld(this.world);
+    this.view.spareCourse(this.world);
     this.view.standBy(this.world);
     this.trial.begin(baseline);
     this.view.road?.quay?.update(this.count);
@@ -713,7 +785,8 @@ var Game = class {
     if (this.rehearsal && this.view.redraw) this.wake();
     const stands = this.phase === "pause" || this.phase === "replay" && this.review.stands() || this.phase === "photo" && this.photo.stands();
     if (!stands) this.held = 0;
-    const still = this.rest && this.phase === "title" && ++this.stills > 3 && !this.view.redraw || this.rehearsal && !this.rehearsal.stopped ||
+    this.foresee(now);
+    const still = this.ahead && now - this.idle > 600 && !this.view.redraw || this.rest && (this.next || this.phase === "title" && ++this.stills > 3 && !this.view.redraw) || this.rehearsal && !this.rehearsal.stopped ||
       // Nothing moves behind the pause menu: ten pictures a second, for the settings that change it.
       stands && !this.view.redraw && this.held++ > 3 && this.held % 6 !== 0;
     if (["title", "club", "pause", "replay", "photo"].includes(this.phase)) this.view.redraw = false;

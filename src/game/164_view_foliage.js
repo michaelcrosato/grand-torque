@@ -79,9 +79,9 @@ var TreeStock = class {
     return k;
   }
 };
-function fineGrass() {
+function fineGrass(root) {
   const rng = new Random(72, "grass");
-  const map = fabric(512, 128, (c, w, h) => {
+  const map = sharedTexture(root, "grass", () => fabric(512, 128, (c, w, h) => {
     for (let i = 0; i < 752; i++) {
       const x = rng.range(0, w), lean = rng.range(-14, 21);
       const scale2 = rng.range(0.23, 0.98) * smooth(0, 0.144, Math.min(x, w - x) / w);
@@ -94,7 +94,7 @@ function fineGrass() {
       c.lineTo(x + 3, h);
       c.fill();
     }
-  });
+  }));
   return mat(16777215, 1, 0, { map, alphaTest: 0.34, side: T74.DoubleSide, alphaToCoverage: !globalThis.__matrixLite });
 }
 var bark = 5719351;
@@ -143,7 +143,7 @@ function canopy(k, top3, h, tint2, tall) {
 var Foliage = class {
   constructor(root, r, l, fast, reserve, stock5) {
     const rng = new Random(245, "trees");
-    const { shape, detailed } = stock5, grass = fineGrass();
+    const { shape, detailed } = stock5, grass = fineGrass(root);
     const cells = /* @__PURE__ */ new Map(), span5 = 128;
     const occupied = /* @__PURE__ */ new Map();
     const add = (x, z, h, sharp, hero = false) => {

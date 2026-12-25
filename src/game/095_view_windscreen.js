@@ -22,8 +22,9 @@ function wiper(t2, rate2, weather = rate2 > 0.01 ? "wet" : "clear", strength = 1
 }
 function beads() {
   const rng = new Random(5001, "beads");
-  return tile(fabric(1024, 768, (g, w, h) => {
+  return tile(fabric(1024, 768, function* (g, w, h) {
     for (let i = 0; i < 4860; i++) {
+      if (i % 540 === 539) yield;
       const r = 0.64 + 4.83 * rng.next() ** 4, x = rng.next() * w, y = rng.next() * h;
       g.save();
       g.translate(x, y);

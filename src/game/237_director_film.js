@@ -35,7 +35,7 @@ var Films = class {
   idle(now) {
     const g = this.game;
     // With reduced motion a film plays only for whoever asks for it.
-    if (globalThis.__torqueVR || g?.rest || g?.settings.shake) return false;
+    if (globalThis.__torqueVR || g?.rest || g?.ahead || g?.settings.shake) return false;
     if (!g || document.body.dataset.ready !== "true" || document.hidden || g.phase !== "title" && g.phase !== "club" || !idleMenus.has(g.menu.name)) return false;
     const due = g.idle + delay;
     if (now >= due) return !g.rehearse();
@@ -86,6 +86,7 @@ var Films = class {
   start(id, idle = false, finish) {
     if (globalThis.__torqueVR) return finish?.();
     if (this.game?.rest) return this.game.finish(() => this.start(id, idle, finish));
+    this.game?.giveUp();
     const { view: v, sound: a } = this.host;
     const clip = clips_default.find((c) => c.id === id);
     if (!clip) {

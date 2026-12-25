@@ -312,7 +312,7 @@ class SeatedVR {
     v.setLight(w);
     for (const [i, c] of w.cars.entries()) {
       await this.say("cars", at3(0.44 + 0.22 * i / w.cars.length), track, "road_light");
-      v.prepareCar(c, i);
+      v.prepareCar(w, i);
     }
     v.setCars(w);
     const seat2 = this.seat ??= new DriverSeat(this);

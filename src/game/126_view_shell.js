@@ -200,6 +200,12 @@ var Shell = class {
     const roof = this.canopy(root);
     const scoop = this.e.model === "brina" ? scoopTop(this) : void 0;
     if (scoop) mesh(root, scoop, paint2);
+    this.bare = { skins: skins2, roof, scoop };
+  }
+  /** What's on the body: its lettering, lamps and trim. */
+  dress(root) {
+    const { skins: skins2, roof, scoop } = this.bare, { rubber: rubber2 } = this.m;
+    this.bare = null;
     livery(root, this, skins2, roof, scoop);
     mesh(root, bonnet(this, skins2), rubber2);
     this.features(root);

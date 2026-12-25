@@ -1,6 +1,7 @@
 // src/view/lifetime.ts
 function ownDraws(renderer) {
   ownSamplers(renderer);
+  keepPipelines(renderer);
   if (globalThis.__matrixFast && !globalThis.__torqueVR) oneSky(renderer);
   shareBuilds(renderer);
   recordDraws(renderer);
@@ -20,8 +21,7 @@ function ownDraws(renderer) {
       let active = true;
       const retire = () => {
         queueMicrotask(() => {
-          // The last one with its shader stays: the next car would have to have it written again.
-          if (active && (!rig || nodes.get(draw).nodeBuilderState?.usedTimes > 1)) draw.dispose();
+          if (active) draw.dispose();
         });
       };
       geo.addEventListener("dispose", retire);
@@ -33,6 +33,14 @@ function ownDraws(renderer) {
     }
     return draw;
   };
+}
+/** The next car, or the next course, is mostly drawn with the last one's shaders: they needn't be written and compiled again. */
+function keepPipelines(renderer) {
+  const pipes = renderer._pipelines;
+  for (const release of ["_releasePipeline", "_releaseProgram"]) {
+    const drop = pipes[release], shelf = new Shelf(256, (o) => o.usedTimes || drop.call(pipes, o));
+    pipes[release] = (o) => shelf.keep(o, o);
+  }
 }
 /**
  * A phone's graphics chip draws a small tile at a time, and pays for all that a pass fetches from memory or leaves there.
@@ -213,8 +221,20 @@ function ownSamplers(renderer) {
     }
     return program;
   };
+  const cache = nodes.nodeBuilderCache, shelf = new Shelf(128, (program, key2) => {
+    if (--program.usedTimes) return;
+    cache.delete(key2);
+    detach(program);
+  });
   nodes.delete = function(o) {
-    const program = o._nodeBuilderState;
+    const program = o._nodeBuilderState, key2 = program && this.getForRenderCacheKey(o), shelved = +shelf.kept.has(key2);
+    if (program?.usedTimes === 1 + shelved && cache.get(key2) === program) {
+      // The shelf counts as a user.
+      program.usedTimes += 1 - shelved;
+      // It would keep the whole car it last drew.
+      for (const node of program.updateNodes) if (node.reference) node.reference = null;
+      shelf.keep(key2, program);
+    }
     const out = release.call(this, o);
     if (o._bindings) detach(o._bindings);
     if (program && program.usedTimes === 0) detach(program);

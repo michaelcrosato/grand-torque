@@ -27,12 +27,17 @@ var TrackView = class {
   // During a live session or an unattended film, let the clock tick
   // between groups of scenery. Normal loading builds in one pass.
   advance(defer = true) {
-    const start2 = performance.now();
+    const start2 = performance.now(), { unpainted: unpainted2 } = this, step6 = () => this.steps.next().done;
     do {
-      if (this.steps.next().done) return true;
+      if (defer && paintNext(unpainted2)) continue;
+      if (this.built || (this.built = defer ? patiently(step6, unpainted2) : step6())) {
+        if (!unpainted2.length || !defer) return true;
+      }
     } while (!defer || performance.now() - start2 < 7);
     return false;
   }
+  built = false;
+  unpainted = [];
   *build(pools, probe) {
     const { fast, track } = this, t2 = track, n = t2.n;
     const root = this.root;
@@ -41,7 +46,7 @@ var TrackView = class {
     field2.minFilter = field2.magFilter = T90.LinearFilter;
     field2.wrapT = T90.RepeatWrapping;
     field2.needsUpdate = true;
-    const { road, pitMat, atlas } = tarmac(root, t2, field2, fast, t2.id === "yard" ? void 0 : pools);
+    const { road, pitMat, atlas } = yield* tarmac(root, t2, field2, fast, t2.id === "yard" ? void 0 : pools);
     this.atlas = atlas;
     const pos = (i, d, h = 0) => {
       const p = t2.sample(i);
@@ -62,7 +67,7 @@ var TrackView = class {
     this.wetPavement.push(mesh(root, geom, road, 0, 0, 0, false));
     this.wetPavement[0].layer = -1;
     yield;
-    runoff(root, t2, field2, fast);
+    yield* runoff(root, t2, field2, fast);
     if (globalThis.__torqueVR) this.roadMeshes = root.children.slice();
     yield;
     if (t2.id !== "yard") {

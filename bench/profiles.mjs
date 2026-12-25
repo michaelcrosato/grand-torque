@@ -70,7 +70,7 @@ async function start(page, { kept = new Map(), disk } = {}) {
 
 if (one('play')) try {
   // The career's first three races, the fourth begun, a car bought and set up, a lap of a time trial, a lesson and a photo.
-  const { g, db, kept, run, turn, drive, pick, trial } = await start(from);
+  const { g, db, kept, run, turn, settled, drive, pick, trial } = await start(from);
   // Over the line after ten seconds: how a race ends is written the same way however long it took.
   const flag = async () => { await drive(() => g.world.time > 10); g.world.auto = false; g.player.timing.finish = g.world.time; g.world.over = true; g.advance(1 / 60); await run(2); };
   Object.assign(g.settings, { music: 0.3, sensitivity: 1.4, view: 2, hints: false, large: true }); g.settings.assists.abs = 2; g.store.save();
@@ -86,7 +86,7 @@ if (one('play')) try {
   // No setting left as it comes, so that one that gets lost is missed.
   for (const [k, v] of Object.entries(g.settings)) if (typeof v === 'boolean') g.settings[k] = !v;
   Object.assign(g.settings, { voice: 0.5, effects: 0.6, hud: 1 }); g.store.save();
-  g.title(); g.tour.open(); g.tour.enter('final2'); await run(2); await turn(20);
+  g.title(); g.tour.open(); g.tour.enter('final2'); await settled(); await run(2); await turn(20);
   writeFileSync(one('play'), v8.serialize({ kept, disk: db.disk })); process.exit(0);
 } catch (e) { stop(e); }
 

@@ -138,20 +138,47 @@ function codeId(text) {
   for (const ask of ["getVectorType", "getTypeLength", "getComponentType", "isMatrix", "isVector"]) {
     const slow = builder[ask], known = /* @__PURE__ */ new Map();
     builder[ask] = function(type) {
-      if (typeof type !== "string") return slow.call(this, type);
       let answer = known.get(type);
-      if (answer === void 0) known.set(type, answer = slow.call(this, type));
+      if (answer === void 0 && !known.has(type)) known.set(type, answer = slow.call(this, type));
       return answer;
     };
   }
-  const listed = /* @__PURE__ */ new WeakMap();
-  builder.addNode = function(node) {
-    let all = listed.get(this);
-    if (!all) listed.set(this, all = new Set(this.nodes));
-    if (all.has(node)) return;
-    all.add(node);
-    this.nodes.push(node);
-    this.setHashNode(node, node.getHash(this));
+  // Three looks for a node in these lists from the front, every time.
+  for (const [add, list, also] of [["addNode", "nodes", (b, node) => b.setHashNode(node, node.getHash(b))], ["addSequentialNode", "sequentialNodes"]]) {
+    const listed = /* @__PURE__ */ new WeakMap();
+    builder[add] = function(node) {
+      let all = listed.get(this);
+      if (!all) listed.set(this, all = new Set(this[list]));
+      if (all.has(node)) return;
+      all.add(node);
+      this[list].push(node);
+      also?.(this, node);
+    };
+  }
+  // Most nodes are known by nothing but a name of their own: it takes a counter to make one, and no list to find them by it.
+  const { MathUtils, Node, VarNode } = T62S, node = Node.prototype, { getHash, getShared } = node, hashes = /* @__PURE__ */ new WeakMap();
+  let made = 0;
+  MathUtils.generateUUID = () => "node" + ++made;
+  node.getShared = function(b) {
+    return this.getHash === getHash ? this : getShared.call(this, b);
+  };
+  builder.setHashNode = function(node2, hash) {
+    let all = hashes.get(this);
+    if (!all) hashes.set(this, all = /* @__PURE__ */ new Map());
+    all.set(hash, node2);
+  };
+  builder.getNodeFromHash = function(hash) {
+    return hashes.get(this)?.get(hash);
+  };
+  // A variable's type is asked for by whatever reads it, down through all it's made of. While code is written it's settled.
+  const variable = VarNode.prototype, { getNodeType } = variable, types = /* @__PURE__ */ new WeakMap();
+  variable.getNodeType = function(b) {
+    if (b.buildStage !== "generate") return getNodeType.call(this, b);
+    let known = types.get(b);
+    if (!known) types.set(b, known = /* @__PURE__ */ new Map());
+    let type = known.get(this);
+    if (type === void 0) known.set(this, type = getNodeType.call(this, b));
+    return type;
   };
   T62S.Node.prototype.getChildren = function() {
     const found = [];

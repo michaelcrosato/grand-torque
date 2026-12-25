@@ -302,12 +302,15 @@ function miniature(k, m) {
   }
 }
 var glazed = 2771555;
+var relief;
+/** The land on the club's map: worked out once. */
+var reliefNow = () => relief ??= new Relief();
 function routeMap(root) {
   // On its own, like the table and the lift, so that a tap can find it.
   const pivot = group(root, 7.779, 1.994, 4.167);
   pivot.userData.moves = true;
   pivot.rotation.y = Math.PI;
-  const k = new Kit(pivot), model2 = new Relief();
+  const k = new Kit(pivot), model2 = reliefNow();
   const wood2 = mat(7951167, 0.548, 0.217), metal2 = mat(1451826, 0.461, 0.48);
   box(pivot, metal2, boardWidth + 0.205, boardHeight + 0.205, 0.26, 0, 0, -0.064, 0.039);
   box(pivot, wood2, boardWidth + 0.152, boardHeight + 0.152, 0.163, 0, 0, -4e-3, 0.032);

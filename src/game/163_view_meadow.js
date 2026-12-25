@@ -1,8 +1,8 @@
 // src/view/meadow.ts
 const T73=__webgpu;
-function annuals() {
+function annuals(root) {
   const r = new Random(478, "seedlings");
-  const tex = fabric(512, 196, (g, w, h) => {
+  const tex = sharedTexture(root, "seedlings", () => fabric(512, 196, (g, w, h) => {
     g.lineCap = "round";
     for (let i = 0; i < 325; i++) {
       const x = r.range(16, w - 26), size4 = r.range(0.39, 0.962) * smooth(0, 0.152, Math.min(x, w - x) / w);
@@ -32,7 +32,7 @@ function annuals() {
         g.fill();
       }
     }
-  });
+  }));
   return mat(16777215, 0.978, 0, { map: tex, alphaTest: 0.31, side: T73.DoubleSide, alphaToCoverage: !globalThis.__matrixLite });
 }
 function meadows(root, t2, l, resources, grass, fast) {
@@ -41,7 +41,7 @@ function meadows(root, t2, l, resources, grass, fast) {
     [t2.L - 518, t2.L - 266, 1, 27],
     ...t2.id === "ridge" ? [[811, 1099, 1, 54], [1060, 1259, -1, 39], [1103, 1259, 1, 42], [1736, 1926, 1, 31], [2212, 2546, 1, 29]] : [[824, 1080, -1, 35], [988, 1271, 1, 39]]
   ];
-  const wild = annuals();
+  const wild = annuals(root);
   const tufts = gridGeo(fast ? 4 : 8, 1, (i, j) => {
     const u = i / (fast ? 4 : 8), phase = Math.sin(u * 10.24 + 0.63);
     return [u - 0.5, j - 0.5, 0.123 * phase + 0.078 * j * Math.sin(3.82 * u) - 0.059];

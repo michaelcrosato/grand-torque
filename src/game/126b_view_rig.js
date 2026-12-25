@@ -386,14 +386,12 @@ function thinned(P, { array: N, itemSize }, part, id, spots, grain, bin, slim) {
   for (const i of kept) left2.add(best[i]);
   return { id: out.subarray(0, n), spots: [...left2] };
 }
-/** From afar this part of `car2` is drawn with fewer triangles, never so few that it's a pixel out. */
-function thinOut(o, car2) {
-  const g = o.geometry, all = g.index?.array;
-  if (!all || all.length < 6e3 || Object.hasOwn(o, "onBeforeRender")) return;
+/** Adds shapes with fewer and fewer triangles to this one's index: where each begins, and where the last ends. */
+function thinShapes(g, all, slim) {
   const { position, normal, part } = g.attributes, bin = new Int32Array(position.count), steps = [all];
   let spots = Int32Array.from({ length: position.count }, (_, i) => i);
   for (const grain of grains) {
-    const step6 = thinned(position.array, normal, part?.array, steps.at(-1), spots, grain, bin, o.material.isMeshBasicNodeMaterial);
+    const step6 = thinned(position.array, normal, part?.array, steps.at(-1), spots, grain, bin, slim);
     steps.push(step6.id);
     spots = step6.spots;
   }
@@ -405,6 +403,13 @@ function thinOut(o, car2) {
   g.setIndex(new T53R.BufferAttribute(index2, 1));
   if (given) chipOnly.add(g.index);
   g.setDrawRange(0, all.length);
+  return from;
+}
+/** From afar this part of `car2` is drawn with fewer triangles, never so few that it's a pixel out. */
+function thinOut(o, car2) {
+  const g = o.geometry, all = g.index?.array;
+  if (!all || all.length < 6e3 || Object.hasOwn(o, "onBeforeRender")) return;
+  const from = thinShapes(g, all, o.material.isMeshBasicNodeMaterial);
   // Each view (the picture, the mirrors) remembers its choice, so that a car at the limit doesn't flicker between two.
   const last = /* @__PURE__ */ new Map();
   o.onBeforeRender = (renderer, scene, camera) => {
@@ -412,7 +417,7 @@ function thinOut(o, car2) {
     const far = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]) - 2.5, pixel = 2 * far / (camera.projectionMatrix.elements[5] * height3);
     const old = last.get(height3) ?? 0, i = grains.filter((grain, k) => grain < (k < old ? 0.95 : 0.88) * pixel).length;
     last.set(height3, i);
-    g.setDrawRange(from[i], steps[i].length);
+    g.setDrawRange(from[i], from[i + 1] - from[i]);
   };
 }
 /** Leaves out the groups that no longer hold anything, so that nothing walks them every frame. */

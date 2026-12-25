@@ -60,6 +60,10 @@ var Tour = class {
     const back = () => this.brief(id), w = g.workshop;
     g.resetUI();
     g.phase = "club";
+    g.likely = { race: () => {
+      const m2 = stageCar(p, id), { look, setup: setup2 } = p.cars[m2];
+      return p.active?.id === id ? p.active : event({ id, model: m2, look, setup: setup2 });
+    } };
     g.view.garage.focus("routes");
     const choices = [
       button("entry", () => this.enter(id), void 0, desc),

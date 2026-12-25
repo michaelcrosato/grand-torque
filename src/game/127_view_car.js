@@ -71,16 +71,37 @@ function shadowTexture() {
   });
 }
 var CarView = class {
-  constructor(e2, high = true) {
+  /** `loose`: only its name. The rest is for made(). */
+  constructor(e2, high = true, loose = false) {
     this.e = e2;
     this.high = high;
     this.id = e2.id;
     this.root.name = e2.model + "-" + e2.id;
     this.root.layer = -2;
-    const d = cars_default[e2.model], m = this.m = makeFinish(e2, high, this.coverage);
+    if (!loose) atOnce(this.made(false));
+  }
+  /** Puts it together. With `patience` its pictures are painted one by one, and nothing takes long at once. */
+  *made(patience = true) {
+    const parts3 = this.parts();
+    if (patience) {
+      const queue = [];
+      while (!patiently(() => parts3.next(), queue).done) yield;
+      while (paintNext(queue)) yield;
+    } else atOnce(parts3);
+    if (this.e.ghost) return this.ghostStyle();
+    this.rig();
+    this.frame.before = () => this.roll();
+    yield;
+    if (!this.high && globalThis.__matrixLite && !globalThis.__torqueVR) this.thin();
+  }
+  *parts() {
+    const { e: e2, high } = this, d = cars_default[e2.model], m = this.m = makeFinish(e2, high, this.coverage);
     this.glass = m.glass;
     const shell = new Shell(e2, m, high && !globalThis.__matrixSafe);
     buildCompact(!high, () => shell.body(this.body));
+    yield;
+    buildCompact(!high, () => shell.dress(this.body));
+    yield;
     this.roof = shell.roofProfile();
     this.pods = shell.pods;
     this.wetScreen = shell.wetScreen;
@@ -119,6 +140,7 @@ var CarView = class {
       });
       this.wheels.push({ hub, spin: spin2, rotor, caliper: caliper2, face: face4, mount: new Upright(this.root, d, i, m, high) });
     }
+    yield;
     let cabin;
     buildCompact(!high, () => {
       cabin = new Cabin(this.body, e2, m, high, this.roof);
@@ -127,11 +149,6 @@ var CarView = class {
     this.root.traverse((o) => {
       if (o instanceof T53.Mesh) o.castShadow = o.material === m.paint || o.material === rubber2 || o.material === m.rubber;
     });
-    if (e2.ghost) this.ghostStyle();
-    else {
-      this.rig();
-      this.frame.before = () => this.roll();
-    }
   }
   /** Draws the car as a few meshes. See rig.ts. */
   rig() {
@@ -152,12 +169,14 @@ var CarView = class {
       double: !high,
       eye: high ? V(d.cockpit[0] + this.offset, d.cockpit[1], d.cockpit[2]) : void 0
     });
-    if (!high && globalThis.__matrixLite && !globalThis.__torqueVR) this.thin();
   }
   /** Gets it ready to be drawn with fewer triangles from afar. */
   thin() {
+    if (this.slim) return;
+    this.slim = true;
     this.root.traverse((o) => o instanceof T53.Mesh && thinOut(o, this.root));
   }
+  slim = false;
   frame;
   e;
   coverage = opaque();

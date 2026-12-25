@@ -60,6 +60,8 @@ export const stage = async (s) => {
   g.time = 100;
   if (g.view.furnished) Object.assign(g.view.garage, { tick: 10, lens: 0, photoTime: -1 });
   const real = (ms) => new Promise((r) => setTimeout(r, ms));
+  // Another course, or another car, takes a moment to put together.
+  const there = async () => { while (!window.boot.failed && (g.rest || g.input.disabled)) await real(20); };
   if (g.films.run) g.films.stop();
   if (g.photo.frame && g.phase === 'photo') g.photo.close?.();
   if (s.film) {
@@ -71,6 +73,7 @@ export const stage = async (s) => {
     if (s.call === 'school') g.school.start(0);
     if (s.call === 'photogarage') { g.club(); clock(30); g.photo.new(); }
     if (s.call === 'split') { g.local.open(); g.local.yard = false; Object.assign(g.local, { weather: 'clear', light: 'noon' }, s.local); g.local.seats = ['keys1', 'keys2', 'touch1', 'touch2'].slice(0, s.seats).map((id) => ({ id, team: 0, ready: true })); g.local.start(); }
+    await there();
     if (g.world && s.call !== 'photogarage') g.world.auto = true;
     for (let i = 0; i < (s.seconds ?? 1.5) * 60; i++) { if (g.count < 0) g.count = 0; clock(1); if (i % 30 === 29) await settle(); }
   } else if (s.menu) {
@@ -82,6 +85,7 @@ export const stage = async (s) => {
   } else {
     const event = (g.makeEvent ?? g.event)(s.event);
     g.enter(event, g.title);
+    await there();
     g.world.auto = true;
     g.count = s.count ?? 0;
     // Move the race on without drawing it, then draw the last second so the camera settles as it does in play.

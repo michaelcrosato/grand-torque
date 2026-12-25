@@ -58,9 +58,10 @@ function normals(n) {
   tex.needsUpdate = true;
   return tex;
 }
-function makeAtlas(r, fast) {
+function* makeAtlas(r, fast) {
   const n = fast ? 64 : 128, m = r.n, texels = new Uint8Array(n * m * 4), rng = new Random(37, "patch");
   for (let i = 0; i < m; i++) {
+    if (i && i % 500 === 0) yield;
     const p = r.sample(i), bend = smooth(1e-3, 0.018, Math.abs(p.k));
     const buried = shelter(r, p.s), s = r.world(p.s);
     const pit4 = Math.abs(r.rel(p.s));
@@ -98,11 +99,12 @@ function makeAtlas(r, fast) {
   map.needsUpdate = true;
   return map;
 }
-function tarmac(root, t2, field2, fast, pools) {
+function* tarmac(root, t2, field2, fast, pools) {
   const map = sharedTexture(root, "asphalt/" + fast, () => asphalt(fast ? 512 : 1024));
   const norm = sharedTexture(root, "grit/" + fast, () => normals(fast ? 256 : 512));
   const road = new T89.MeshStandardNodeMaterial({ map, normalMap: norm, roughness: 0.89, metalness: 0.039 });
-  const atlas = makeAtlas(t2, fast);
+  yield;
+  const atlas = yield* makeAtlas(t2, fast);
   const wet = N18.texture(field2, N18.uv(1)).r;
   const surface4 = N18.texture(atlas, N18.uv(2));
   const pool = N18.smoothstep(0.517, 0.695, surface4.b.add(wet.mul(0.24))).mul(wet);

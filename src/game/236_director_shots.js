@@ -240,7 +240,7 @@ var Shots = class {
       return true;
     }
     while (this.actor < w.cars.length) {
-      const i = this.actor++, car2 = this.v.prepareCar(w.cars[i], i);
+      const i = this.actor++, car2 = this.v.prepareCar(w, i);
       if (car2) {
         this.coat = new FirstPass(car2.root, wet ? car2.high ? 13 : 6 : car2.high ? 5 : 3, wet ? 1 : 4);
         return true;

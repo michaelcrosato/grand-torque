@@ -154,7 +154,7 @@ var ribbing = [
   [-0.011, 0.744, 0.949],
   [0.055, 0.748, 1.13]
 ];
-function runoff(root, r, field2, fast) {
+function* runoff(root, r, field2, fast) {
   const detail = sharedTexture(root, "wear/" + fast, () => wear(fast));
   const polished = (metalness, dry2, damp8) => {
     const m = new T80.MeshStandardNodeMaterial({ map: detail, vertexColors: true, metalness });
@@ -186,6 +186,7 @@ function runoff(root, r, field2, fast) {
       const d = [p.half - 0.067, p.half + 0.113, outer - 0.166, outer][j];
       return [d, -4e-3, i / r.n * roll, (d - p.half) * 0.5, yard ? 10331545 : 10066057, shade2 * [0.428, 0.866, 0.89, 0.556][j]];
     });
+    yield;
     if (!yard) {
       stripe(root, r, side2, loose, 5, (p, i, j) => {
         const inner = paving(p) - 0.039, end2 = edge3(p) + 0.27;
@@ -195,7 +196,9 @@ function runoff(root, r, field2, fast) {
         const falloff = [0.651, 1.063, 1, 0.888, 0.569][j];
         return [d, -8e-3, i / r.n * repeat, (d - p.half) * 0.237, face4, falloff * amount];
       });
+      yield;
       rumble(root, r, side2, paint2, fast);
+      yield;
     }
     // Behind a sea wall there is no bank: what's left of it stays inside the wall.
     const walled = (p) => !yard && side2 === r.dir && seaWalls(r).some(([a, b]) => r.world(p.s) >= a && r.world(p.s) <= b);
@@ -207,11 +210,13 @@ function runoff(root, r, field2, fast) {
       const tint2 = yard ? 8885651 : grid7 > 0.57 ? 8418920 : 7566400;
       return [edge3(p) + offset, y, i / r.n * repeat, offset / 6, tint2, 0.6 + 0.624 * noise(p.x * 0.167, p.z * 0.114 + j)];
     });
+    yield;
     const paddock = (p) => !yard && side2 === r.dir && Math.abs(r.rel(p.s)) < 78.426;
     stripe(root, r, side2, galvanized, ribbing.length, (p, i, j) => {
       const [d, y, f] = ribbing[j];
       return [edge3(p) + d, y, i / r.n * roll, y, 14079955, f * (0.886 + hash(i % r.n, 20) * 0.157)];
     }, paddock, few(1, 2));
+    yield;
     const chunks = group(root);
     for (let i = 0; i < r.n; i += 4) {
       const p = r.sample(i), d = side2 * (edge3(p) + 0.12);

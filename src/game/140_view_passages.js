@@ -104,7 +104,7 @@ var Passage = class {
     }
   }
   frescos() {
-    const map = tile(fabric(2048, 384, (g, w, h) => {
+    const map = sharedTexture(this.root, "frescos", () => tile(fabric(2048, 384, (g, w, h) => {
       g.fillStyle = "#ede3c8";
       g.fillRect(0, 0, w, h);
       g.fillStyle = "#203c61";
@@ -159,7 +159,7 @@ var Passage = class {
         g.fillStyle = j % 2 ? "#64322528" : "#f8f0dd32";
         g.fillRect(rng.next() * w, rng.next() * h, rng.range(0.7, 3.186), rng.range(1, 15));
       }
-    }));
+    })));
     const painted = mat(14276812, 0.893, 0, { map, side: T57.DoubleSide });
     const k = this.k;
     for (const [a, b, side2] of [[711, 759, 1], [805, 834, 1], [950, 1073, 1], [1143, 1220, 1]]) {

@@ -73,17 +73,34 @@ var Sprites = class {
   }
   quad(type, x, y, z, ax, ay, az, bx, by, bz, r, g, b, a) {
     if (this.count >= this.n || a < 3e-3) return;
-    const p = this.count++ * 4, k = this.positions, c = this.colours, uv8 = this.uv;
-    k.setXYZ(p, x - ax - bx, y - ay - by, z - az - bz);
-    k.setXYZ(p + 1, x + ax - bx, y + ay - by, z + az - bz);
-    k.setXYZ(p + 2, x + ax + bx, y + ay + by, z + az + bz);
-    k.setXYZ(p + 3, x - ax + bx, y - ay + by, z - az + bz);
-    for (let i = p; i < p + 4; i++) c.setXYZW(i, r, g, b, a);
+    // Thousands of these a frame: straight into the arrays.
+    const n = this.count++, k = this.positions.array, c = this.colours.array, uv8 = this.uv.array;
+    let i = n * 12;
+    k[i] = x - ax - bx;
+    k[i + 1] = y - ay - by;
+    k[i + 2] = z - az - bz;
+    k[i + 3] = x + ax - bx;
+    k[i + 4] = y + ay - by;
+    k[i + 5] = z + az - bz;
+    k[i + 6] = x + ax + bx;
+    k[i + 7] = y + ay + by;
+    k[i + 8] = z + az + bz;
+    k[i + 9] = x - ax + bx;
+    k[i + 10] = y - ay + by;
+    k[i + 11] = z - az + bz;
+    i = n * 16;
+    for (const end2 = i + 16; i < end2; i += 4) {
+      c[i] = r;
+      c[i + 1] = g;
+      c[i + 2] = b;
+      c[i + 3] = a;
+    }
     const u = type % 2 * 0.5, v = (type >> 1) * 0.5;
-    uv8.setXY(p, u + 2e-3, v + 2e-3);
-    uv8.setXY(p + 1, u + 0.498, v + 2e-3);
-    uv8.setXY(p + 2, u + 0.498, v + 0.498);
-    uv8.setXY(p + 3, u + 2e-3, v + 0.498);
+    i = n * 8;
+    uv8[i] = uv8[i + 6] = u + 2e-3;
+    uv8[i + 1] = uv8[i + 3] = v + 2e-3;
+    uv8[i + 2] = uv8[i + 4] = u + 0.498;
+    uv8[i + 5] = uv8[i + 7] = v + 0.498;
   }
   face(type, x, y, z, w, h, r, g, b, a) {
     const rt = this.right, up4 = this.up;
@@ -92,7 +109,7 @@ var Sprites = class {
   streak(x, y, z, vx, vy, vz, w, r, g, b, a) {
     const q2 = this.view;
     const X3 = q2.y * vz - q2.z * vy, Y3 = q2.z * vx - q2.x * vz, Z3 = q2.x * vy - q2.y * vx;
-    const scale2 = w / Math.max(1e-4, Math.hypot(X3, Y3, Z3));
+    const scale2 = w / Math.max(1e-4, Math.sqrt(X3 * X3 + Y3 * Y3 + Z3 * Z3));
     this.quad(line3, x, y, z, X3 * scale2, Y3 * scale2, Z3 * scale2, vx, vy, vz, r, g, b, a);
   }
   end() {

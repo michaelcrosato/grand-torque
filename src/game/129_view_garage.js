@@ -3,7 +3,7 @@ var Garage = class {
   constructor(r) {
     this.r = r;
     this.light = new Lighting(this.scene, r, false, true);
-    this.taskLamp.visible = false;
+    this.task(false);
     this.scene.add(this.taskLamp);
     this.hangar = new Hangar(this.scene);
     this.studioLight = new StudioLight(this.hangar);
@@ -42,6 +42,14 @@ var Garage = class {
   inspection;
   collection = [];
   frozen = false;
+  /**
+   * The lamp in the footwell. Turning a light's `visible` makes three.js write every shader of the garage again. With
+   * full graphics it stays there, dark. On phones the garage shares its shaders with the race, which has no such lamp.
+   */
+  task(on) {
+    if (globalThis.__matrixFast) this.taskLamp.visible = on;
+    else this.taskLamp.intensity = on ? 0.236 : 0;
+  }
   get layout() {
     return this.collection.map((a) => structuredClone(a.e));
   }
@@ -147,8 +155,14 @@ var Garage = class {
     };
   }
   mount(e2 = entry("sera", 0, 0)) {
-    const id = JSON.stringify([e2.model, e2.look, e2.setup]);
-    if (this.key === id) return;
+    // Another colour is a coat of paint, not another car. The lettering on it is light or dark (livery.ts).
+    const { r, g, b } = new T54.Color(e2.look.paint), { gears, brakes, aero } = e2.setup;
+    const id = JSON.stringify([e2.model, { ...e2.look, paint: r * 0.3 + g * 0.62 + b * 0.08 > 0.38 }, !!gears, !!brakes, !!aero]);
+    if (this.key === id) {
+      this.car.e = structuredClone(e2);
+      this.car.m.paint.color.set(e2.look.paint);
+      return;
+    }
     this.key = id;
     this.car?.dispose();
     this.car = new CarView(structuredClone(e2));
@@ -189,7 +203,7 @@ var Garage = class {
     if (id !== "orbit") this.editing = false;
     if (id !== "closeup") {
       this.inspection = void 0;
-      this.taskLamp.visible = false;
+      this.task(false);
     }
     this.bay = id;
     if (instant) this.lens = 0;
@@ -218,8 +232,9 @@ var Garage = class {
       const { v, sweep } = testPose(this.car.e, this.body, this.inspection);
       this.car.sync(v, this.inspection.seconds, 0, void 0, void 0, sweep);
     } else this.car.sync(this.body, time);
-    this.taskLamp.visible = this.bay === "closeup" && this.inspection?.id === "pedals";
-    if (this.taskLamp.visible) {
+    const lit = this.bay === "closeup" && this.inspection?.id === "pedals";
+    this.task(lit);
+    if (lit) {
       const { centre: centre3, height: height3, z } = footwell(cars_default[id]);
       const lamp = this.taskLamp.position.set(centre3 - 0.221, height3 + 0.222, z - 0.084);
       this.car.cabin.panelLight?.(lamp, this.car.cabin.pedals);

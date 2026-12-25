@@ -111,7 +111,7 @@ var Effects = class {
     const h = spray ? 0.214 + clamp(a.speed * 0.023, 0.05, 1.24) : gravel ? 1.235 : 1.127;
     const size4 = (spray ? 0.284 + 1.894 * s : 0.348 + 2.13 * s) * (0.968 + v * 0.407);
     const y = p.y + 0.069 + rise2 * h + size4 * 0.226;
-    const dist = Math.hypot(pool.camera.x - xx, pool.camera.z - zz, pool.camera.y - y);
+    const dist = Math.sqrt(sq(pool.camera.x - xx) + sq(pool.camera.z - zz) + sq(pool.camera.y - y));
     const near = spray ? smooth(cabin ? 1.8 : 0.91, own ? 5.27 : 3.6, dist) : smooth(own ? cabin ? 2.45 : 1.286 : 0.526, own ? 5.1 : 2.538, dist);
     const thin = spray ? lerp(1, 0.5, smooth(0.092, 0.857, s)) : 1;
     let opacity = near * thin * fall * power * (gravel ? 0.242 : smoke ? 0.184 : own ? 0.081 : 0.077);
@@ -316,16 +316,19 @@ var Effects = class {
     const head = lightNeed(w, p);
     const co = Math.cos(p.yaw), si = Math.sin(p.yaw);
     const own = raindrops();
+    // How far the wind and the car have moved the whole cloud: the same for every drop.
+    const ox = mod(rainX * t2 - q2.x, length7), oz = mod(rainZ * t2 - q2.z, length7);
     for (let i = 0, k = 0; i < n; i++, k += 5) {
       const a = own[k], b = own[k + 1];
       const vy = -10.01 - 4.97 * a;
-      const x = mod(length7 * own[k + 2] + rainX * t2 - q2.x, length7) - 0.5 * length7;
-      const z = mod(length7 * own[k + 3] + rainZ * t2 - q2.z, length7) - 0.5 * length7;
-      const y = mod(height3 * own[k + 4] + vy * t2 - q2.y, height3) - 0.5 * height3;
+      let x = length7 * own[k + 2] + ox, z = length7 * own[k + 3] + oz, y = own[k + 4] + (vy * t2 - q2.y) / height3;
+      x = (x < length7 ? x : x - length7) - 0.5 * length7;
+      z = (z < length7 ? z : z - length7) - 0.5 * length7;
+      y = (y - Math.floor(y) - 0.5) * height3;
       const depth = x * v.x + y * v.y + z * v.z;
       if (depth < (inside || mirror ? 1.766 : 0.639) || depth > length7 * 0.53 || y < -q2.y + p.y - 3 || Math.abs(x * pool.right.x + z * pool.right.z) > depth * 2.47 + 0.24) continue;
       const size4 = 339e-5 + 67e-4 * b;
-      const mask = smooth(length7 * 0.49, 6, Math.hypot(x, z)) * smooth(inside ? 1.67 : 0.573, 3.9, depth);
+      const mask = smooth(length7 * 0.49, 6, Math.sqrt(x * x + z * z)) * smooth(inside ? 1.67 : 0.573, 3.9, depth);
       if (mask < 8e-3) continue;
       const px2 = x + q2.x - p.x, pz = z + q2.z - p.z;
       const forward = co * px2 + si * pz, side2 = co * pz - si * px2;

@@ -73,12 +73,17 @@ var Studio = class {
   }
   preview = () => {
     this.pending = structuredClone(this.compare ? original(this.m) : this.look);
+    this.asked = this.tick;
     this.g.menu.items.forEach((p, i) => {
       const k = this.g.menu.choices[i]?.key;
       if (k === "paint") p.style.setProperty("--inkmark", this.look.paint);
     });
     const c = this.g.menu.body;
-    c.querySelectorAll(".pigment").forEach((e2, j) => e2.classList.toggle("selected", palette[j][1] === this.look.paint));
+    c.querySelectorAll(".pigment").forEach((e2, j) => {
+      const on = palette[j][1] === this.look.paint;
+      e2.classList.toggle("selected", on);
+      e2.setAttribute("aria-pressed", String(on));
+    });
     const l = c.querySelector(".namePaint");
     if (l) l.textContent = paintName(this.look.paint);
   };
@@ -91,6 +96,7 @@ var Studio = class {
     palette.forEach(([k, tone], j) => {
       const b = dom("button", "pigment", band2);
       b.setAttribute("aria-label", paintName(tone));
+      b.setAttribute("aria-pressed", String(tone === this.look.paint));
       b.style.setProperty("--tone", tone);
       b.onclick = () => {
         this.look.paint = tone;
@@ -347,7 +353,9 @@ var Studio = class {
     if (!this.active) return;
     const g = this.g, s = this.garage, u = g.input;
     this.tick += dt;
-    if (this.pending && this.tick - this.last > 0.089) {
+    // Other parts are another car to put together: once the slider rests. Paint alone goes on at once.
+    if (this.pending && (this.tick - this.last > 0.089 && this.pending.paint !== this.applied || this.tick - this.asked > 0.12)) {
+      this.applied = this.pending.paint;
       this.apply(this.pending);
       this.pending = void 0;
       this.last = this.tick;

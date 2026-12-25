@@ -151,7 +151,7 @@ var ribbing = [
   [0.055, 0.748, 1.13]
 ];
 function runoff(root, r, field2, fast) {
-  const detail = wear(fast);
+  const detail = sharedTexture(root, "wear/" + fast, () => wear(fast));
   const polished = (metalness, dry2, damp8) => {
     const m = new T80.MeshStandardNodeMaterial({ map: detail, vertexColors: true, metalness });
     m.roughnessNode = N16.mix(dry2, damp8, N16.texture(field2, N16.uv(1)).r);

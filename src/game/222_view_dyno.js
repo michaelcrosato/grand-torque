@@ -123,6 +123,7 @@ function powerChart(menu, m, setup2, back) {
       chart3.width = w;
       chart3.height = h;
       chart3.dataset.native = "true";
+      chart3.setAttribute("role", "img");
       chart3.setAttribute("aria-label", t("club.graph"));
       const update = (e2) => {
         const b = chart3.getBoundingClientRect();

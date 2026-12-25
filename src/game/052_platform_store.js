@@ -4,7 +4,8 @@ var settingsDefault = {
   assists: { ...standard },
   large: false,
   hud: 0,
-  shake: false,
+  // "Reduced motion" starts as the system has it.
+  shake: !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches,
   contrast: false,
   fps: false,
   vibration: true,
@@ -385,6 +386,7 @@ var Store = class {
     if (this.online) return;
     if (this.sandbox && !key2.startsWith("practice-")) return;
     this.mem.set(key2, item);
+    // False: it's only here until the page closes.
     const db = await this.db;
     if (db) try {
       await new Promise((resolve, reject) => {
@@ -397,9 +399,11 @@ var Store = class {
         tx.commit?.();
       });
       if (this.mem.get(key2) === item) this.mem.delete(key2);
+      return true;
     } catch {
       this.warn();
     }
+    return false;
   }
 };
 

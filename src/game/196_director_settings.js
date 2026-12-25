@@ -83,44 +83,32 @@ var Preferences = class {
     return toggle(key2, t("setting." + key2), () => !!this.settings[key2], (v) => this.set(key2, v), detail);
   }
   graphics(back, paused) {
-    const g = globalThis.__torqueGraphics, en = lang === "en";
-    const label = en ? "Graphics" : t("setting.effects");
-    const names = { full: t("option.full"), lite: t("option.low"), auto: t("option.auto"), safe: "WebGL2" };
-    const description = {
-      full: "Native resolution, detailed scenery, reflections and shadows.",
-      lite: "Simpler scenery and lower resolution for smoother racing.",
-      auto: "Chosen for this device by a quick test while the game loads.",
-      safe: "Use the lightest settings if WebGPU stops working."
-    };
+    const g = globalThis.__torqueGraphics;
+    const names = { full: t("option.full"), lite: t("option.low"), auto: t("graphics.auto"), safe: "WebGL2" };
     const choices = Object.keys(names).map(mode => {
       const change = () => {
         if (mode === g.mode) return back();
-        const heading = en ? "Reload game?" : t("menu.restart");
-        const action = paused ? t("menu.lost") : en ? "Return to the title screen." : t("menu.title");
-        const detail = names[mode] + " · " + action;
-        this.menu.confirm(heading, detail, () => g.reload(mode), () => this.graphics(back, paused));
+        const detail = names[mode] + " · " + t(paused ? "menu.lost" : "graphics.totitle");
+        this.menu.confirm(t("graphics.reload"), detail, () => g.reload(mode), () => this.graphics(back, paused));
       };
-      return { ...button(mode, change, names[mode], en ? description[mode] : t("menu.restart")),
+      return { ...button(mode, change, names[mode], t("graphics." + mode + "info")),
         tag: mode === g.mode ? "✓" : "" };
     });
-    this.menu.open({ name: "graphics", title: label, sub: t("menu.display"), choices, back });
+    this.menu.open({ name: "graphics", title: t("graphics.title"), sub: t("menu.display"), choices, back });
   }
   display(back, paused) {
-    const s = this.settings, g = globalThis.__torqueGraphics, en = lang === "en";
-    const sizeName = size => en && size === "full" ? "Native" : t("option." + size);
+    const s = this.settings, g = globalThis.__torqueGraphics;
     const preset = g.mode === "safe" ? "WebGL2" : t(globalThis.__matrixFast ? "option.low" : "option.full");
-    const status = g.mode === "auto" && en ? "Auto · " + preset : preset;
-    const resolution = cycle("resolution", en ? "Resolution" : t("photo.size"), g.sizes, () => g.size, size => {
+    const status = g.mode === "auto" ? t("graphics.auto") + " · " + preset : preset;
+    const resolution = cycle("resolution", t("graphics.resolution"), g.sizes, () => g.size, size => {
       g.size = size;
       this.view.resize();
       if (g.save() === false) this.store.warn();
-    }, sizeName, () => {
+    }, size => t({ auto: "graphics.auto", full: "graphics.native" }[size] ?? "option." + size), () => {
       const canvas = this.view.r.domElement;
-      const pixels = canvas.width + " × " + canvas.height + " · " + document.body.dataset.renderer;
-      return en ? pixels + " · Changes immediately." : pixels;
+      return canvas.width + " × " + canvas.height + " · " + document.body.dataset.renderer + " · " + t("graphics.now");
     });
-    const graphics = button("graphics", () => this.graphics(() => this.display(back, paused), paused),
-      en ? "Graphics" : t("setting.effects"), en ? "Changes scenery, shadows and reflections. Requires a reload." : t("menu.restart"));
+    const graphics = button("graphics", () => this.graphics(() => this.display(back, paused), paused), t("graphics.title"), t("graphics.info"));
     this.menu.open({ name: "display", back, choices: [
       resolution,
       { ...graphics, tag: status },

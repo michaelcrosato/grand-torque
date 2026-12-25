@@ -59,12 +59,18 @@ function carriage2(m) {
   batch(r, true, combine(m));
   return r;
 }
+// Every crew wears the same, made once.
+var pitwear;
 var PitTeam = class {
   constructor(parent, entry4, wheels, shadow) {
     this.entry = entry4;
     this.wheels = wheels;
     const d = cars_default[entry4.model], root = this.root = group(parent);
-    const m = uniforms(), parts3 = tailor(m), tray = carriage2(m);
+    if (!pitwear) {
+      const m2 = uniforms();
+      pitwear = { m: m2, parts3: tailor(m2), tray: carriage2(m2) };
+    }
+    const { m, parts3, tray } = pitwear;
     this.band = mat(15253585, 0.689);
     for (const sign of [-1, 1]) this.tools.push(new Jack(root, m, shadow));
     for (let i = 0; i < 4; i++) {
@@ -97,6 +103,11 @@ var PitTeam = class {
       root, ...each[0].flatMap((_, i) => each.map((bones) => bones[i])), ...tools.flatMap((o) => [o.root, o.pad, ...o.piston]),
       ...this.pivots, ...this.spares, ...this.racks, ...this.ground
     ], new T35.Sphere(V(0, 0.8, 0), d.length * 0.5 + 2.4), { repeats: [people.map((p) => p.root), this.spares], double: true });
+    // Nobody looks at their ninety joints while they're not there.
+    const walk = root.updateMatrixWorld;
+    root.updateMatrixWorld = function(force) {
+      if (this.visible) walk.call(this, force);
+    };
   }
   entry;
   wheels;

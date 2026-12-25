@@ -88,8 +88,12 @@ var Ridge = class {
       cypress(k, x2, land.at(x2, z2) - 0.9, z2, k.rng.range(6.37, 11.2));
     }
     k.commit();
+    for (const part of [this.cups, this.sock]) part.traverse((o) => {
+      if (o.isMesh) o.onBeforeRender = () => this.shown = true;
+    });
     this.update(0);
   }
+  shown = false;
   r;
   land;
   root;
@@ -147,6 +151,9 @@ var Ridge = class {
     k.commit();
   }
   update(t2) {
+    // Fourteen buffers a frame for a windsock: only while it's on screen.
+    if (t2 && !this.shown) return;
+    this.shown = false;
     this.cups.rotation.y = t2 * 8.952;
     this.sock.rotation.y = 2.669 + Math.sin(t2 * 0.763) * 0.23 + Math.sin(t2 * 1.74) * 0.073;
     for (let j = 0; j < this.fabric.length; j++) {

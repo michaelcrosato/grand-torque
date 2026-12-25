@@ -215,7 +215,8 @@ var Album = class {
   async write(i, item, done) {
     const items2 = this.entries, token = ++this.g.token;
     this.menu.open({ name: "archiving", className: "dialog", title: t(item ? "photo.saving" : "photo.deleting"), choices: [], action: () => true });
-    if (!this.g.store.sandbox) await this.g.store.put(key(i), item);
+    // The warning comes first: "Saved" doesn't take its place.
+    if (!this.g.store.sandbox && await this.g.store.put(key(i), item) === false && item) notice(t("setting.storage"), 6, true);
     items2[i] = item;
     this.refresh();
     if (this.g.token === token && this.menu.name === "archiving") done();
@@ -286,7 +287,7 @@ var Album = class {
             const chip = span(row2.querySelector(".measure"), "swatch");
             chip.style.setProperty("--inkmark", v.look.paint);
             chip.setAttribute("role", "img");
-            chip.setAttribute("aria-label", v.look.paint);
+            chip.setAttribute("aria-label", paintName(v.look.paint));
           }
         }
       }

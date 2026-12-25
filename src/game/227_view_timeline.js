@@ -24,6 +24,7 @@ var Timeline = class {
     this.rail = div(p, "timeline");
     this.rail.setAttribute("role", "slider");
     this.rail.setAttribute("aria-label", t("replay.seek"));
+    this.rail.tabIndex = 0;
     this.rail.setAttribute("aria-valuemin", "0");
     this.rail.setAttribute("aria-valuemax", String(duration2(f.tape)));
     const line5 = div(this.rail, "filmLine");
@@ -74,6 +75,7 @@ var Timeline = class {
     if (n !== this.clock.textContent) {
       this.clock.textContent = n;
       this.rail.setAttribute("aria-valuenow", String(+f.time.toFixed(2)));
+      this.rail.setAttribute("aria-valuetext", n);
     }
     const device = menu.input.device;
     if (force || this.status !== f.playing || this.device !== device) {

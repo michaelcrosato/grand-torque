@@ -128,6 +128,9 @@ var Game = class {
     this.input.unlock = this.sound.unlock;
     this.input.act = (a, id, code2, trusted) => this.action(a, id, code2, trusted);
     this.input.change = () => this.device();
+    this.input.disconnect = (id) => {
+      if (this.phase === "live" && !this.local.active && !this.vr.active && this.input.device === "pad" && this.input.used === id) this.pause();
+    };
     this.input.activity = () => {
       this.wake();
       return this.films.stop();
@@ -332,7 +335,9 @@ var Game = class {
   };
   language = () => {
     const L = window.L;
-    this.menu.open({ name: "language", back: this.title, choices: L.languages.map((code2) => button(code2, () => L.choose(code2), L.name(code2))) });
+    this.menu.open({ name: "language", back: this.title, defaultIndex: Math.max(0, L.languages.indexOf(L.lang)), choices: L.languages.map((code2) => ({
+      ...button(code2, () => code2 === L.lang ? this.title() : L.choose(code2), L.name(code2)), tag: code2 === L.lang ? "✓" : ""
+    })) });
   };
   drive() {
     return this.enter(event({ id: "drive", assists: this.settings.assists }), this.title);
@@ -445,6 +450,7 @@ var Game = class {
     this.view.cameraMode = cameraModes[this.settings.view];
     if (this.vr.active) return void this.vr.launch(baseline);
     this.view.setWorld(this.world);
+    this.view.standBy(this.world);
     this.trial.begin(baseline);
     this.view.road?.quay?.update(this.count);
     this.sound.stopMotors();
@@ -483,7 +489,9 @@ var Game = class {
     this.settings.view = cameraModes.indexOf(this.view.rig.mode);
     this.store.save();
   };
+  held = 0;
   pause = () => {
+    this.held = 0;
     this.gestures.reset();
     this.phase = "pause";
     window.boot.activity("pause");
@@ -672,8 +680,10 @@ var Game = class {
     this.physics = performance.now() - before;
     // While the race is put together behind it, or the films rehearsed, the title is a still.
     if (this.rehearsal && this.view.redraw) this.wake();
-    const still = this.rest && this.phase === "title" && ++this.stills > 3 && !this.view.redraw || this.rehearsal && !this.rehearsal.stopped;
-    if (this.phase === "title" || this.phase === "club") this.view.redraw = false;
+    const still = this.rest && this.phase === "title" && ++this.stills > 3 && !this.view.redraw || this.rehearsal && !this.rehearsal.stopped ||
+      // Nothing moves behind the pause menu: ten pictures a second, for the settings that change it.
+      this.phase === "pause" && !this.view.redraw && this.held++ > 3 && this.held % 6 !== 0;
+    if (["title", "club", "pause"].includes(this.phase)) this.view.redraw = false;
     if (!still) this.render(dt);
     this.debug.tick(raw, this.physics, this.input.inputAt, -1);
     // Two to four pictures at once say nothing about what one takes.

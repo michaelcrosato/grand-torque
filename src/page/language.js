@@ -36,7 +36,8 @@ window.__torqueText = (() => {
     }
     for (const code of [requested, saved, ...navigator.languages || [navigator.language]]) {
       if (!code || pseudo.includes(code)) continue;
-      const q = locale(code);
+      // Norwegian: browsers say "no" or "nn", the lines are in Bokmål.
+      const q = locale(code.replace(/^(no|nn)\b/i, "nb"));
       if (!q) continue;
       const match = languages.find((s) => s.toLowerCase() === code.toLowerCase()) || languages.find((s) => locale(s)?.language === q.language && locale(s)?.script === q.script) || languages.find((s) => locale(s)?.language === q.language);
       if (match) return match;

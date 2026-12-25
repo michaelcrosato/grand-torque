@@ -259,6 +259,8 @@ var Menu = class {
     this.refresh();
     this.prompts();
     if (scroll && target?.isConnected) this.reveal();
+    // So that a screen reader says what's chosen. Never out of another page's hands.
+    if (this.input.device !== "touch" && !this.root.hidden && target?.isConnected && document.hasFocus()) target.focus({ preventScroll: true });
   }
   reveal() {
     this.items[this.index]?.scrollIntoView({ block: "nearest", inline: "nearest" });

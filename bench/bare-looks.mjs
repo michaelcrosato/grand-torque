@@ -2,7 +2,7 @@
  * bare-looks.mjs — looks.mjs without a browser: the same moments in two builds, drawn in Node by Chrome's own WebGPU code
  * (bare.mjs says what that needs, and what it can't show). Slow, but it runs on any Linux machine, graphics card or not.
  *   node bench/bare-looks.mjs --page before=old.html --page after=out/source.html [--scenes chase,cockpit | --scenes all]
- *                             [--query graphics=lite] [--size 960x540] [--dir results/looks] [--hud]
+ *                             [--query graphics=full | --query graphics=lite] [--size 960x540] [--dir results/looks] [--hud]
  * Says how far apart the pictures are, and what each scene asks of the graphics chip: draws and triangles.
  */
 import { spawn } from 'node:child_process';
@@ -12,11 +12,12 @@ import { SCENES, hush, stage } from './scenes.mjs';
 import { openPage } from './bare.mjs';
 
 const args = process.argv.slice(2), all = (k) => args.flatMap((a, i) => (a === `--${k}` ? [args[i + 1]] : [])), one = (k, d) => all(k)[0] ?? d;
-const dir = one('dir', 'results/looks'), query = one('query', ''), [width, height] = one('size', '960x540').split('x').map(Number);
+const dir = one('dir', 'results/looks'), query = one('query', 'graphics=full'), [width, height] = one('size', '960x540').split('x').map(Number);
 const scenes = one('scenes', 'title,club,sweep,chase,cockpit,bonnet,rear,wet,wetcockpit,ridge,ridgecockpit') === 'all' ? Object.keys(SCENES) : one('scenes', 'title,club,sweep,chase,cockpit,bonnet,rear,wet,wetcockpit,ridge,ridgecockpit').split(',');
 const file = (id, name) => path.join(dir, `${id}-${name}.png`);
 
 if (one('draw')) {
+  process.on('disconnect', () => process.exit(1));
   const i = one('draw').indexOf('='), name = one('draw').slice(0, i), page = await openPage(path.resolve(one('draw').slice(i + 1)), {
     query: 'inspect&lang=' + one('lang', 'en') + (query ? '&' + query : ''), width, height,
     before(window) {
@@ -26,6 +27,7 @@ if (one('draw')) {
     },
   });
   await page.until(() => boot.failed || document.body.dataset.ready === 'true' && window.pitwall && !pitwall.rest);
+  if (boot.failed) throw new Error('the game could not start: ' + page.said.slice(0, 3).join(' | ') + ' (the WebGL half of the game does not run here: ask for graphics=full or graphics=lite)');
   await hush();
   const r = pitwall.view.r, render = r.render;
   let draws = 0, triangles = 0;

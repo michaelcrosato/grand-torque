@@ -33,10 +33,10 @@
 <meta name="hub:moment" content="launch reach 16 Reach 110 km/h before the 220 m line.">
 <meta name="hub:moment" content="box stop 18 Stop inside the marked box.">
 <meta name="hub:moment" content="weave steer 24 Drive through all six gates.">
-<meta name="hub:moment" content="apex steer 26 Pass both gates and stay on the road.">
+<meta name="hub:moment" content="apex steer 26 Pass both gates.">
 <meta name="hub:moment" content="draft reach 24 Stay in the slipstream for two seconds.">
 <meta name="hub:moment" content="pass race 26 Pass the blue car without contact.">
-<meta name="hub:moment" content="rain dodge 26 Avoid the three pools. Stay on the road.">
+<meta name="hub:moment" content="rain dodge 26 Avoid the three pools and the barriers.">
 <meta name="hub:moment" content="summit race 32 Cross the hill sector without hitting the barriers.">
 <meta name="hub:moment" content="pulse race 16 Cross three gates when the lights flash.">
 <script type="importmap">
@@ -150,7 +150,7 @@
 <strong><svg viewBox="0 0 22 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
 <path d="M2 6v4M20 5v6"/><path d="M6.5 3v10M15.5 4v8"/><path d="M11 1v14"/></svg><span id="speaker"></span></strong>
 <span id="advice"></span></div>
-<div id="driveSlot"><button type="button" id="preloadVR" hidden><svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5h26q3 0 3 4v8q0 3-3 3h-6c-4 0-3-5-7-5s-3 5-7 5H5q-3 0-3-3V9q0-4 3-4z"/><circle cx="10" cy="12" r="3"/><circle cx="26" cy="12" r="3"/></svg><span></span></button><span id="raceReady" hidden role="status"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="m5.5 10 3 3 6-6"/></svg><span></span></span><button type="button" id="startDrive" hidden><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" aria-hidden="true"><path d="m3 4 8 8-8 8m10-16 8 8-8 8"/></svg></button></div><button hidden id="retry"></button></div><main id="stage3d"></main><div id="ui"><div id="hud"></div><div id="touch"></div><div id="menu"></div><div id="notices"></div><div id="diag"></div><div hidden id="practice"></div></div><script>window.__torqueText.write();</script>
+<div id="driveSlot"><button type="button" id="preloadVR" hidden><svg viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 5h26q3 0 3 4v8q0 3-3 3h-6c-4 0-3-5-7-5s-3 5-7 5H5q-3 0-3-3V9q0-4 3-4z"/><circle cx="10" cy="12" r="3"/><circle cx="26" cy="12" r="3"/></svg><span></span></button><span id="raceReady" hidden role="status"><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="9"/><path d="m5.5 10 3 3 6-6"/></svg><span></span></span><button type="button" id="startDrive" hidden><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="3" aria-hidden="true"><path d="m3 4 8 8-8 8m10-16 8 8-8 8"/></svg></button></div><button hidden id="retry"></button></div><main id="stage3d"></main><div id="ui"><div id="hud"></div><div id="touch"></div><div id="menu"></div><div id="notices" role="status"></div><div id="diag"></div><div hidden id="practice"></div></div><script>window.__torqueText.write();</script>
 <script>"use strict";
 (() => {
   // src/platform/locale.ts
@@ -199,14 +199,17 @@
       return code;
     }
   }
+  const canChoose = (requested === null || new URLSearchParams(location.search).has("langpick")) && languages.length > 1 && !window.AIHub.active;
   function choose(code) {
-    if (requested !== null || window.AIHub.active || !languages.includes(code)) return;
+    if (!canChoose || !languages.includes(code)) return;
     try {
       localStorage.setItem(key, code);
       location.reload();
     } catch {
       const u = new URL(location.href);
+      // Nowhere to keep it but the address. The mark says that a player put it there, and may change it again.
       u.searchParams.set("lang", code);
+      u.searchParams.set("langpick", "1");
       location.replace(u.href);
     }
   }
@@ -261,7 +264,7 @@
     rtl,
     joined,
     languages,
-    canChoose: requested === null && languages.length > 1 && !window.AIHub.active,
+    canChoose,
     name,
     choose,
     number,

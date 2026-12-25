@@ -308,7 +308,10 @@ var Workshop = class {
       button("accept", apply2, temp ? t("grid.fit") : void 0, temp ? t("grid.info") : void 0),
       slider("final", t("setup.final"), 2.4, 5.8, 0.01, () => v.final, (x) => v.final = x, "", original2.final),
       slider("bias", t("setup.bias"), 0.45, 0.75, 0.01, () => v.bias, (x) => v.bias = x, "%", original2.bias),
-      cycle("tyre", t("setup.tyre"), tyreNames, () => v.tyre, (x) => v.tyre = x, (x) => t("tyre." + x), t("setup.tyreinfo")),
+      cycle("tyre", t("setup.tyre"), tyreNames, () => v.tyre, (x) => {
+        v.tyre = x;
+        this.show(m, v);
+      }, (x) => t("tyre." + x), t("setup.tyreinfo")),
       ...temp ? [] : [button("parts", this.parts, t("setup.buy"), credits(p.credits))],
       ...items.filter((k) => car2.parts[k]).map((k) => toggle(k, t("setup." + k), () => v[k], (x) => {
         v[k] = x;

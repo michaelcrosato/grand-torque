@@ -52,9 +52,13 @@ var Diagnostic = class {
       if (!this.root) this.build(w, view);
       this.root.visible = true;
       this.path.visible = this.line || c.entry.assists.line;
-      this.wheels.visible = this.probes;
-      this.bounds.visible = this.contacts;
-      for (let i = 0; i < w.cars.length; i++) {
+      const tools = this.probes || this.contacts;
+      if (tools && !this.wheels) this.shapes(w);
+      if (this.wheels) {
+        this.wheels.visible = this.probes;
+        this.bounds.visible = this.contacts;
+      }
+      if (tools) for (let i = 0; i < w.cars.length; i++) {
         const o = w.cars[i], b = this.bounds.children[i];
         b.visible = o.active;
         b.position.set(o.x, o.y + 0.566, o.z);
@@ -73,6 +77,9 @@ var Diagnostic = class {
   build(w, view) {
     const root = this.root = group(view.scene), track = w.track;
     this.path = drivingLine(root, track);
+  }
+  shapes(w) {
+    const { root } = this;
     this.wheels = group(root);
     this.bounds = group(root);
     const outline2 = unlit(5173995, { depthTest: false, wireframe: true, transparent: true });

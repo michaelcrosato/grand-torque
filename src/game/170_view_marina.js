@@ -51,6 +51,7 @@ var Marina = class {
     for (const child of afloat2.children) if (child instanceof T78.InstancedMesh) {
       child.computeBoundingSphere();
       child.boundingSphere.radius += 2.36;
+      child.onBeforeRender = () => this.shown = true;
     }
   }
   fast;
@@ -64,6 +65,7 @@ var Marina = class {
   subdivisions;
   last = NaN;
   wave = NaN;
+  shown = false;
   rope(r, i) {
     const n = this.subdivisions;
     fair.copy(r.lug).applyMatrix4(r.b.matrix);
@@ -85,7 +87,9 @@ var Marina = class {
     const power = portLight(key2, cloud);
     this.lamps.color.setHex(11715534).lerp(new T78.Color(16773066), power).multiplyScalar(0.697 + 2.56 * power);
     this.marked.color.setHex(13156271).lerp(new T78.Color(16760690), power).multiplyScalar(0.71 + 2.973 * power);
-    if (t2 === this.last && cloud === this.wave) return;
+    // Every boat and rope placed again is a lot for a harbour behind the hill: only while it's on screen.
+    if (!this.shown && this.last === this.last || t2 === this.last && cloud === this.wave) return;
+    this.shown = false;
     this.last = t2;
     this.wave = cloud;
     for (const { models: models3, sets } of this.boatsByType) {

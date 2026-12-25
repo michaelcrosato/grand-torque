@@ -17,6 +17,7 @@ var TimingChart = class {
     const strip2 = div(p, "timedSectors");
     for (let i = 0; i < 3; i++) this.split.push(div(strip2, "timedSector"));
     this.canvas = dom("canvas", "timedPlot", p);
+    this.canvas.setAttribute("role", "img");
     this.canvas.setAttribute("aria-label", t("menu.compare"));
     const foot2 = div(p, "finding");
     this.statement = div(foot2, "observation");

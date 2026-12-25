@@ -5,7 +5,6 @@ function notice(text2, seconds, warning = false) {
   if (!warning && host.querySelector("[data-warning]")) return;
   dismiss?.();
   host.replaceChildren();
-  host.setAttribute("role", "status");
   const note = div(host, "note", text2);
   if (warning) note.dataset.warning = "";
   let held = [];
@@ -23,7 +22,7 @@ function notice(text2, seconds, warning = false) {
     dismiss = void 0;
   };
   dismiss = note.onpointerdown = close;
-  let stamp = "";
+  let stamp = "", looked = 0;
   const areas = () => {
     const objects = [];
     const key2 = [innerWidth, innerHeight, parseFloat(getComputedStyle(note).fontSize)];
@@ -51,6 +50,8 @@ function notice(text2, seconds, warning = false) {
       return;
     }
     requestAnimationFrame(place3);
+    // Looking for what it might cover takes a while. Menus move slowly.
+    if (looked++ % 6) return;
     if (!note.clientWidth) return;
     const w = innerWidth, h = innerHeight, mx = Math.max(w * 0.023, 7), my = Math.max(h * 0.022, 6), gap = 7;
     const y0 = h * 0.07, a = areas();

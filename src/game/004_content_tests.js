@@ -80,7 +80,7 @@ var tests_default = [
     id: "apex",
     verb: "steer",
     seconds: 26,
-    goal: "Pass both gates and stay on the road.",
+    goal: "Pass both gates.",
     start: 250,
     speed: 90,
     gates: [
@@ -141,7 +141,7 @@ var tests_default = [
     id: "rain",
     verb: "dodge",
     seconds: 26,
-    goal: "Avoid the three pools. Stay on the road.",
+    goal: "Avoid the three pools and the barriers.",
     start: 795,
     speed: 75,
     pools: [

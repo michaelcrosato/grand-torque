@@ -14,18 +14,23 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
-import { assemble, game, read } from './assemble.mjs';
+import { assemble, game, gameFiles, read } from './assemble.mjs';
 
 export const NAME = 'GrandTourDeTorque-GranTurismo7-gpt-6.3-astra-persistent-20261212-062233';
 const quick = process.argv.includes('--quick'), out = 'out', beside = `${out}/${NAME}`;
 mkdirSync(out, { recursive: true });
 rmSync(beside, { recursive: true, force: true });
 mkdirSync(`${beside}/lang`, { recursive: true });
-const run = (cmd, args, input) => { const r = spawnSync(cmd, args, { input, encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.status !== 0) throw new Error(`${cmd}: ${(r.stderr || '').slice(0, 1500)}`); return r.stdout; };
+const run = (cmd, args, input) => { const r = spawnSync(cmd, args, { input, encoding: 'utf8', maxBuffer: 1 << 28 }); if (r.error?.code === 'ENOENT') throw new Error(`${cmd} isn't installed: \`npm install -g terser esbuild\`, or build with --quick`); if (r.status !== 0) throw new Error(`${cmd}: ${(r.stderr || '').slice(0, 1500)}`); return r.stdout; };
 const stamp = (s) => createHash('sha256').update(s).digest('hex').slice(0, 8);
 
 // All parts share one scope: two parts naming something alike is an error only the whole of them shows.
-const code = game('src');
+// Two functions, or a `var` twice, aren't one even then: the later quietly takes the earlier's place.
+const code = game('src'), names = new Map();
+for (const file of gameFiles('src')) for (const [, name] of read('src', `game/${file}`).matchAll(/^(?:export )?(?:async )?(?:var|let|const|class|function\*?) ([\w$]+)/gm)) {
+  if (names.has(name)) throw new Error(`${file}: ${name} is already the name of something in ${names.get(name)}`);
+  names.set(name, file);
+}
 writeFileSync(`${out}/game.mjs`, code);
 run(process.execPath, ['--check', `${out}/game.mjs`]);
 const whole = assemble('src');

@@ -44,7 +44,7 @@ var WaterView = class {
   ferry = N2.uniform(new T6.Vector4(1e4, 1e4, 1, 0));
   plane;
   constructor(parent, size4 = 3100, promenade = false, berths2) {
-    const field2 = oceanField(), mat7 = new T6.MeshBasicNodeMaterial();
+    const field2 = sharedTexture(parent, "waves", oceanField), mat7 = new T6.MeshBasicNodeMaterial();
     const uv8 = N2.positionWorld.xz;
     const p = N2.vec2(uv8.x.mul(0.8587).add(uv8.y.mul(0.5125)), uv8.y.mul(0.8587).sub(uv8.x.mul(0.5125)));
     const q2 = N2.vec2(uv8.x.mul(0.6).sub(uv8.y.mul(0.8)), uv8.x.mul(0.8).add(uv8.y.mul(0.6)));

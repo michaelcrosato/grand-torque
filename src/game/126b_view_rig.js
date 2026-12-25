@@ -280,7 +280,7 @@ function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double =
 /** Leaves out the groups that no longer hold anything, so that nothing walks them every frame. */
 function prune(o, keep) {
   for (const kid of [...o.children]) prune(kid, keep);
-  if (!o.children.length && o.type === "Group" && !keep.has(o)) o.removeFromParent();
+  if (!o.children.length && o.type === "Group" && !keep.has(o) && !holdings.has(o)) o.removeFromParent();
 }
 /** A part painted by vertex: its few colours and which of them each vertex has. Nothing if it has a great many. */
 function tintsOf(c) {

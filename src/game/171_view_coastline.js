@@ -124,7 +124,7 @@ var Coastline = class {
     const surf = new T79.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: T79.DoubleSide });
     const a = N15.positionWorld.xz.mul(0.13);
     const uv8 = N15.uv();
-    const field2 = tile(fabric(256, 256, (g, w, h) => {
+    const field2 = sharedTexture(root, "surf", () => tile(fabric(256, 256, (g, w, h) => {
       const img = g.createImageData(w, h);
       for (let i = 0; i < img.data.length / 4; i++) {
         const f = fbm(i % w * 0.049, Math.floor(i / w) * 0.049);
@@ -132,7 +132,7 @@ var Coastline = class {
         img.data[i * 4 + 3] = 255;
       }
       g.putImageData(img, 0, 0);
-    }, false, false, few("", "surf")));
+    }, false, false, few("", "surf"))));
     surf.map = field2;
     const ripple = N15.texture(field2, a.mul(0.54).add(this.foam.mul(0.026))).r;
     const tide = N15.sin(this.foam.mul(2.47).sub(uv8.y.mul(6)).add(ripple.mul(8)));

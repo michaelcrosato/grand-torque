@@ -10,6 +10,7 @@ function ribbon2(p, n) {
 }
 function sketch(parent, a) {
   const canvas = dom("canvas", "sketch", parent);
+  canvas.setAttribute("aria-hidden", "true");
   const g = canvas.getContext("2d"), w = canvas.width = 958, h = canvas.height = 214;
   g.fillStyle = "#101b22";
   g.fillRect(0, 0, w, h);

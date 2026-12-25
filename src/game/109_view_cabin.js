@@ -334,7 +334,8 @@ var Cabin = class {
     this.brake.lever.rotation.z = this.brake.pin.rotation.z = q2.pull;
     const button2 = this.brake.lever.position;
     this.brake.pin.position.set(button2.x - 9e-3 * Math.cos(q2.pull) * q2.take, button2.y - 9e-3 * Math.sin(q2.pull) * q2.take, button2.z);
-    this.boot?.set(q2.shaft);
+    // From outside nobody sees its folds move: they settle once the lever has.
+    if (!outside || !(v.shift > 0)) this.boot?.set(q2.shaft);
     this.pedals[0].rotation.z = q2.clutch;
     this.pedals[1].rotation.z = v.brake * 0.23;
     this.pedals[2].rotation.z = v.gas * 0.275;

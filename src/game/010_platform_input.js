@@ -111,7 +111,7 @@ class WheelProfiles {
     }
     this.open(this.menu, this.back);
   }
-  get label() { return lang === "en" ? "Wheel setup" : t("key.wheel") + " · " + t("menu.settings"); }
+  get label() { return t("wheel.title"); }
   get devices() { return this.raw.filter(p => p?.connected && p.axes.length && p.mapping !== "xr-standard"); }
   open(menu, back) {
     this.menu = menu;
@@ -122,15 +122,13 @@ class WheelProfiles {
     this.selected = p?.index;
     this.device = p && this.id(p);
     const q = this.draft = p && structuredClone(this.profiles.get(this.device));
-    const en = lang === "en";
     const choose = () => this.open(menu, back);
-    const help = en ? "Press a button on the wheel. Only devices your browser can see appear here." : t("menu.controller") + " · Gamepad API";
+    const help = t("wheel.press");
     const choices = [button("back", back)];
     if (p) {
       const select = cycle("wheelDevice", t("menu.controller"), all.map(d => d.index), () => this.selected,
         index => { this.selected = index; choose(); }, index => "#" + (index + 1), help);
-      choices.unshift(select, button("calibrate", () => this.teach(0), en ? "Calibrate" : t("setting.recenter"),
-        en ? "Use a keyboard or mouse for setup and menus. Steering, pedals and paddles are for solo driving." : "WASD / " + t("key.enter")));
+      choices.unshift(select, button("calibrate", () => this.teach(0), t("wheel.calibrate"), t("wheel.use")));
       if (q) choices.splice(2, 0, ...this.tuning(q), button("clearWheel", () => this.store(null), t("menu.reset")));
     } else choices.unshift(button("retry", choose, t("boot.retry"), help));
     this.panel(choices, back, p?.id || help, p ? 1 : 0);
@@ -167,33 +165,24 @@ class WheelProfiles {
     if (w.up || w.down) this.preview.textContent += "  " + t(w.up ? "control.up" : "control.down");
   }
   tuning(q) {
-    const en = lang === "en";
     const dead = (key, name) => slider(key, name, 0, .25, .01, () => q[key], n => q[key] = n, "%", .03);
-    return [dead("steerZone", en ? "Steering dead zone" : t("control.steer") + " ±"),
-      dead("pedalZone", en ? "Pedal dead zone" : t("studio.pedals") + " ±"),
+    return [dead("steerZone", t("wheel.steerzone")),
+      dead("pedalZone", t("wheel.pedalzone")),
       button("saveWheel", () => {
         const p = this.raw[this.selected];
         if (p?.connected && this.id(p) === this.device) this.store(q);
-      }, t("menu.save"), en ? "Check the live readings, then save on this device." : t("menu.save"))];
+      }, t("menu.save"), t("wheel.check"))];
   }
   teach(step) {
     this.teaching = true;
     const back = () => this.open(this.menu, this.back);
-    const stages = lang === "en" ? [
-      "Center the wheel and release both pedals.",
-      "Turn fully left and hold.",
-      "Turn fully right and hold.",
-      "Center the wheel. Press only the accelerator fully.",
-      "Release the accelerator. Press only the brake fully.",
-      "Release both pedals. Hold the shift-up paddle.",
-      "Hold only the shift-down paddle."
-    ] : [t("setting.recenter"), "← 100%", "100% →", t("control.gas") + " 100%", t("control.brake") + " 100%", t("control.up"), t("control.down")];
+    const stages = [1, 2, 3, 4, 5, 6, 7].map((n) => t("wheel.step" + n));
     if (!step) this.draft = {steerZone:.03, pedalZone:.03};
     if (step === stages.length) return this.panel([...this.tuning(this.draft), button("cancel", back)], back, this.raw[this.selected].id, 2);
     const capture = () => {
       const p = this.raw[this.selected], q = this.draft;
       if (!p?.connected || this.id(p) !== this.device) return back();
-      const invalid = () => this.message.textContent = lang === "en" ? "Check the axis or button, hold it and try again." : t("boot.retry");
+      const invalid = () => this.message.textContent = t("wheel.invalid");
       const values = [...p.axes, ...p.buttons.map(b => b.value)];
       if (!step) this.rest = values;
       else if (step <= 4) {
@@ -225,7 +214,7 @@ class WheelProfiles {
       this.teach(step + 1);
     };
     this.panel([button("capture", capture, t("menu.confirm"), stages[step]),
-      ...step >= 5 ? [button("skip", () => this.teach(step + 1), lang === "en" ? "Skip" : t("menu.next"))] : [],
+      ...step >= 5 ? [button("skip", () => this.teach(step + 1), t("wheel.skip"))] : [],
       button("cancel", back)], back, step + 1 + " / 7");
   }
 }
@@ -269,8 +258,20 @@ var Controls = class {
   shifts = new Presses(() => this.seats);
   pitPress = new Presses(() => this.seats);
   constructor() {
+    // Keys go by their place. What's printed on them there differs: a French W is where others have a Z.
+    let layout;
+    try {
+      navigator.keyboard?.getLayoutMap?.().then((map) => {
+        layout = map;
+        this.change();
+      }).catch(() => {});
+    } catch {}
+    const cap = (c) => {
+      const k = layout?.get("Key" + c);
+      return k && /^[a-z]$/i.test(k) ? k.toUpperCase() : c;
+    };
     window.L.control = (action) => {
-      const keys = { ok: t("key.enter"), back: t("key.esc"), gas: "W", brake: "S", steer: "A/D", hand: t("key.space"), camera: "C", rear: "B", pit: "P", diagnostics: "V", again: t("key.backspace"), compound: "1 / 2 / 3", hud: "H", reset: "R", prev: "Q", next: "E", look: t("key.drag"), pause: t("key.esc"), up: "E", down: "Q", zoom: t("key.wheel") };
+      const keys = { ok: t("key.enter"), back: t("key.esc"), gas: cap("W"), brake: cap("S"), steer: cap("A") + "/" + cap("D"), hand: t("key.space"), camera: cap("C"), rear: cap("B"), pit: cap("P"), diagnostics: cap("V"), again: t("key.backspace"), compound: "1 / 2 / 3", hud: cap("H"), reset: cap("R"), prev: cap("Q"), next: cap("E"), look: t("key.drag"), pause: t("key.esc"), up: cap("E"), down: cap("Q"), zoom: t("key.wheel") };
       const pad = { ok: "✕", back: "○", gas: "R2", brake: "L2", steer: t("key.left"), hand: "○", camera: "△", rear: "R1", pit: "L1", diagnostics: "R3", again: t("key.dright"), compound: t("key.leftright"), hud: t("key.up"), reset: t("key.down"), prev: "L1", next: "R1", look: t("key.right"), pause: t("key.options"), up: "✕", down: "□", zoom: "L2 / R2" };
       if (this.xbox) Object.assign(pad, { ok: "A", back: "B", gas: "RT", brake: "LT", hand: "B", camera: "Y", rear: "RB", pit: "LB", diagnostics: "RS", prev: "LB", next: "RB", pause: t("key.menu"), up: "A", down: "X", zoom: "LT / RT" });
       const touch = { ok: t("key.tap"), back: t("menu.back"), gas: t(this.auto ? "hud.steer" : "hud.throttle"), look: t("key.drag"), up: "＋", down: "−", brake: t("hud.brake"), steer: t("hud.steer"), hand: t("hud.hand"), camera: t("hud.camera"), pit: t("hud.pit"), again: t("menu.restartlap"), compound: t("hud.choosepit"), reset: t("hud.reset"), pause: t("menu.pause") };
@@ -287,7 +288,7 @@ var Controls = class {
         if (hands[action]) return hands[action];
       }
       const fixed = {
-        drive1: "W A S D",
+        drive1: ["W", "A", "S", "D"].map(cap).join(" "),
         drive2: t("key.arrow"),
         hand1: keys.hand,
         hand2: t("key.rshift"),
@@ -344,6 +345,10 @@ var Controls = class {
       }
     });
     addEventListener("keyup", (e2) => {
+      // A Mac doesn't say when a key is let go of while ⌘ is down.
+      if (e2.key === "Meta") this.keys.clear();
+      // The game has answered already: the button under the focus shouldn't as well.
+      if (e2.code === "Space" && !this.disabled) e2.preventDefault();
       this.keys.delete(this.code(e2));
       this.repeat.delete(this.code(e2));
     });
@@ -485,7 +490,8 @@ var Controls = class {
       }
       if (this.immersive && !known && now2.size) this.swallowed.add(p.index);
       if (this.swallowed.has(p.index)) {
-        if (now2.size === 0 && !x && !y && !a && !b && (p.buttons[6]?.value || 0) < 0.04 && (p.buttons[7]?.value || 0) < 0.04) this.swallowed.delete(p.index);
+        // Worn sticks and triggers never quite come to rest.
+        if (now2.size === 0 && Math.hypot(x, y) < 0.15 && Math.hypot(a, b) < 0.15 && (p.buttons[6]?.value || 0) < 0.15 && (p.buttons[7]?.value || 0) < 0.15) this.swallowed.delete(p.index);
         else continue;
       }
       if (p.wheel && !this.drive) continue;

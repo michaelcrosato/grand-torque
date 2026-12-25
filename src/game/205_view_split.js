@@ -18,6 +18,9 @@ var SplitView = class {
   height = 0;
   css = 0;
   tall = 0;
+  /** Whose turn it is to have their mirrors drawn, and which car each saw in theirs last. */
+  turn = 0;
+  seen = [];
   resize() {
     const v = this.v, r = v.r;
     const width = r.domElement.width, height3 = r.domElement.height;
@@ -55,6 +58,7 @@ var SplitView = class {
     this.resize();
     const { v } = this, r = v.r;
     const poses = v.sync(w, f, time);
+    this.turn ^= 1;
     for (let i = 0; i < this.n; i++) {
       const index2 = focus?.[i] ?? i, c = w.cars[index2], p = poses[index2], car2 = v.cars[index2];
       const tile5 = this.targets[i], rig = this.rigs[i], aspect = tile5.pixel.w / tile5.pixel.h;
@@ -79,7 +83,10 @@ var SplitView = class {
       v.beams.at(w, p, rig.cam, index2);
       v.surround?.draw(w, p, v.road?.horizon, v.cars, index2);
       const inside = rig.mode === "cockpit" && !rig.look.rear;
-      if (inside) {
+      // Every second frame, as in a race alone.
+      const glance = inside && (this.turn === (i & 1) || this.seen[i] !== car2);
+      this.seen[i] = inside ? car2 : null;
+      if (glance) {
         if (v.pools) v.pools.show.value = 0;
         v.fx.draw(w, rig.rear, index2, true, true);
         rig.drawMirror(car2, r, v.scene, v.camera);

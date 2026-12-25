@@ -100,10 +100,10 @@ var TrackView = class {
     yield* this.land.build();
     if (globalThis.__torqueVR) this.terrain = new Set(root.children.slice(firstGround).filter(o => !o.isInstancedMesh));
     yield;
-    const stone = new Limestone(fast);
+    const stone = new Limestone(fast, root);
     this.coast = new Coastline(root, t2, this.land, fast, stone);
     yield;
-    const trees = new TreeStock();
+    const trees = new TreeStock(root);
     this.town = new District(root, t2, this.land, fast, trees);
     yield;
     new Passage(root, t2, this.land, fast, stone);

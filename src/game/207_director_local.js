@@ -369,14 +369,16 @@ var Local = class {
     const g = this.g, w = g.world, v = g.view, h = g.hud, t2 = w.time;
     const playing = g.phase === "live" && !window.boot.noui;
     if (g.phase !== "localResult") g.debug.update(w, g.player, v, g.phase === "dev" ? "tools" : playing ? "local" : "off");
-    if (playing) h.start();
+    // Labels follow the cars on the shared screen. Each player's own instruments go by the clock, as in a race alone.
+    const paint = playing && (this.shared || h.due(g.count));
+    if (paint) h.start();
     if (this.shared) {
       const poses = this.shared.draw(w, g.acc / DT, t2, this.touch);
       if (playing) this.shared.hud(w, h, poses, g.count, this.touch);
     }
     if (this.split) {
       this.split.draw(w, g.acc / DT, t2, dt, this.input, g.settings.shake ? 0 : 1);
-      if (playing) for (let i = 0; i < this.players; i++) {
+      if (paint) for (let i = 0; i < this.players; i++) {
         const rig = this.split.rigs[i];
         const rect = { ...this.split.rects[i] };
         if (this.touch) {

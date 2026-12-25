@@ -86,9 +86,9 @@ function outcrop(form2, detail = 2) {
   return geometry;
 }
 var Limestone = class {
-  constructor(fast) {
+  constructor(fast, root) {
     this.fast = fast;
-    const map = mineral(fast ? 256 : 512);
+    const map = sharedTexture(root, "mineral/" + fast, () => mineral(fast ? 256 : 512));
     this.surface = mat(16777215, 0.947, 0.017, { vertexColors: true, side: T81.DoubleSide, map });
     if (!fast) {
       this.surface.bumpMap = map;

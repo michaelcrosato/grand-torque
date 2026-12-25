@@ -71,7 +71,7 @@ function* settleScenery(root, shadows) {
     if (!(o instanceof T64S.Mesh) || o.userData.live || Array.isArray(o.material) || o.renderOrder || !o.frustumCulled) return;
     const g = o.geometry, n = g.attributes.position.count, crowd = o.isInstancedMesh;
     if (Number.isFinite(g.drawRange.count) || Object.keys(g.morphAttributes).length) return;
-    if (crowd && (!o.instanceColor || o.instanceMatrix.usage !== T64S.StaticDrawUsage || n * o.count > few(22200, 6e4))) return;
+    if (crowd && (!o.instanceColor || o.instanceMatrix.usage !== T64S.StaticDrawUsage || n * o.count > (n > 100 ? 6e4 : few(22200, 6e4)))) return;
     const kind = settledKind(o.material);
     if (!kind) return;
     const key2 = kind.key + (o.receiveShadow || !shadows ? "" : "-") + (shadows && o.castShadow ? "+" : "") + (island.alone ? island.root.id : "");

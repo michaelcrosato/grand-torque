@@ -134,7 +134,7 @@ var Landscape = class {
     for (let u = 0; u <= n; u++) for (let v = 0; v <= m; v++) uv8.setXY(u * stride + v, u / n, v / m);
     g.setAttribute("uv1", uv8);
     yield;
-    const ground = mat(16777215, 0.978, 0, { vertexColors: true, map: groundCover(fast, true), aoMap: ao });
+    const ground = mat(16777215, 0.978, 0, { vertexColors: true, map: sharedTexture(root, "hills/" + fast, () => groundCover(fast, true)), aoMap: ao });
     if (fast) mesh(root, g, ground, 0, 0, 0, false);
     else terrainPatches(root, g, ground, n, m, 67);
     yield;

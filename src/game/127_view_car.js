@@ -204,6 +204,9 @@ var CarView = class {
     this.m.stop.color.set(stops ? 16718349 : 6095377).multiplyScalar(stops ? 2.754 : .673);
     this.m.reverse.emissive.setScalar(v.gear < 0 ? 2.5 : 0);
   }
+  crew() {
+    return this.team ??= new PitTeam(this.root, this.e, this.wheels, this.shadow);
+  }
   sync(v, t2, rain = 0, tyre = this.e.setup.tyre, request = tyre, sweep = wiper(t2, rain), course2, box12, seated = false, seat2) {
     this.coverage.value = v.invuln > 0 ? 0.293 + 0.102 * Math.cos(t2 * 10) : 1;
     this.band?.color.set(compound[tyre]);
@@ -225,7 +228,7 @@ var CarView = class {
       wh.rotor.rotation.z = wh.spin.rotation.z = -v.spin[i] * sign;
     }
     const working = v.boxTime >= 0 || box12 !== void 0 && (v.pit === "in" || v.pit === "leave");
-    if (working && !this.e.ghost && !this.team) this.team = new PitTeam(this.root, this.e, this.wheels, this.shadow);
+    if (working && !this.e.ghost) this.crew();
     this.team?.update(v, tyre, request, course2, box12);
   }
   seatedAt = -Infinity;

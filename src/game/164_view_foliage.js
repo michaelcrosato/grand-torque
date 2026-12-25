@@ -9,9 +9,9 @@ function nearGroup(root, x, y, z, r) {
   root.add(chooser);
   return detailed;
 }
-function needleSpray() {
+function needleSpray(root) {
   const seed = new Random(511, "leaves");
-  const map = fabric(384, 256, (c, w, h) => {
+  const map = sharedTexture(root, "spray", () => fabric(384, 256, (c, w, h) => {
     for (let i = 0; i < 230; i++) {
       const radius2 = seed.next() ** 0.48, a = seed.next() * TAU;
       const x = w * (0.5 + 0.42 * radius2 * Math.cos(a)), y = h * (0.5 + 0.338 * radius2 * Math.sin(a));
@@ -27,12 +27,12 @@ function needleSpray() {
         c.fill();
       }
     }
-  }, true, false, "spray");
+  }, true, false, "spray"));
   map.anisotropy = 2;
   return mat(16777215, 0.983, 0, { map, alphaTest: 0.31, side: T74.DoubleSide, alphaToCoverage: !globalThis.__matrixLite });
 }
-function pineTexture() {
-  const map = tile(fabric(512, 512, (c, w, h) => {
+function pineTexture(root) {
+  const map = sharedTexture(root, "pine", () => tile(fabric(512, 512, (c, w, h) => {
     const pixels2 = c.createImageData(w, h);
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
       const scale2 = noise(i * 0.415, j * 0.415) * 0.15 + fbm(i * 0.062, j * 0.062, 5) * 0.85;
@@ -44,7 +44,7 @@ function pineTexture() {
       pixels2.data[o + 3] = 255;
     }
     c.putImageData(pixels2, 0, 0);
-  }));
+  })));
   map.anisotropy = 2;
   const surface4 = mat(16515058, 1, 0, { map, vertexColors: true });
   const g = new T74.IcosahedronGeometry(0.5, 1), p = g.attributes.position;
@@ -63,8 +63,10 @@ function pineTexture() {
   };
 }
 var TreeStock = class {
-  shape = pineTexture();
-  detailed = needleSpray();
+  constructor(root) {
+    this.shape = pineTexture(root);
+    this.detailed = needleSpray(root);
+  }
   install(k) {
     this.shape(k);
     k.materials.set("leaves", this.detailed);
@@ -133,7 +135,7 @@ function canopy(k, top3, h, tint2, tall) {
   }
 }
 var Foliage = class {
-  constructor(root, r, l, fast, reserve, stock5 = new TreeStock()) {
+  constructor(root, r, l, fast, reserve, stock5) {
     const rng = new Random(245, "trees");
     const { shape, detailed } = stock5, grass = fineGrass();
     const cells = /* @__PURE__ */ new Map(), span5 = 128;

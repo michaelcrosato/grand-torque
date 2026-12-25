@@ -150,6 +150,7 @@ async function buildRace(v, w, skipSweep, say, hidden) {
   v.setCars(w);
   await say("road_light", 42, place, "road_view");
   await start();
+  v.standBy(w);
   await Promise.all(waits);
   const restore = rig.remember(), target = hidden && new T2.RenderTarget(64, 36, { type: T2.HalfFloatType, colorSpace: T2.LinearSRGBColorSpace, samples: r.samples });
   const draw = !hidden ? smallDraw : (_, picture) => {

@@ -1,5 +1,6 @@
 // src/view/view.ts
-var signature = (a) => JSON.stringify([a.model, a.id, a.seat, a.driver, a.ghost, a.look, a.setup]);
+// What a car is built from. Its tyres, final drive and brake bias change nothing one can see.
+var signature = (a) => JSON.stringify([a.model, a.id, a.seat, a.driver, a.ghost, a.look, !!a.setup.gears, !!a.setup.brakes, !!a.setup.aero]);
 var View = class {
   constructor(session2 = false) {
     this.session = session2;
@@ -182,12 +183,15 @@ var View = class {
     return car2;
   }
   setCars(w) {
+    // Whoever draws them next may not go through compose(): a photo, split screen.
+    this.shadeless(null);
     const old = [...this.cars, ...this.parked];
     this.cars = w.cars.map((c, i) => {
       const e2 = c.entry;
       const sig = signature(e2), high = i === this.home || !this.session && e2.seat >= 0;
       const j = old.findIndex((m) => m.high === high && signature(m.e) === sig);
       const car2 = j < 0 ? new CarView(structuredClone(e2), high) : old.splice(j, 1)[0];
+      if (j >= 0) car2.e = structuredClone(e2);
       if (!car2.root.parent) this.scene.add(car2.root);
       car2.interior(false);
       car2.root.visible = c.active;
@@ -234,6 +238,21 @@ var View = class {
     if (!this.light.env || this.light.key !== w.spec.light) this.light.configure(w.spec.light);
     if (this.surround) for (const car2 of this.cars) this.surround.finish(car2);
   }
+  /** Gets the player's own crew ready, and its programs compiled: no stop should be the first time anybody needs them. */
+  standBy(w) {
+    const hero = this.cars[this.home];
+    if (this.session || !w.spec.service || !hero || hero.team || hero.e.ghost) return;
+    const { root } = hero.crew(), { now: now2, setup: setup2, service: service2 } = w.cars[this.home];
+    hero.team.update({ ...now2, boxTime: 2.2, jack: 1 }, setup2.tyre, service2.tyre);
+    // Out of sight, while it's being got ready.
+    root.removeFromParent();
+    const back = () => {
+      if (hero.team?.root !== root) return;
+      hero.team.reset();
+      hero.root.add(root);
+    };
+    brew(this, [root]).then(({ done }) => done).then(back, back);
+  }
   setWorld(w) {
     this.setCourse(w);
     this.setCars(w);
@@ -244,6 +263,9 @@ var View = class {
     if (w !== this.active) this.setWorld(w);
     if (this.surround) this.surround.active.value = 0;
     const sweep = wiper(t2 + w.weather.offset, w.weather.rain, w.weather.kind, w.tune.rain);
+    // A crew takes a while to put together. Whoever asks for a stop gets theirs before they need it, one in a frame.
+    const next = w.cars.findIndex((c, i) => c.service.state === "request" && !this.cars[i].team && !this.cars[i].e.ghost);
+    if (next >= 0) this.cars[next].crew();
     const poses = w.cars.map((c, i) => {
       let p = override?.[i] ?? tween(c.prev, c.now, f);
       if (i === this.home && this.session) {

@@ -59,7 +59,7 @@ function plainScenery(side2) {
   m.userData.steady = true;
   return m;
 }
-function* settleScenery(root, shadows) {
+function* settleScenery(root, shadows, done = (g) => g) {
   const load = tileLoad(), kinds = /* @__PURE__ */ new Map(), gone = [];
   let work = 0;
   const point = V(), matrix = new T64S.Matrix4(), tint2 = new T64S.Color();
@@ -151,7 +151,7 @@ function* settleScenery(root, shadows) {
         return false;
       });
       for (const p of t2.pieces) t2.verts += p.part ? p.verts = countVerts(p) : p.verts;
-      const m = new Neighbourhood(bakeTile(t2, plain, bin.second), material);
+      const m = new Neighbourhood(done(bakeTile(t2, plain, bin.second)), material);
       m.castShadow = bin.cast;
       m.receiveShadow = bin.receive;
       const sizes2 = [], ends = [];

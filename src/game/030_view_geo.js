@@ -126,12 +126,22 @@ function weld(g) {
 function grid(p, m, n, k, point, flip = false) {
   return mesh(p, gridGeo(n, k, (i, j) => point(i / n, j / k), flip), m);
 }
-function pixels(ctx, tex) {
+function flipped(ctx, dst) {
   const w = ctx.canvas.width, h = ctx.canvas.height;
   const a = ctx.getImageData(0, 0, w, h).data;
-  const dst = tex.image.data;
+  dst ??= new Uint8Array(w * h * 4);
   for (let j = 0; j < h; j++) dst.set(a.subarray(j * w * 4, (j + 1) * w * 4), (h - j - 1) * w * 4);
+  return dst;
+}
+function pixels(ctx, tex) {
+  flipped(ctx, tex.image.data);
   tex.needsUpdate = true;
+}
+/** Geometry only the graphics chip reads: once it has its copy, the arrays here go (see shareBuilds). */
+var chipOnly = /* @__PURE__ */ new WeakSet();
+function handOver(g) {
+  for (const a of [g.index, ...Object.values(g.attributes)]) if (a) chipOnly.add(a);
+  return g;
 }
 /**
  * A texture drawn here, or on a phone the same drawing ready made: the few that take a phone long to draw come as
@@ -149,34 +159,50 @@ function fabric(w, h, draw, srgb = true, live = false, made = "") {
     tex.needsUpdate = true;
     return tex;
   }
-  const el5 = document.createElement("canvas");
-  el5.width = w;
-  el5.height = h;
-  const ctx = el5.getContext("2d", { willReadFrequently: true });
-  draw(ctx, w, h);
   // Keep the dashboard's live canvas at its authored size. Downsample
   // static artwork before the CPU readback and the upload to the device.
-  let surface = ctx;
-  if (globalThis.__matrixLite && !live && Math.max(w, h) > 512) {
+  const scale = globalThis.__matrixLite && !live && Math.max(w, h) > 512 ? 512 / Math.max(w, h) : 1;
+  const width = Math.max(1, Math.round(w * scale)), height3 = Math.max(1, Math.round(h * scale));
+  const paint = () => {
+    const el5 = document.createElement("canvas");
+    el5.width = w;
+    el5.height = h;
+    const ctx = el5.getContext("2d", { willReadFrequently: true });
+    draw(ctx, w, h);
+    if (scale === 1) return ctx;
     const smaller = document.createElement("canvas");
-    const scale = 512 / Math.max(w, h);
-    smaller.width = w = Math.max(1, Math.round(w * scale));
-    smaller.height = h = Math.max(1, Math.round(h * scale));
-    surface = smaller.getContext("2d", {willReadFrequently: true});
-    surface.drawImage(el5, 0, 0, w, h);
+    smaller.width = width;
+    smaller.height = height3;
+    const surface2 = smaller.getContext("2d", {willReadFrequently: true});
+    surface2.drawImage(el5, 0, 0, width, height3);
     el5.width = el5.height = 1;
-  }
-  const tex = new T3.DataTexture(new Uint8Array(w * h * 4), w, h);
+    return surface2;
+  };
+  const surface = paint(), tex = new T3.DataTexture(new Uint8Array(width * height3 * 4), width, height3);
   if (srgb) tex.colorSpace = T3.SRGBColorSpace;
   tex.minFilter = T3.LinearMipmapLinearFilter;
   tex.magFilter = T3.LinearFilter;
   tex.generateMipmaps = true;
   tex.anisotropy = globalThis.__matrixLite ? 2 : 8;
   pixels(surface, tex);
-  if (live) tex.userData.surface = ctx;
-  else {
-    surface.canvas.width = surface.canvas.height = 1;
+  if (live) {
+    tex.userData.surface = surface;
+    return tex;
   }
+  surface.canvas.width = surface.canvas.height = 1;
+  // The graphics chip has its own copy, so this one goes. Should it ever be asked for again, it's drawn again.
+  let { data } = tex.image;
+  tex.image = { width, height: height3, get data() {
+    if (!data) {
+      const again = paint();
+      data = flipped(again);
+      again.canvas.width = again.canvas.height = 1;
+    }
+    return data;
+  } };
+  tex.onUpdate = () => {
+    data = null;
+  };
   return tex;
 }
 function tile(tex, x = 1, y = 1) {

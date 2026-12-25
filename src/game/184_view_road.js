@@ -121,7 +121,7 @@ var TrackView = class {
     if (probe) this.horizon = new Horizon(root, this.land, track, probe, this.coast.ferry);
     yield;
     if (globalThis.__torqueVR) yield* combine2(root, fast);
-    else yield* settleScenery(root, !globalThis.__matrixFast);
+    else yield* settleScenery(root, !globalThis.__matrixFast, handOver);
     yield;
     groupByLocation(root, fast);
     this.rest();

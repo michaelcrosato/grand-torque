@@ -287,6 +287,15 @@ function shareBuilds(renderer) {
     }
     return send.call(this, b);
   };
+  for (const make of ["createAttribute", "createIndexAttribute"]) {
+    const create2 = gpu[make];
+    gpu[make] = function(a) {
+      // Three makes 32-bit numbers of an index's 16, unless it's told they are as they should be.
+      if (make === "createIndexAttribute" && gpu.isWebGPUBackend && a.usage === T62S.StaticDrawUsage && a.array instanceof Uint16Array) a.normalized = true;
+      create2.call(this, a);
+      if (chipOnly.has(a)) a.array = new a.array.constructor(0);
+    };
+  }
   let patched = false;
   cache.createRenderObject = function(...args) {
     const draw = create.apply(this, args);

@@ -376,5 +376,5 @@ function bakeParts(list, material, rigged = false) {
   if (part) g.setAttribute("part", new T53R.BufferAttribute(part, 4, true));
   g.setIndex(new T53R.BufferAttribute(index2, 1));
   g.userData.casts = casts;
-  return g;
+  return rigged ? handOver(g) : g;
 }

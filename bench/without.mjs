@@ -105,7 +105,7 @@ async function opened(name, part, file = page) {
     return { p, browser, server, context, mark, errors, close: async () => { await browser.close(); server.close(); } };
   } catch (e) { await browser.close(); server.close(); throw e; }
 }
-const race = (p, part, camera) => p.evaluate(([id, camera, px]) => { const g = pitwall; globalThis.__torqueGraphics.ratio = (w, h) => Math.sqrt(px / (w * h)); g.view.resize(); g.enter(g.event({ id }), g.title); g.world.auto = true; g.count = 0; g.view.cameraMode = camera; }, [arg('event', 'drive'), camera, pixels * (part.pixels ?? 1)]);
+const race = (p, part, camera) => p.evaluate(([id, camera, px]) => { const g = pitwall; globalThis.__torqueGraphics.ratio = (w, h) => Math.sqrt(px / (w * h)); g.view.resize(); g.enter((g.makeEvent ?? g.event)({ id }), g.title); g.world.auto = true; g.count = 0; g.view.cameraMode = camera; }, [arg('event', 'drive'), camera, pixels * (part.pixels ?? 1)]);
 /** Frames only when they're asked for, and no demo film while it waits its turn. */
 const still = (p) => p.evaluate(async () => { pitwall.films.idle = () => false; await new Promise((r) => setTimeout(r, 500)); await pitwall.view.r.setAnimationLoop(null); window.__clock = 1e6; pitwall.last = window.__clock; });
 async function pictures(name, part) {

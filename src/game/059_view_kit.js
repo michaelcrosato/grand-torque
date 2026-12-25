@@ -63,6 +63,8 @@ var Kit = class {
     if (this.materials.has(key2)) return;
     const map = common ? sharedTexture(this.root, `sign/${key2}/${w}/${h}`, () => fabric(w, h, draw)) : fabric(w, h, draw);
     const props = { map, alphaTest: cut2, side: T7.DoubleSide };
+    // A sign lies millimetres in front of its board. From far away the graphics chip can't tell the two apart.
+    if (!cut2) Object.assign(props, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
     const m = lit ? unlit(16777215, props) : mat(16777215, 0.6, 0.116, props);
     m.name = key2;
     this.materials.set(key2, m);

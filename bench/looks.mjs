@@ -20,7 +20,7 @@ const dir = one('dir', 'results/looks');
 const scenes = one('scenes', 'title,club,lift,table,sweep,chase,chase2,cockpit,bonnet,bumper,rear,wet,wetcockpit,ridge,ridgecockpit').split(',');
 mkdirSync(dir, { recursive: true });
 // The original keeps its event() to itself.
-const patch = (at, raw) => (/^\/games\//.test(at) && raw.includes('window.pitwall = game;') ? raw.toString('utf8').replace('window.pitwall = game;', '{ window.pitwall = game; game.event = event; }') : null);
+const patch = (at, raw) => (/^\/games\//.test(at) && raw.includes('window.pitwall = game;') && !raw.includes('makeEvent = event') ? raw.toString('utf8').replace('window.pitwall = game;', '{ window.pitwall = game; game.event = event; }') : null);
 const server = await serve({ pages, patch });
 const P = PROFILES[profile];
 const names = Object.keys(pages);

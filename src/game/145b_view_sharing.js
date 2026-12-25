@@ -287,6 +287,12 @@ function shareBuilds(renderer) {
     }
     return send.call(this, b);
   };
+  // r180 leaves a material's depth offset out of what tells two pipelines apart.
+  const nameOf = gpu.getRenderCacheKey;
+  if (gpu.isWebGPUBackend) gpu.getRenderCacheKey = function(o) {
+    const m = o.material, name2 = nameOf.call(this, o);
+    return m.polygonOffset ? name2 + "," + m.polygonOffsetFactor + "," + m.polygonOffsetUnits : name2;
+  };
   for (const make of ["createAttribute", "createIndexAttribute"]) {
     const create2 = gpu[make];
     gpu[make] = function(a) {

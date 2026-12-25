@@ -115,7 +115,7 @@ var Review = class {
     ];
     const podium2 = t("result.place", { rank: b.rank, all: w.order.length });
     const sub = w.modified ? t("tools.practice") : t("event." + w.spec.id);
-    const desc = a?.car ? t("result.prize", { car: window.L.proper(cars_default[a.car].name) }) : id === "final1" && a ? t("tour.saved") : a ? t("result.pay", { count: a.amount }) : id === "drive" ? t("result.toclub") : id === "custom" ? t("result.options") : t("tools.practice");
+    const desc = a?.plate ? t("tour.crown") : a?.car ? t("result.prize", { car: window.L.proper(cars_default[a.car].name) }) : id === "final1" && a ? t("tour.saved") : a ? t("result.pay", { count: a.amount }) : id === "drive" ? t("result.toclub") : id === "custom" ? t("result.options") : t("tools.practice");
     const leading = b.rank === 1;
     const other = w.order[leading ? 1 : 0]?.timing.finish ?? -1;
     const gap = other >= 0 && b.finish >= 0 ? "+" + Math.abs(b.finish - other).toFixed(3) : "–";

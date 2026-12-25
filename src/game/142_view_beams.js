@@ -71,7 +71,8 @@ var Beams = class {
     const under = shelter(r, p.s), ridge = r.id === "ridge";
     const l = this.lighting;
     if (under > 0) {
-      const t2 = under * (ridge ? 1 : 0.425);
+      // The whole view shares this light: near the mouth, most of what one sees is out in the day.
+      const t2 = under * (ridge ? smooth(0, 38, Math.min(s - tunnel.a, tunnel.b - s)) : 0.425);
       l.hemi.color.lerp(warm, 0.884 * t2);
       l.hemi.groundColor.lerp(warm, 0.487 * t2);
       l.hemi.intensity = lerp(l.hemi.intensity, 1.238, t2);

@@ -64,7 +64,7 @@ if (process.argv[1].endsWith('shaders.mjs')) {
     for (const e of [{ id: 'drive' }, { id: 'drive', model: 'vela', weather: 'wet', light: 'night', service: true }, { id: 'custom', route: 'ridge', grid: 12, laps: 2, model: 'leto', light: 'sunset', weather: 'damp' }]) {
       const at = await p.evaluate(async (e) => {
         const g = pitwall;
-        g.enter(g.event(e), g.title); g.world.auto = true; g.count = 0;
+        g.enter((g.makeEvent ?? g.event)(e), g.title); g.world.auto = true; g.count = 0;
         const seen = [];
         for (const view of ['chase', 'cockpit', 'bonnet', 'bumper']) { g.view.cameraMode = view; await new Promise((r) => setTimeout(r, 1200)); seen.push(g.view.cameraMode); }
         return `${g.phase}, ${seen.join(' ')}, ${Math.round(g.player.s)} m, ${window.__audits?.length ?? 0} audited so far`;

@@ -39,12 +39,12 @@ const sameLook = ["map", "bumpMap", "normalMap", "roughnessMap", "metalnessMap",
 /** What a material can be baked together with, or nothing if it has to stay as it is. */
 function settledKind(m) {
   const standard = m.type === "MeshStandardMaterial";
-  if (!standard && m.type !== "MeshBasicMaterial" || m.transparent || m.opacity !== 1 || m.userData.live || m.polygonOffset || !m.depthWrite || !m.depthTest || !m.colorWrite || m.wireframe || m.flatShading || m.blending !== T64S.NormalBlending || m.map?.isRenderTargetTexture) return;
+  if (!standard && m.type !== "MeshBasicMaterial" || m.transparent || m.opacity !== 1 || m.userData.live || !m.depthWrite || !m.depthTest || !m.colorWrite || m.wireframe || m.flatShading || m.blending !== T64S.NormalBlending || m.map?.isRenderTargetTexture) return;
   const maps = sameLook.map((k) => m[k]?.uuid ?? "").join(), second = sameLook.some((k) => m[k]?.channel === 1);
   if (sameLook.some((k) => m[k]?.channel > 1)) return;
   const glow12 = standard && m.emissiveIntensity && m.emissive.getHex() ? m.emissive.getHexString() + m.emissiveIntensity : "";
-  const plain = standard && !/[^,]/.test(maps) && !glow12 && !m.alphaTest && m.fog && m.toneMapped;
-  return { plain, second, key: plain ? "plain" + m.side : [m.type, maps, glow12, m.roughness, m.metalness, m.bumpScale, m.side, m.alphaTest, m.alphaToCoverage, m.fog, m.toneMapped].join() };
+  const plain = standard && !m.polygonOffset && !/[^,]/.test(maps) && !glow12 && !m.alphaTest && m.fog && m.toneMapped;
+  return { plain, second, key: plain ? "plain" + m.side : [m.type, maps, glow12, m.roughness, m.metalness, m.bumpScale, m.side, m.alphaTest, m.alphaToCoverage, m.fog, m.toneMapped, m.polygonOffset && [m.polygonOffsetFactor, m.polygonOffsetUnits]].join() };
 }
 let plainNodes;
 function plainScenery(side2) {

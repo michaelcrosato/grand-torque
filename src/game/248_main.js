@@ -5,7 +5,8 @@ else {
   const game = new Game();
   if (new URLSearchParams(location.search).has("inspect")) {
     window.pitwall = game;
-    game.event = event;
+    // Not as `event`: that is where the race tells the game what happens.
+    game.makeEvent = event;
   }
   await game.start();
 }

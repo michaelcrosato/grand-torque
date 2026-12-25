@@ -193,10 +193,12 @@ function runoff(root, r, field2, fast) {
       });
       rumble(root, r, side2, paint2, fast);
     }
+    // Behind a sea wall there is no bank: what's left of it stays inside the wall.
+    const walled = (p) => !yard && side2 === r.dir && seaWalls(r).some(([a, b]) => r.world(p.s) >= a && r.world(p.s) <= b);
     stripe(root, r, side2, bank, 4, (p, i, j) => {
       const distance4 = [0.016, 0.69, 2.58, 6.11][j];
       const grid7 = smooth(247, 199, Math.abs(r.rel(p.s)));
-      const offset = distance4 * (1 + noise(i * 0.19, j) * 0.19);
+      const offset = walled(p) ? j * 0.2 : distance4 * (1 + noise(i * 0.19, j) * 0.19);
       const y = [-0.039, -0.243, -0.84, -1.862][j];
       const tint2 = yard ? 8885651 : grid7 > 0.57 ? 8418920 : 7566400;
       return [edge3(p) + offset, y, i / r.n * repeat, offset / 6, tint2, 0.6 + 0.624 * noise(p.x * 0.167, p.z * 0.114 + j)];

@@ -495,6 +495,12 @@ var Game = class {
   };
   held = 0;
   pause = () => {
+    // Whoever is over the line has nothing left to lose: on to the results, before the page can close on them.
+    if (this.phase === "live" && !this.local.active && this.player.timing.finish >= 0 && !this.world.over) {
+      this.world.over = true;
+      window.boot.activity("pause");
+      return this.review.finish();
+    }
     this.held = 0;
     this.gestures.reset();
     this.phase = "pause";

@@ -80,7 +80,7 @@ export const stage = async (s) => {
     if (s.bay) g.view.garage.focus(s.bay, true);
     for (let i = 0; i < 4; i++) { clock(40); if (s.part) g.view.garage.inspection = { id: s.part, zoom: 1, seconds: 1.2 }; await settle(); }
   } else {
-    const event = g.event(s.event);
+    const event = (g.makeEvent ?? g.event)(s.event);
     g.enter(event, g.title);
     g.world.auto = true;
     g.count = s.count ?? 0;

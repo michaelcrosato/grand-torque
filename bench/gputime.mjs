@@ -14,7 +14,7 @@ const args = process.argv.slice(2);
 const one = (k, d) => { const i = args.indexOf(`--${k}`); return i < 0 ? d : args[i + 1]; };
 const profile = one('profile', 'desktop'), P = PROFILES[profile];
 if (one('icd')) process.env.VK_ICD_FILENAMES = process.env.VK_DRIVER_FILES = one('icd');
-const patch = (at, raw) => (/^\/games\//.test(at) && raw.includes('window.pitwall = game;') && !raw.includes('game.event = event') ? raw.toString('utf8').replace('window.pitwall = game;', '{ window.pitwall = game; game.event = event; }') : null);
+const patch = (at, raw) => (/^\/games\//.test(at) && raw.includes('window.pitwall = game;') && !/(make|game\.)[eE]vent = event/.test(raw) ? raw.toString('utf8').replace('window.pitwall = game;', '{ window.pitwall = game; game.event = event; }') : null);
 const server = await serve({ pages: { game: path.resolve(one('page', 'out/source.html')) }, patch });
 const frames = Number(one('frames', 90));
 // The card slows its clock when it has little to do, so each reading comes with the clock it was taken at.
@@ -64,7 +64,7 @@ for (const mode of one('modes', 'full,lite').split(',')) {
       gfx.ratio = (w, h) => Math.sqrt(px / (w * h)); g.view.resize();
       const step = () => { g.last = window.__clock; window.__clock += 1000 / 60; g.idle = window.__clock; g.tick(window.__clock); };
       if (scene === 'title') g.title();
-      else { g.enter(g.event({ id: 'drive' }), g.title); g.world.auto = true; g.count = 0; g.view.cameraMode = scene; for (let i = 0; i < 300; i++) g.advance(1 / 60); g.view.cameraMode = scene; g.view.rig.reset(); }
+      else { g.enter((g.makeEvent ?? g.event)({ id: 'drive' }), g.title); g.world.auto = true; g.count = 0; g.view.cameraMode = scene; for (let i = 0; i < 300; i++) g.advance(1 / 60); g.view.cameraMode = scene; g.view.rig.reset(); }
       const done = () => (T.device ? T.device.queue.onSubmittedWorkDone() : new Promise((f) => { const gl = r.backend.gl; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); f(); }));
       for (let i = 0; i < 40; i++) { step(); if (i % 5 === 4) await done(); }
       await done(); T.on = true; T.used = 0; T.list = []; T.names = [];

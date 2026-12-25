@@ -50,7 +50,9 @@ var Tour = class {
     labelled(c, t("menu.car"), window.L.proper(cars_default[stageCar(this.p, id)].name));
     labelled(c, t("menu.start"), t("start." + e2.start));
     labelled(c, t("light." + e2.time), t("weather." + e2.weather));
-    if ("prize" in e2) labelled(c, t("tour.reward"), window.L.proper(cars_default[e2.prize].name), "#ffcf91");
+    const prize = e2.prize ?? "vela";
+    if (this.p.cars[prize].owned) return;
+    if (e2.prize) labelled(c, t("tour.reward"), window.L.proper(cars_default[prize].name), "#ffcf91");
     else div(c, "cardCopy", t("tour.complete"));
   }
   brief = (id) => {

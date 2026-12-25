@@ -132,7 +132,7 @@ function grandstand(k, blocks2 = 7) {
   for (let n = 0; n < blocks2; n++) {
     const x = (n - (blocks2 - 1) / 2) * 16;
     k.solid(9869207, 15.88, 4.82, 8.883, x, 2.407, -21.18);
-    k.solid(bones, 15.88, 1.931, 12.2, x, 0.968, -18.56);
+    k.solid(bones, 15.94, 1.931, 12.2, x, 0.968, -18.56);
     k.solid(12369334, 15.83, 1.238, 12.395, x, 1.882, -18.578);
     k.solid(slate, 15.984, 0.723, 0.2, x, 2.316, -12.394);
     for (const d of [-7.78, 7.78]) {
@@ -197,7 +197,7 @@ var Quay = class {
       for (const { foot: foot2, side: sign, quay } of lamps(t2)) {
         if (!quay || side2 !== sign) continue;
         const { x: px2, z } = foot2;
-        k.pole(steel, 0.172, 13, px2, 6.457, z, "steel", true);
+        k.pole(steel, 0.172, 14.4, px2, 5.757, z, "steel", true);
         k.beam(steel, [px2, 12.603, z], [px2, 13.452, z - 5 * side2], 0.134, 0.159);
         k.solid(slate, 0.696, 0.24, 1.744, px2, 13.404, z - 5 * side2, "steel");
         k.solid(16446930, 0.623, 0.038, 1.65, px2, 13.273, z - 5 * side2, "light");
@@ -213,11 +213,11 @@ var Quay = class {
       k.solid(chalk, 0.104, 4e-3, 0.953, j * 11, 0.016, 13.207, "shell", 0, 0, 0, false);
     }
     for (let j = 0; j < 46; j++) {
-      const u = 20 + j * 4.35, px2 = dir3 * u;
-      k.solid(chalk, 0.533, 0.037, 0.119, px2, 0.029, 7.055 * dir3);
+      const u = 20 + j * 4.35, px2 = dir3 * u, p = t2.at(u), v = xyz(p, dir3 * (p.half - 0.445), 0.029);
+      k.solid(chalk, 0.533, 0.037, 0.119, v.x, v.y - 6, v.z, "shell", p.yaw);
       if (j % 6 === 0) {
         const z = -10.127;
-        k.pole(steel, 0.073, 7.4, px2, 3.676, z);
+        k.pole(steel, 0.073, 8.6, px2, 3.076, z);
         k.solid(j % 12 ? signal : blue, 1.718, 0.926, 0.034, px2 + 0.844, 6.687, z);
       }
     }

@@ -71,7 +71,7 @@ function plot(parent, track, sector = -1) {
   g.fill();
   return canvas;
 }
-var recommendation = (weather) => t("hud.recommend", { tyre: t("tyre." + (weather === "wet" ? "wet" : weather === "clear" ? "sport" : "road")) });
+var recommendation = (weather) => t("hud.recommend", { tyre: t("tyre." + (weather === "wet" ? "wet" : "sport")) });
 function gearing(parent, m, setup2, weather) {
   const c = card(parent, t("setup.speed"), window.L.proper(cars_default[m].name));
   const values = gearSpeed(m, setup2);

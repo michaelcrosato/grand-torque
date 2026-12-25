@@ -8,7 +8,7 @@ function lamps(r) {
   if (r.id !== "yard") {
     for (let j = 0; j < r.n; j += 44) {
       const p = r.sample(j);
-      if (Math.abs(r.rel(p.s)) < 206 || shelter(r, p.s) >= 0.01) continue;
+      if (Math.abs(r.rel(p.s)) < 240 || shelter(r, p.s) >= 0.01) continue;
       const side2 = j % 88 === 0 ? 1 : -1;
       const q2 = xyz(p, side2 > 0 ? p.right : -p.left);
       const foot2 = new T58.Vector3(q2.x, q2.y, q2.z);

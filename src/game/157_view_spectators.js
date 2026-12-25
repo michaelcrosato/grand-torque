@@ -190,8 +190,8 @@ var Spectators = class {
       k.solid(chalk, 0.238, 0.095, span5 + 0.38, side2 * 1.884, 6.731, 0, "steel");
       k.card("strip", 2.118 * side2, 5.936, 0, 16.92, 1.378, face4);
       for (const sz of [-1, 1]) {
-        k.solid(slate, 0.284, 1.55, 6.91, side2 * 1.881, 5.932, sz * 12);
-        for (let i = 0; i < 4; i++) k.solid(chalk, 0.051, 1.017, 0.448, side2 * 2.026, 5.886, sz * (10.539 + i * 0.87), "shell", 0, 0, -0.194);
+        k.solid(slate, 0.334, 1.55, 6.91, side2 * 1.881, 5.932, sz * 12);
+        for (let i = 0; i < 4; i++) k.solid(chalk, 0.051, 1.017, 0.448, side2 * 2.055, 5.886, sz * (10.539 + i * 0.87), "shell", 0, 0, -0.194);
       }
       for (const h of [7.667, 7.148, 6.837]) k.solid(steel, 0.065, 0.061, span5, side2 * 1.751, h, 0, "steel");
       for (let i = -12; i <= 12; i++) k.pole(steel, 0.041, 1.631, 1.741 * side2, 6.886, i * 1.521);

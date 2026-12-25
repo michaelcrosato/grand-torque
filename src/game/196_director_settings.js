@@ -209,7 +209,7 @@ var Preferences = class {
           const content = div(p, "table");
           sections[index2].forEach((a) => {
             const row2 = div(content, "dataRow");
-            span(row2, "topic", t("control." + a));
+            span(row2, "topic", t(a === "diagnostics" ? "setting.fps" : "control." + a));
             span(row2, "key", value(a));
           });
           if (index2 === 1) div(content, "touchShiftInfo", t("control.protection"));

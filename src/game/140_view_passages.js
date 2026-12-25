@@ -37,6 +37,10 @@ var Passage = class {
     const p = this.r.at(s * this.r.dir);
     this.k.place(...this.pt(s, d, h), p.yaw + (this.r.dir < 0 ? Math.PI : 0), Math.atan(p.slope * this.r.dir));
   }
+  /** Upright, whatever the road's slope. */
+  plumb(s, d = 0) {
+    this.k.place(...this.pt(s, d, 0), this.r.at(s * this.r.dir).yaw + (this.r.dir < 0 ? Math.PI : 0));
+  }
   strip(m, n, t2, a, uv8, cast2 = true) {
     mesh(this.shell, gridGeo(n, t2, a, false, uv8), m, 0, 0, 0, cast2);
   }
@@ -53,14 +57,14 @@ var Passage = class {
       const side2 = end2 === a ? -1 : 1;
       this.strip(this.stone, 42, 1, (i, j) => this.pt(end2, radius2 * Math.cos(Math.PI * i / 42), j ? 11.86 : arch(i / 42)), (i, j) => [i * 0.135, j * 1.066]);
       this.strip(tiles2, 2, 1, (i, j) => this.pt(end2, (i - 1) * 15.89, j ? 12.55 - Math.abs(i - 1) * 0.918 : 11.46));
-      this.place(end2);
+      this.plumb(end2);
       k.solid(cream, 1.03, 0.589, 31.33, 0, 11.474, 0);
       k.solid(12281410, 1.09, 0.192, 31.41, 0, 11.793, 0);
       k.solid(14996404, 0.723, 3.004, 3.94, 0, 11.862, 0);
       k.solid(10177586, 1.144, 0.412, 4.318, 0, 13.48, 0);
       const roman = end2 === a ? "IV" : "VI";
       k.decal("year" + roman, 384, 192, (g, w, h) => clubText(g, w, h, "#8a4226", roman, false), false, 0.36);
-      k.card("year" + roman, 0.369 * side2, 12.071, 0, 3.19, 1.847, side2 > 0 ? 0 : Math.PI);
+      k.card("year" + roman, 0.385 * side2, 12.6, 0, 3.19, 1.847, side2 > 0 ? 0 : Math.PI);
     }
     for (const side2 of [-1, 1]) {
       this.strip(this.stone, 70, 1, (i, j) => this.pt(lerp(a, b, i / 70), side2 * 15.154, 6.283 + j * 5.498), (i, j) => [i * 0.26, j * 1.64]);
@@ -81,7 +85,7 @@ var Passage = class {
     for (let j = 0; j <= 10; j++) {
       const s = a + j * 10;
       for (const side2 of [-1, 1]) {
-        this.place(s, side2 * 14.481);
+        this.plumb(s, side2 * 14.481);
         k.solid(sandstone, 1.716, 10.721, 1.749, 0, 1.193, 0);
         k.solid(12822657, 2.118, 6.53, 2.131, 0, -1.887, 0);
         k.solid(cream, 2.228, 0.279, 2.221, 0, 1.448, 0);
@@ -91,7 +95,7 @@ var Passage = class {
         k.solid(slate, 0.254, 1.23, 0.241, 0, 3.73, -1.115 * side2, "steel");
         k.unit("bulb", new T57.Color(16763779).multiplyScalar(3.82), 0, 4.243, -1.291 * side2, 0.317, 0.631, 0.473, "light");
       }
-      this.place(s);
+      this.plumb(s);
       for (let i = 0; i < 34; i++) {
         const pt = (t2) => [0, arch(t2) - 0.128, Math.cos(Math.PI * t2) * 14.419];
         const color5 = i === 17 || i === 16 ? 11229755 : i % 2 === 0 ? 13809294 : 15388580;
@@ -248,7 +252,7 @@ var Passage = class {
         k.solid(slate, 1.65, 6.135, 1.98, 0, 2.446, side2 * 15.029);
         for (let j = 0; j < 8; j++) k.solid(j % 2 ? ochre : 1581611, 0.082, 0.6, 1.737, dir3 * 0.886, 0.574 + j * 0.61, side2 * 15.08, "shell", 0, 0, 0.253 * side2);
         k.solid(chalk, 1.51, 0.41, 2.66, 0, 5.843, side2 * 15.067);
-        k.solid(chalk, 4.8, 1.262, 1.24, dir3 * 2.78, 0.821, side2 * 14.44, "shell", -0.148 * side2 * dir3);
+        k.solid(chalk, 4.8, 3.65, 1.24, dir3 * 2.78, -0.373, side2 * 14.44, "shell", -0.148 * side2 * dir3);
         k.solid(steel, 0.556, 0.617, 0.457, dir3 * 0.938, 9.67, side2 * 6.19, "steel");
         k.solid(cream, 0.537, 0.269, 0.412, dir3 * 1.047, 9.76, side2 * 6.19, "light");
       }

@@ -4,7 +4,7 @@ function weatherAt(type, s) {
   return { rain: table(curve, s, 1), cloud: table(curve, s, 2), wet: table(curve, s, 3) };
 }
 function recommended(water) {
-  return water > 0.51 ? "wet" : water > 0.24 ? "road" : "sport";
+  return water > 0.51 ? "wet" : "sport";
 }
 var Water = class {
   n;

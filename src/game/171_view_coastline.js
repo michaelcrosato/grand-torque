@@ -1,4 +1,8 @@
 // src/view/coastline.ts
+/** Where a wall holds the road up above the water, on the course's own metres. */
+function seaWalls(track) {
+  return track.id === "ridge" ? [[242, 559], [1280, 1757]] : [[242, 559]];
+}
 var Coastline = class {
   constructor(root, track, land, fast, crag) {
     this.track = track;
@@ -79,10 +83,7 @@ var Coastline = class {
     dock.position.set(134.5, 0, 120.9);
     dock.rotation.y = -Math.PI / 2;
     this.surf(root, fast);
-    this.wall(root, track, 242, 559, fast);
-    if (track.id === "ridge") {
-      this.wall(root, track, 1280, 1757, fast);
-    }
+    for (const [from, to] of seaWalls(track)) this.wall(root, track, from, to, fast);
   }
   track;
   crag;

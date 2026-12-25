@@ -158,7 +158,7 @@ class SeatedVR {
     else this.g.notify(this.error, 7);
   }
   async begin(session) {
-    const g = this.g, { r } = g.view, { xr } = r;
+    const g = this.g, { r } = g.view, { xr } = r, { loading } = this;
     if (window.boot.failed || this.session) return void session.end().catch(() => {});
     this.session = session;
     this.clock.wear(true);
@@ -194,7 +194,8 @@ class SeatedVR {
     this.hands.driving = true;
     this.shade = 1;
     el("ui").hidden = true;
-    if (!this.loading) this.arrive();
+    // Whatever was being put together as they came in leads on by itself.
+    if (!loading) this.arrive();
   }
   /** What a player finds as the garage lights up: the race they left, or the menu. */
   arrive() {
@@ -237,10 +238,10 @@ class SeatedVR {
     if (window.boot.failed) return;
     el("ui").hidden = window.boot.noui;
     this.keep();
-    if (this.loading) return;
-    this.halted = ["live", "pause"].includes(g.phase) && !g.world.over;
     g.sound.stopMotors();
     g.sound.pause(true);
+    if (this.loading) return;
+    this.halted = ["live", "pause"].includes(g.phase) && !g.world.over;
     window.boot.activity("pause");
     this.page();
   }
@@ -474,6 +475,7 @@ class SeatedVR {
     }
   }
   faults = 0;
+  quiet = 0;
   /** The first grid's card is up while the driver is waited for, and makes room for the menu when they pause. */
   card(on) {
     if (on === this.carded) return;
@@ -568,11 +570,19 @@ class SeatedVR {
       return;
     }
     if (!m.open) return;
+    if (now < this.quiet) {
+      // A stick that's still pushed counts from its next push.
+      for (const h of [l, r]) {
+        this.hands.flick(h, now);
+        h.next = Infinity;
+      }
+      return;
+    }
     if (hit2(handBit.high) || hit2(handBit.menu)) return g.action("back", -1, "xr");
     if (hit2(handBit.low)) return g.action("ok", -1, "xr");
     const way = this.hands.flick(l, now, true) || this.hands.flick(r, now, true);
     if (way) {
-      m.hovered = null;
+      m.rest(now);
       return g.action({ "-1": "up", 1: "down", "-2": "left", 2: "right" }[way], -1, "xr");
     }
     m.point(now, this.hands);
@@ -594,7 +604,11 @@ class SeatedVR {
     hands.drive(now, dt, this.waiting || g.count < 0);
     if (!this.waiting && this.settle === 0) g.advance(dt);
     g.physics = performance.now() - before;
-    if (g.phase !== "live") return;
+    if (g.phase !== "live") {
+      // It's over, and the hands are still driving: none of that is an answer to the menu.
+      this.quiet = now + 700;
+      return;
+    }
     if (!hands.steered && hands.live && !this.taught && g.world.time > 2.2 && g.player.speed > 3) {
       this.taught = true;
       this.menu.tell(t("vr.hold"), 6, () => g.phase === "live" && !hands.steered);
@@ -634,7 +648,7 @@ class SeatedVR {
   /** Bare hands, a gaze or a tap: they point and choose, on headsets that work that way. */
   tap(e2) {
     const { left: l, right: r } = this.hands, s = e2.inputSource;
-    if (!this.menu?.open || !this.here || this.loading || (s === l.source || s === r.source) && s.gamepad) return;
+    if (!this.menu?.open || !this.here || this.loading || performance.now() < this.quiet || (s === l.source || s === r.source) && s.gamepad) return;
     if (this.waiting && this.g.phase === "live") return this.go();
     const pose = e2.frame.getPose(s.targetRaySpace, this.g.view.r.xr.getReferenceSpace());
     if (!pose) return;

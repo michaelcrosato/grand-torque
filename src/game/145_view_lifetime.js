@@ -4,17 +4,20 @@ function ownDraws(renderer) {
   if (globalThis.__matrixFast && !globalThis.__torqueVR) oneSky(renderer);
   shareBuilds(renderer);
   recordDraws(renderer);
-  const cache = renderer._objects;
+  const { _objects: cache, _nodes: nodes } = renderer;
   if (!cache?.createRenderObject) return;
   const create = cache.createRenderObject;
   cache.createRenderObject = function(...args) {
     const draw = create.apply(this, args);
-    if (draw.material.isShadowPassMaterial) {
+    // Materials that outlive what's drawn with them would hold on to every car there ever was.
+    const rig = draw.object instanceof Rig;
+    if (draw.material.isShadowPassMaterial || rig) {
       const geo = draw.geometry, release = draw.onDispose;
       let active = true;
       const retire = () => {
         queueMicrotask(() => {
-          if (active) draw.dispose();
+          // The last one with its shader stays: the next car would have to have it written again.
+          if (active && (!rig || nodes.get(draw).nodeBuilderState?.usedTimes > 1)) draw.dispose();
         });
       };
       geo.addEventListener("dispose", retire);

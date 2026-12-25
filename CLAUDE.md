@@ -25,13 +25,13 @@ whole game in one page.
 
 ## Checks
 
-Run what your change can break. `rivals.mjs`, `flows.mjs` and `bare-looks.mjs` need no browser.
+Run what your change can break. `rivals.mjs`, `flows.mjs`, `bare-vr.mjs` and `bare-looks.mjs` need no browser.
 
 | Changed | Run |
 |---|---|
 | Rivals, physics, courses | `node bench/rivals.mjs`: no pile-ups, every rival finishes |
 | Rules, laps, driving tests | `node bench/rules.mjs` |
-| VR | `node bench/vr.mjs --part hands`, then `visit`, `menus` and `events`; they can run at the same time |
+| VR | `node bench/vr.mjs --part hands`, then `visit`, `menus` and `events`; they can run at the same time. Without a browser: `node bench/bare-vr.mjs` |
 | Materials, lights, meshes | `node bench/shaders.mjs out/source.html desktop --audit --race`: 0 may differ |
 | Menus, texts, anything a screen shows | `node bench/flows.mjs out/source.html`: opens every menu, races, a rainy first race, split screen |
 | Looks | `node bench/looks.mjs --page before=old.html --page after=out/source.html`, or `bare-looks.mjs` with the same options |

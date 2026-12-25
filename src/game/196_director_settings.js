@@ -183,7 +183,7 @@ var Preferences = class {
   controls(back, index2 = 0) {
     this.rebuild = () => this.controls(back, index2);
     const touch = this.input.device === "touch", coast = touch && this.settings.throttle;
-    const sections = [["steer", "gas", ...coast ? ["coast"] : [], "brake", "hand", "up", "down"], ["camera", "rear", "look", "hud", "pit", "reset", "pause", "diagnostics"]];
+    const sections = [["steer", "gas", ...coast ? ["coast"] : [], "brake", "hand", "up", "down"], this.input.xr?.met && this.input.xr.driving ? ["pit", "reset", "pause"] : ["camera", "rear", "look", "hud", "pit", "reset", "pause", "diagnostics"]];
     const value = (a) => {
       if (!touch) return glyph(a);
       if (a === "gas" && coast) return t("control.touchauto");

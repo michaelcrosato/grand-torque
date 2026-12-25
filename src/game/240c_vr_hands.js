@@ -213,6 +213,11 @@ class VRHands {
   /** Until when a trigger that was already pulled as the race went on is still that pull, and not the gas or the brake. */
   gasHeld = 0;
   brakeHeld = 0;
+  /** The buttons of the handbrake and the reset were down as the race went on: they were meant for the menu. */
+  handHeld = false;
+  resetHeld = false;
+  /** When both controllers were last awake. */
+  paired = -Infinity;
   /** Whether the player has found out how to steer. */
   steered = false;
   pair = [this.left, this.right];
@@ -231,6 +236,10 @@ class VRHands {
     const until = performance.now() + 350;
     this.gasHeld = this.right.trigger > 0.1 ? until : 0;
     this.brakeHeld = this.left.trigger > 0.1 ? until : 0;
+    this.handHeld = this.right.down(handBit.low);
+    this.resetHeld = this.left.down(handBit.high);
+    // Hands go elsewhere while a menu is up. Whoever still squeezes takes the wheel anew, as it stands, from where they are then.
+    this.wheel.let();
   }
   read(out, consume) {
     Object.assign(out, this.command);
@@ -252,6 +261,7 @@ class VRHands {
       h.locate(frame2, space, origin, dt);
     }
     if (this.here) this.met = true;
+    if (this.pair.every((h) => h.here && !h.bare)) this.paired = now;
     // The menu's foot says what the buttons do, if there are any.
     if (this.here !== this.shown) {
       this.shown = this.here;
@@ -260,6 +270,8 @@ class VRHands {
     if (this.pair.some((h) => h.edge || h.trigger > 0.15 || Math.hypot(h.x, h.y) > 0.35)) this.driving = true;
     if (this.right.trigger < 0.06 || now > this.gasHeld) this.gasHeld = 0;
     if (this.left.trigger < 0.06 || now > this.brakeHeld) this.brakeHeld = 0;
+    this.handHeld &&= this.right.down(handBit.low);
+    this.resetHeld &&= this.left.down(handBit.high);
   }
   /** Turns what the hands do into driving. `still`: on the grid, before anything moves. */
   drive(now, dt, still) {
@@ -289,8 +301,8 @@ class VRHands {
     }
     o.gas = this.gasHeld ? 0 : clamp((r.trigger - 0.06) / 0.9);
     o.brake = this.brakeHeld ? 0 : clamp((l.trigger - 0.06) / 0.9);
-    o.hand = r.down(handBit.low);
-    o.reset = !still && l.down(handBit.high);
+    o.hand = r.down(handBit.low) && !this.handHeld;
+    o.reset = !still && l.down(handBit.high) && !this.resetHeld;
     if (still || busy) {
       o.hand = false;
       return;

@@ -82,7 +82,8 @@ class VRPen {
     // Too long for its place: smaller first, then narrower.
     const wide = c.measureText(s).width;
     if (wide > most) this.face(Math.max(size4 * 0.74, size4 * most / wide), weight, italic);
-    c.direction = dir;
+    // A time or a gap keeps its sign in front.
+    c.direction = rtl && !/[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]/.test(s) ? "ltr" : dir;
     c.textBaseline = "middle";
     c.textAlign = align === "center" ? "center" : align === "end" !== rtl ? "right" : "left";
     c.fillStyle = color5;
@@ -319,6 +320,9 @@ class VRMenu {
   hovered = null;
   hand = null;
   drag = null;
+  /** Where the pointer was as the stick moved through the lines. Until it's pointed elsewhere, the stick has the say. */
+  resting = null;
+  spot = null;
   said = { text: "", until: 0 };
   get open() { return !!(this.plate || this.menu.panel); }
   /** `stays`: whether it's still true. */
@@ -335,8 +339,12 @@ class VRMenu {
     this.plate = plate;
     this.stale = true;
   }
+  rest(now) {
+    this.hovered = null;
+    this.resting = { spot: this.spot, until: now + 900 };
+  }
   close() {
-    this.hovered = this.drag = null;
+    this.hovered = this.drag = this.resting = this.spot = null;
     this.list.mesh.visible = this.sheet.mesh.visible = false;
   }
   /** `far`: how far off the boards stand. `aside`: to the left and right of what there is to see, or in the middle of it. */
@@ -408,10 +416,15 @@ class VRMenu {
         zone(w - 170, 16, 170, 82, { press: () => m.action("back") });
       }
     }
-    const foot = this.vr.hands.here ? 58 : 26, detail = m.detail?.textContent.trim() ?? "", about2 = detail ? Math.min(4, pen.lines(detail, w - 92, 25, 500).length) * 33 + 22 : 0;
-    const rowH = 63, step6 = rowH + 5, room = Math.max(3, Math.floor((pen.h - y - about2 - foot - 30) / step6)), count2 = this.shown = Math.min(all.length, room);
-    if (m.index < this.top + 1) this.top = m.index - 1;
-    if (m.index > this.top + count2 - 2) this.top = m.index - count2 + 2;
+    const foot = this.vr.hands.here ? 58 : 26, detail = m.detail?.textContent.trim() ?? "", tall = (s) => s ? Math.min(4, pen.lines(s, w - 92, 25, 500).length) * 33 + 22 : 0, about2 = tall(detail);
+    // Room for the longest of the notes, so that the list is as long whichever line is chosen.
+    if (this.notes?.panel !== p) this.notes = { panel: p, tall: Math.max(0, ...p.choices.map(({ detail: s = p.info }) => tall(typeof s === "function" ? s() : s))) };
+    const rowH = 63, step6 = rowH + 5, room = Math.max(3, Math.floor((pen.h - y - Math.max(about2, this.notes.tall) - foot - 30) / step6)), count2 = this.shown = Math.min(all.length, room);
+    // The list goes along with the stick, a line ahead of it. It never moves away under a pointer.
+    if (this.hovered !== m.index || m.index < this.top || m.index >= this.top + count2) {
+      if (m.index < this.top + 1) this.top = m.index - 1;
+      if (m.index > this.top + count2 - 2) this.top = m.index - count2 + 2;
+    }
     this.top = clamp(this.top, 0, all.length - count2);
     for (let i = this.top; i < this.top + count2; i++) {
       const item = all[i], on = i === m.index, muted = item.classList.contains("muted"), mid2 = y + rowH / 2, x = 22, wide = w - 44;
@@ -518,7 +531,7 @@ class VRMenu {
     this.beam.visible = on;
     this.dot.visible = false;
     if (!on) return;
-    const hit2 = this.touch(h.from, h.along), far = hit2 ? hit2.far : this.list.mesh.scale.x * 1.1;
+    const hit2 = this.spot = this.touch(h.from, h.along), far = hit2 ? hit2.far : this.list.mesh.scale.x * 1.1;
     this.beam.position.copy(h.from);
     this.beam.quaternion.setFromUnitVectors(vrSpot.set(0, 0, -1), h.along);
     this.beam.scale.z = far;
@@ -537,6 +550,16 @@ class VRMenu {
         if (at3) this.drag.set(at3.x);
       }
       return;
+    }
+    if (this.resting) {
+      const o = this.resting, pull = h.hit(handBit.trigger);
+      // A hand shakes as its thumb pushes the stick.
+      if (o.until && now > o.until) Object.assign(o, { spot: hit2, until: 0 });
+      if (!hit2 || hit2.board === o.spot?.board && Math.hypot(hit2.x - o.spot.x, hit2.y - o.spot.y) < (o.until && !pull ? 70 : 28)) {
+        if (pull) this.vr.g.action("ok", -1, "xr");
+        return;
+      }
+      this.resting = null;
     }
     const zone = hit2?.board.zone(hit2.x, hit2.y), row2 = zone?.row ?? null;
     if (row2 !== this.hovered) {
@@ -633,8 +656,9 @@ class VRDash {
   /** What the driver should know now, if anything. */
   word(vr, w, c) {
     const a = c.timing, j = c.service, track = w.track, now = performance.now();
-    // Asleep, put down, or bare hands in their place: none of those can drive.
-    if (vr.hands.driving && !vr.hands.pair.some((h) => h.here && !h.bare)) return t("vr.wake");
+    // Asleep, put down, or bare hands in their place: none of those can drive. With one of two gone, so is a pedal.
+    const awake = vr.hands.pair.filter((h) => h.here && !h.bare).length;
+    if (vr.hands.driving && (!awake || awake < 2 && now - vr.hands.paired < 8000)) return t("vr.wake");
     if (a.finish >= 0) return t("hud.over");
     if (c.reset > 0) return t("hud.resetting");
     if (a.wrong > 0.8) return t("hud.wrong");
@@ -666,7 +690,7 @@ class VRDash {
     try {
       testHUD(quiet, w, c, { count: 1 });
     } catch {}
-    return said.slice(1, 3).filter(Boolean).join("   ·   ") || t("goal." + w.goal.test.id);
+    return said.slice(1, 3).filter(Boolean).map((s) => dir === "rtl" ? "\u2068" + s + "\u2069" : s).join("   ·   ") || t("goal." + w.goal.test.id);
   }
 }
 

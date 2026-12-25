@@ -218,6 +218,7 @@ var Game = class {
     if (this.studio.active && !this.studio.editing || ["tests", "shutter", "tour", "tourbrief", "tuning"].includes(menu.name)) menu.refresh();
     if (["testbrief", "assessment", "join"].includes(menu.name)) menu.panel?.custom?.(menu.body);
     this.menu.prompts();
+    this.menu.hold();
     if (this.phase === "live" && this.local.active) this.local.controls();
     else this.touch.set(this.phase === "live" && !this.vr.active, this.world);
   }
@@ -753,7 +754,8 @@ var Game = class {
   }
   /** Nobody touches the screen while driving with a gamepad, or watching: it mustn't go dark for that. */
   watched() {
-    const on = !document.hidden && (this.playing || this.phase === "replay" && !!this.review.film?.playing);
+    if (!this.playing || this.world.cars.some((c) => c.entry.seat >= 0 && c.active && c.speed > 0.5)) this.moved = this.time;
+    const on = !document.hidden && (this.playing && this.time - this.moved < 300 || this.phase === "replay" && !!this.review.film?.playing);
     if (this.vigil?.released) this.vigil = void 0;
     if (on === !!this.vigil || !navigator.wakeLock) return;
     if (!on) {
@@ -766,6 +768,8 @@ var Game = class {
     navigator.wakeLock.request("screen").then((lock) => this.vigil = lock, () => {});
   }
   vigil;
+  /** When a player's car last moved, by `time`. */
+  moved = 0;
   tick = (now, frame) => {
     // Animation.start invokes its callback once without a timestamp on session end.
     if (window.boot.failed || !Number.isFinite(now)) return;

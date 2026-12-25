@@ -111,8 +111,9 @@ var View = class {
     this.width = Math.max(1, document.documentElement.clientWidth || innerWidth);
     this.height = Math.max(1, document.documentElement.clientHeight || innerHeight);
     this.aspect = this.width / this.height;
-    this.r.setPixelRatio(globalThis.__torqueGraphics.ratio(this.width, this.height));
-    this.r.setSize(this.width, this.height, false);
+    // Even a page that's zoomed out and folded away has a picture of one pixel.
+    const ratio2 = Math.max(globalThis.__torqueGraphics.ratio(this.width, this.height), 1.01 / Math.min(this.width, this.height));
+    this.r.setDrawingBufferSize(this.width, this.height, ratio2);
     // A picture that stands still is gone with its old size.
     this.redraw = true;
     this.camera.aspect = this.aspect;

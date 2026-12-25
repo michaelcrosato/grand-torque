@@ -464,6 +464,19 @@ var Samples3 = class {
   serial = -1;
   lagX = 0;
   lagZ = 0;
+  /** By how many ticks its driver's clock is ahead of this page's: whose page was loaded again starts anew. */
+  ahead = 0;
+  /** A row's tick by this page's clock; `sent` is when it left, by the same clock. */
+  at(tick, sent, limit) {
+    const at3 = tick - this.ahead, far = 2 * HZ;
+    if (at3 > limit || at3 < this.latest - far) {
+      const ahead = Math.round(tick - sent * 0.12);
+      this.ahead = Math.abs(ahead) < far ? 0 : ahead;
+      this.frames = [];
+      this.latest = -1;
+    }
+    return tick - this.ahead;
+  }
   receive(tick, row2, now) {
     if (tick <= this.latest) return false;
     const q2 = decodePose(this.w, this.c, row2);

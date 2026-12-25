@@ -20,10 +20,10 @@ const arg = (name, or) => { const i = process.argv.indexOf('--' + name); return 
 if (arg('icd')) process.env.VK_ICD_FILENAMES = process.env.VK_DRIVER_FILES = arg('icd');
 const mode = arg('mode', 'lite'), only = arg('only')?.split(','), pixels = +arg('pixels', 847896), spots = arg('spots', '3,14,26,38,50,62').split(',').map(Number), shots = arg('shots');
 
-/** Which builder made what: scenery is marked as it goes up, so that one kind can be taken away again. */
+/** Which builder made what: scenery is marked as it goes up, so that one kind can be taken away again. Third: the same line in older builds. */
 const TAGS = [
   ['const strips = Math.ceil(t2.L / 4);', (s) => `globalThis.__made = (name) => { for (const o of root.children) o.userData.from ??= name; };\n    ${s}`],
-  ['    runoff(root, t2, field2, fast);\n', (s) => `${s}    __made("road");\n`],
+  ['    yield* runoff(root, t2, field2, fast);\n', (s) => `${s}    __made("road");\n`, '    runoff(root, t2, field2, fast);\n'],
   ['      this.quay = new Quay(root, t2, fast);\n', (s) => `${s}      __made("pits");\n`],
   ['    if (fast) mesh(root, g, ground, 0, 0, 0, false);\n    else terrainPatches(root, g, ground, n, m, 67);\n', (s) => `${s}    __made("ground");\n`],
   ['      if (level === 0) plant(root, ridge, fast, rockFace, this.scrub);\n', (s) => `${s}      __made("hillside bushes");\n`],
@@ -54,7 +54,7 @@ const PARTS = {
   'pits and grandstands': cut('pits'),
   'mountains': cut('mountains'),
   'trees and people': cut('trees', 'people', 'hillside bushes'),
-  'smoke, spray and rain': swap(['      this.fx.draw(w, this.rig.rear, i, true, true);\n', ''], ['    this.fx.draw(w, cam, i, inside);\n  }\n  frame(w', '  }\n  frame(w']),
+  'smoke, spray and rain': swap(['      this.fx.draw(w, this.rig.rear, i, true, true);\n', ''], ['    this.fx.draw(w, cam, i, inside, false, !mirror);\n  }\n  frame(w', '  }\n  frame(w']),
   'waves': { run: () => { const p = pitwall.view.road.coast.sea.plane, T = pitwall.__three; p.material = new T.MeshBasicMaterial({ color: 0x3f7d90 }); } },
   'clouds': { run: () => { const v = pitwall.view, T = pitwall.__three, N = pitwall.__tsl, m = new T.MeshBasicNodeMaterial({ side: T.BackSide, fog: false, toneMapped: false, depthWrite: false }), a = v.light.air, ray = N.normalize(N.positionWorld.sub(N.cameraPosition)); m.colorNode = N.mix(a.haze, a.zenith, N.smoothstep(0, 0.6, ray.y)); v.light.sky.material = m; } },
   'fine road surface': { run: () => { const v = pitwall.view, T = pitwall.__three; for (const o of v.road.wetPavement) { const map = o.material.map; o.material = new T.MeshLambertMaterial({ map }); } } },
@@ -62,7 +62,7 @@ const PARTS = {
   'shine on the scenery': swap(['  const m = new T64S.MeshStandardNodeMaterial({ side: side2 });\n', '  const m = new T64S.MeshLambertNodeMaterial({ side: side2 });\n']),
   'small things far away': swap(['const least = (globalThis.__matrixLite ? 1.3 : 0.7) * 2 * far', 'const least = (globalThis.__matrixLite ? 3.6 : 2) * 2 * far']),
   'three of the rivals': swap(['o.grid ?? e2?.grid ?? 8;', '(o.grid ?? e2?.grid ?? 8) - 3;']),
-  'your car as simple as a rival': swap(['const sig = signature(e2), high = i === this.home || !this.session && e2.seat >= 0;', 'const sig = signature(e2), high = false;']),
+  'your car as simple as a rival': swap(['    return i === this.home || !this.session && c.entry.seat >= 0;\n', '    return false;\n']),
   'every car (to see their share)': swap(['      const car2 = this.cars[i];\n      car2.root.visible = c.active;\n', '      const car2 = this.cars[i];\n      car2.root.visible = false;\n']),
   'every rival (to see their share)': swap(['      const car2 = this.cars[i];\n      car2.root.visible = c.active;\n', '      const car2 = this.cars[i];\n      car2.root.visible = c.active && !i;\n']),
   'the instruments on screen': swap(['if (!window.boot.noui && this.hud.due(this.count)) {', 'if (false) {']),
@@ -94,7 +94,7 @@ const STAMPS = () => {
 const page = path.resolve(arg('page', 'out/source.html'));
 /** The game without one part, open and at its title. */
 async function opened(name, part, file = page) {
-  const patch = (at, raw) => { if (!/^\/games\//.test(at)) return null; let text = raw.toString('utf8'); const put = (from, to) => { if (text.split(from).length !== 2) throw new Error(`${name}: not in the page once: ${from.trim().slice(0, 90)}`); text = text.replace(from, () => to); }; for (const [from, to] of TAGS) put(from, to(from)); for (const [from, to] of part.swap ?? []) put(from, to); put('window.pitwall = game;', '{ window.pitwall = game; Object.assign(game, { __three: __webgpu, __tsl }); }'); return text; };
+  const patch = (at, raw) => { if (!/^\/games\//.test(at)) return null; let text = raw.toString('utf8'); const put = (from, to) => { if (text.split(from).length !== 2) throw new Error(`${name}: not in the page once: ${from.trim().slice(0, 90)}`); text = text.replace(from, () => to); }; for (const [now, to, was] of TAGS) { const from = was && text.includes(was) ? was : now; put(from, to(from)); } for (const [from, to] of part.swap ?? []) put(from, to); put('window.pitwall = game;', '{ window.pitwall = game; Object.assign(game, { __three: __webgpu, __tsl }); }'); return text; };
   const server = await serve({ pages: { game: file }, patch }), P = PROFILES.budget, { browser, context, mark } = await open({ ...P, slow: 1 }, { cores: arg('cores', '16-23') });
   try {
     const p = await context.newPage(), errors = []; p.on('pageerror', (e) => errors.push(String(e).slice(0, 200)));

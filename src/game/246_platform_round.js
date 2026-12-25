@@ -184,19 +184,19 @@ var Round = class {
   get score() {
     return Math.max(0, Math.floor(this.home?.timing.credit || 0));
   }
-  transmit(ms2, pose4 = Math.floor(ms2 * 0.12)) {
+  transmit(ms2, pose4 = Math.floor(ms2 * 0.12), last = false) {
     if (this.ended || this.timeout || ms2 < 0 || !this.green) return;
     const data = this.ghost ? [0, this.w.over ? Math.max(this.w.tick, pose4) : this.w.tick, row(this.home, 0, true)] : this.prediction ? this.prediction.controls.packet(this.w.tick) : this.impacts.frame(snapshot(this.w, this.ack));
     const size4 = JSON.stringify(data).length;
     this.stats.maxBytes = Math.max(size4, this.stats.maxBytes);
-    if (this.hub.send(data, this.prediction ? { to: this.info.host, reliable: false } : { reliable: false })) {
+    if (this.hub.send(data, this.prediction ? { to: this.info.host, reliable: false } : { reliable: last })) {
       if (this.shared && this.info.isHost) this.lastWorld = this.w.tick;
       if (this.stats.firstSend < 0) this.stats.firstSend = ms2;
       this.stats.sent++;
       this.stats.lastSend = ms2;
     } else this.stats.dropped++;
   }
-  receive = (data, from) => {
+  receive = (data, from, { sent } = {}) => {
     if (this.ended || this.timeout || !this.started || from === this.info.me || !Number.isInteger(from)) return;
     const ms2 = this.hub.time(), limit = Math.max(0, Math.ceil(ms2 * 0.12) + 48);
     if (ms2 < -40) return;
@@ -204,7 +204,10 @@ var Round = class {
     let ok = false;
     if (this.ghost) {
       const s = this.ghosts.get(from);
-      if (s && this.active.has(from) && validGhost(data, from, s.latest, limit)) ok = s.receive(data[1], data[2], ms2);
+      if (s && this.active.has(from) && validGhost(data, from, -1, tickMax)) {
+        const at3 = s.at(data[1], sent ?? ms2, limit);
+        ok = at3 >= 0 && at3 <= limit && s.receive(at3, data[2], ms2);
+      }
     } else if (this.prediction) {
       const received = from === this.info.host ? readFrame(data, w, this.current, limit) : void 0;
       if (received) {
@@ -269,7 +272,7 @@ var Round = class {
     if (this.terminal || this.ended || !Number.isFinite(ms2) || ms2 < 0) return;
     if (this.shared) {
       if (!this.info.isHost) return;
-      if (!timeout && this.lastWorld !== this.w.tick) this.transmit(ms2);
+      if (!timeout) this.transmit(ms2, void 0, true);
       this.terminal = true;
       this.stats.results++;
       this.hub.finish(standings(this.w, this.pointsLabel, this.timeLabel));

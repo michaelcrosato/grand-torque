@@ -82,6 +82,8 @@ var Tour = class {
   };
   enter = (id) => {
     const g = this.g, p = this.p;
+    // Another tab may have got further meanwhile: then the race this menu leads to isn't open any more.
+    if (stages.indexOf(id) > p.tour || id === "final2" && !p.points.length) return this.open();
     const start2 = () => {
       if (id === "final1") p.points = [];
       const spec = enroll(g.store, id);

@@ -16,6 +16,7 @@ const argv = process.argv.slice(2);
 const opt = (name, or) => { const i = argv.lastIndexOf('--' + name); return i < 0 ? or : argv[i + 1]; };
 const flag = (name) => argv.includes('--' + name);
 const pages = Object.fromEntries(argv.flatMap((a, i) => a === '--page' ? [argv[i + 1].split(/=(.*)/s).slice(0, 2)] : []).map(([k, v]) => [k, path.resolve(v)]));
+if (!Object.keys(pages).length) pages.game = path.resolve('out/source.html');
 const names = Object.keys(pages);
 const profileNames = opt('profile', 'phone').split(',');
 const nets = opt('net', '4g').split(',');
@@ -52,7 +53,7 @@ async function reading(server, name, profile, { repeat, cpuprofile, shot }) {
         return {
           first: b.paints['first-contentful-paint'], html: Math.round(nav.responseEnd), parsed: Math.round(nav.domInteractive),
           drive: Math.round(b.drive) || null, ready: Math.round(b.ready), shown: Math.round(b.shown), boot: b.boot, long: b.long, failed: b.failed, adapters: b.adapters,
-          renderer: document.body.dataset.renderer, lite: !!window.__matrixLite, fast: !!window.__matrixFast, safe: !!window.__matrixSafe, graphics: window.__torqueGraphics && { mode: __torqueGraphics.mode, size: __torqueGraphics.size, test: __torqueGraphics.test },
+          renderer: document.body.dataset.renderer, lite: !!window.__matrixLite, fast: !!window.__matrixFast, safe: !!window.__matrixSafe, graphics: window.__torqueGraphics && { mode: __torqueGraphics.mode, size: __torqueGraphics.size, test: __torqueGraphics.tested },
           canvas: (() => { const c = document.getElementById('game'); return c && [c.width, c.height]; })(),
           resources: performance.getEntriesByType('resource').map((r) => [r.name.split('/').pop().slice(0, 60), Math.round(r.startTime), Math.round(r.responseEnd), r.transferSize]),
           heap: Math.round(performance.memory?.usedJSHeapSize / 1e6),

@@ -1,11 +1,12 @@
-/*! aihub-session 1.4.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
+/*! aihub-session 1.5.0 — AI Hub Session Protocol v1 client. Paste it into your game unmodified. */
 (function (root) {
   'use strict';
   if (root.AIHub) return;
 
-  var VERSION = '1.4.0';
+  var VERSION = '1.5.0';
   var HELLO_EVERY_MS = 500;
-  var HELLO_TIMEOUT_MS = 10000;
+  /** Unanswered hellos before the game plays alone: ten seconds of them. */
+  var HELLO_TRIES = 20;
   var PROGRESS_EVERY_MS = 1000;
   /** The hub's welcome may change these; a newer hub never needs a newer copy of this file for it. */
   var limits = { maxBytes: 16384, ratePerS: 20, burst: 40 };
@@ -168,6 +169,7 @@
   var tokens = limits.burst;
   var refilled = now();
   var probeFn = null;
+  var drawnFn = null;
   var lastProgress = -Infinity;
   var nextProgress = null;
   var progressTimer = null;
@@ -256,28 +258,31 @@
       return;
     }
     if (!welcomed || ended) return;
+    // Every field of an event reaches the game, an event this client has never heard of too.
+    var detail = {};
+    for (var k in m) if (own(m, k) && k !== 'aihub' && k !== 'type') detail[k] = m[k];
     if (m.type === 'start') {
-      goAt = now() + Number(m.in || 0);
-      emit('start', [{ in: Number(m.in || 0) }]);
+      // `posted` is when the hub's page said this, by the clock of the device both are on: a page busy just then hears
+      // it late, and its play still begins when everyone's does.
+      detail.in = Number(m.in || 0) - Math.min(Math.max(Date.now() - m.posted, 0) || 0, 5000);
+      delete detail.posted;
+      goAt = now() + detail.in;
     } else if (m.type === 'message') {
-      emit('message', [m.data, m.from]);
+      delete detail.data;
+      delete detail.from;
+      // When it was sent, on this copy's own time(); when it came, where the hub can't tell.
+      if (typeof m.sent !== 'number' || !isFinite(m.sent)) detail.sent = hub.time();
+      return emit('message', [m.data, m.from, detail]);
     } else if (m.type === 'leave') {
       hub.players = hub.players.filter(function (p) {
         return p.id !== m.id;
       });
-      emit('leave', [{ id: m.id, reason: m.reason }]);
-    } else if (m.type === 'time-up') {
-      emit('time-up', [{ graceMs: m.graceMs }]);
     } else if (m.type === 'end') {
       ended = true;
       if (progressTimer) clearTimeout(progressTimer);
-      emit('end', [{ reason: m.reason, standings: m.standings || null }]);
-    } else {
-      // An event this client has never heard of: hand it on as it came.
-      var detail = {};
-      for (var k in m) if (own(m, k) && k !== 'aihub' && k !== 'type') detail[k] = m[k];
-      emit(m.type, [detail]);
+      detail.standings = m.standings || null;
     }
+    emit(m.type, [detail]);
   }
 
   function info() {
@@ -301,10 +306,12 @@
     }
     opts = opts || {};
     root.addEventListener('message', onMessage);
-    var started = now();
+    var tries = 0;
     var hello = function () {
       if (welcomed) return;
-      if (now() - started > HELLO_TIMEOUT_MS) {
+      // Counted in hellos, not by the clock: the hub's answer waits behind a page too busy loading to hear it, and such
+      // a page is not one with no hub, however long it took.
+      if (tries++ >= HELLO_TRIES) {
         standAlone();
         warn('no hub answered; playing normally');
         done(null);
@@ -374,6 +381,7 @@
     tokens -= 1;
     var fields = { data: JSON.parse(text), reliable: opts.reliable !== false };
     if (opts.to !== undefined && opts.to !== null) fields.to = opts.to;
+    if (goAt !== null) fields.sent = Math.round(hub.time());
     post('send', fields);
     return true;
   };
@@ -462,6 +470,16 @@
     var wait = lastProgress + PROGRESS_EVERY_MS - now();
     if (wait <= 0) sendProgress();
     else if (!progressTimer) progressTimer = setTimeout(sendProgress, wait);
+  };
+
+  /** On every frame, where this copy shows a player, its own included, in the game's world. Only the harness listens. */
+  hub.drawn = function (id, x, y, z) {
+    if (drawnFn) drawnFn(id, x, y, z);
+  };
+
+  /** For the harness: fn(id, x, y, z) hears each drawn(). */
+  hub.drawnTo = function (fn) {
+    drawnFn = typeof fn === 'function' ? fn : null;
   };
 
   /** For the harness, in or out of a session: fn() → { scene, menu, world, input }, read with inspect(). */

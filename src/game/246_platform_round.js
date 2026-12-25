@@ -121,14 +121,16 @@ var Round = class {
     const w = this.w, here = this.home, h = this.info;
     const due = Math.floor(ms2 * 0.12);
     const before = performance.now();
-    const count2 = Math.min(54, Math.max(0, due - w.tick));
+    // A hidden page's clock ticks once a second, and everyone still races on this one's: it catches up in one go then.
+    const hidden = typeof document !== "undefined" && document.hidden;
+    const count2 = Math.min(hidden ? 480 : 54, Math.max(0, due - w.tick));
     this.stats.highDebt = Math.max(this.stats.highDebt, due - w.tick);
     const streaming = this.shared || this.ghost;
     if (streaming && ms2 - this.nextSend >= (this.ghost ? 55 : 80) * this.period) {
       this.nextSend = ms2;
       this.nextPose = due;
     }
-    let quota = 10;
+    let quota = hidden ? 60 : 10;
     const sendDue = () => {
       if (!streaming || ms2 < this.nextSend || quota <= 0 || this.ended || !w.over && w.tick < this.nextPose) return;
       this.transmit(ms2, this.nextPose);
@@ -163,7 +165,7 @@ var Round = class {
       }
       w.events.length = 0;
       if (w.tick >= this.nextPose) sendDue();
-      if (!quota || w.over || performance.now() - before >= 8) break;
+      if (!quota || w.over || performance.now() - before >= (hidden ? 150 : 8)) break;
     }
     this.physicsMs = performance.now() - before;
     if (this.selfReport && !this.terminal && ms2 >= this.progressAt && (!this.stats.progress || w.over || due - w.tick < 18)) {
@@ -272,7 +274,9 @@ var Round = class {
       this.stats.results++;
       const time = Math.max(1, Math.round(ms2));
       if (this.selfReport) {
-        this.hub.result(!timeout && this.home.timing.finish >= 0 ? { time } : { score: this.score });
+        const { finish } = this.home.timing;
+        // The moment the line was crossed, not the one this page came to say so.
+        this.hub.result(!timeout && finish >= 0 ? { time: clamp(Math.round(finish * 1e3), 1, time) } : { score: this.score });
       } else {
         this.hub.result({ won: !timeout && !!this.w.goal?.won, time });
       }

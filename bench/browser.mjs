@@ -1,7 +1,7 @@
 /** The browsers the benchmark opens: this computer as itself, and stand-ins for phones and an iPad. */
 import { createRequire } from 'node:module';
 import { chmodSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpus, tmpdir } from 'node:os';
 import path from 'node:path';
 import { beside } from './beside.mjs';
 
@@ -33,14 +33,17 @@ export const PROFILES = {
 };
 export const NETS = { none: {}, home: { mbps: 50, rtt: 30 }, '4g': { mbps: 12, rtt: 70 }, weak: { mbps: 4, rtt: 120 }, slow: { mbps: 1.6, rtt: 150 } };
 
+// The cores named above are one computer's slow ones: a smaller computer uses what it has.
+const pinned = (cores) => (cores && Number(cores.split('-')[1]) < cpus().length ? cores : `0-${cpus().length - 1}`);
+
 const wrapper = path.join(WORK, 'pinned-chrome.sh');
-writeFileSync(wrapper, `#!/bin/sh\nexec taskset -c "\${BENCH_CORES:-0-31}" "${chromium.executablePath().replace(/chromium-(\d+)\/chrome-linux64\/chrome$/, 'chromium_headless_shell-$1/chrome-headless-shell-linux64/chrome-headless-shell')}" "$@"\n`);
+writeFileSync(wrapper, `#!/bin/sh\nexec taskset -c "\${BENCH_CORES:-0}" "${chromium.executablePath().replace(/chromium-(\d+)\/chrome-linux64\/chrome$/, 'chromium_headless_shell-$1/chrome-headless-shell-linux64/chrome-headless-shell')}" "$@"\n`);
 chmodSync(wrapper, 0o755);
 
 let opened = 0;
 export async function open(profile, { args = [], cores = profile.cores, gpu = GPU } = {}) {
   const mark = `--bench-mark=${process.pid}-${opened++}`;
-  const browser = await chromium.launch({ executablePath: wrapper, args: [...gpu, ...args, mark], env: { ...process.env, BENCH_CORES: cores || '0-31' } });
+  const browser = await chromium.launch({ executablePath: wrapper, args: [...gpu, ...args, mark], env: { ...process.env, BENCH_CORES: pinned(cores) } });
   const context = await newContext(browser, profile);
   return { browser, context, mark };
 }

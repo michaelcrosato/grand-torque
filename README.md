@@ -177,7 +177,7 @@ thread. `src/page/graphics.js` goes by that, not by the browser's name and core 
 
 The result is kept for 45 days for that screen. A player's own choice in Settings always wins; choosing Automatic there
 tests again. The WebGPU device it opens is the one the game then uses. It never holds loading up for more than 0.9 s,
-not at all on phones, and a device it once crashed on is left alone. Hub sessions keep the old rule, so that everyone in
+not at all on phones, and a device whose browser didn't survive it twice is left alone. Hub sessions keep the old rule, so that everyone in
 a race starts alike. While racing, `195b_view_pace.js` is the second opinion: if frames still come late because of the
 graphics chip, the 3D picture shrinks a little, and the game remembers it.
 
@@ -239,7 +239,9 @@ They use Playwright from my-game-audio and 52in1's library shelf, checked out be
 | `looks.mjs` | The same moments in both, compared pixel by pixel |
 | `vr.mjs` | A whole visit with a headset on, in Meta's emulator (`headset.mjs`): the controls, every menu and event, leaving at bad moments, standstills, memory |
 | `rules.mjs` | Races and lessons driven through the simulation: laps on the grass count, resets cost nothing, rivals get to the flag |
-| `rivals.mjs` | Hundreds of races without drawing them, a second each: pile-ups, cars held up, knocks |
+| `bare-looks.mjs` | The same without a browser or a graphics card: the game in Node, drawn by Chrome's WebGPU code (`bare.mjs`). Slow with full graphics: minutes a picture on a processor |
+| `flows.mjs` | The same way, a player's paths: every menu, race after race, the rainy first race, lessons, split screen |
+| `rivals.mjs` | 117 races without drawing them, a second each: pile-ups, cars held up, knocks |
 | `without.mjs` | What each part of the picture costs a weak device, by leaving it out |
 | `engines.mjs` | Safari's and Firefox's engines: menu, race, and what the shakedown makes of them |
 | `shaders.mjs`, `draws.mjs`, `textures.mjs`, `profile.mjs`, `tree.mjs`, `timeline.mjs` | Where the time goes |

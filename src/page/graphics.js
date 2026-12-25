@@ -93,7 +93,11 @@
     // Twice at most, should the browser not survive it.
     if (tries > 1) return;
     store({ version, screen: screenSize, at: Date.now(), tries: tries + 1 });
+    // Whoever leaves or reloads meanwhile did that themselves: it doesn't count.
+    const left = () => store({ version, screen: screenSize, at: Date.now(), tries });
+    globalThis.addEventListener?.("pagehide", left);
     const result = await globalThis.__torqueShakedown.run({ processor: !autoLite, within: autoLite ? 90 : 160, enough: (r) => judge(r).top });
+    globalThis.removeEventListener?.("pagehide", left);
     if (!result) return;
     const { shapes, paint, thread, gpu, api, took } = result, short = (n) => Number(n.toPrecision(3)), { top, ...choice } = judge(result);
     tested = { version, screen: screenSize, at: Date.now(), ...choice, shapes: short(shapes), paint: short(paint), thread: short(thread), gpu, api, took };

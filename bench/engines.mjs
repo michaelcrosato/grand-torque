@@ -12,6 +12,8 @@ import { serve } from './server.mjs';
 const all = (k) => process.argv.flatMap((a, i, list) => (a === `--${k}` ? [list[i + 1]] : []));
 const kinds = createRequire(import.meta.url)(process.env.PLAYWRIGHT || beside('my-game-audio/node_modules/playwright-core'));
 const pages = Object.fromEntries(all('page').map((p) => { const i = p.indexOf('='); return [p.slice(0, i), path.resolve(p.slice(i + 1))]; }));
+if (!Object.keys(pages).length) pages.game = path.resolve('out/source.html');
+let bad = 0;
 const dir = all('dir')[0]; if (dir) mkdirSync(dir, { recursive: true });
 const server = await serve({ pages });
 for (const engine of (all('engines')[0] ?? 'webkit,firefox').split(',')) for (const phone of [true, false]) for (const name of Object.keys(pages)) {
@@ -36,9 +38,11 @@ for (const engine of (all('engines')[0] ?? 'webkit,firefox').split(',')) for (co
       await p.evaluate(() => { pitwall.view.cameraMode = 'cockpit'; }); await p.waitForTimeout(2500);
       if (dir) await p.screenshot({ path: `${dir}/${engine}-${phone ? 'phone' : 'desktop'}-${name}-race.png` });
     }
+    if (state.failed || !race || /FAILED/.test(race)) bad++;
     console.log(at, `menu and race ready ${menu} s`, JSON.stringify(state), race);
-  } catch (e) { console.log(at, 'STOPPED', String(e).split('\n')[0].slice(0, 220)); }
+  } catch (e) { bad++; console.log(at, 'STOPPED', String(e).split('\n')[0].slice(0, 220)); }
   for (const s of [...said].slice(0, 5)) console.log('      ', s);
+  if ([...said].some((s) => s.startsWith('page error'))) bad++;
   await browser?.close();
 }
-server.close();
+server.close(); process.exit(bad ? 1 : 0);

@@ -7,7 +7,7 @@ works, what was measured and why things are as they are: read the section you're
 
 - **Change `src/`, never what the build writes** (`out/`), and never 52in1's copy: the next build would undo it.
 - **All of `src/game/` shares one scope,** joined in file-name order. Every top-level name must be new, so search for it
-  first: the build doesn't notice a second `var` or `function`.
+  first: `build.mjs` refuses a second one.
 - **A casual player shouldn't notice an optimization:** not in how the game looks, feels or plays.
 - **VR is one visit.** Menus, loading, races, results and quitting a race all happen in the headset. Only Leave VR or the
   headset itself ends it. Letting go of the wheel never pauses.
@@ -25,7 +25,7 @@ whole game in one page.
 
 ## Checks
 
-Run what your change can break. `rivals.mjs` needs no browser.
+Run what your change can break. `rivals.mjs`, `flows.mjs` and `bare-looks.mjs` need no browser.
 
 | Changed | Run |
 |---|---|
@@ -33,10 +33,13 @@ Run what your change can break. `rivals.mjs` needs no browser.
 | Rules, laps, driving tests | `node bench/rules.mjs` |
 | VR | `node bench/vr.mjs --part hands`, then `visit`, `menus` and `events`; they can run at the same time |
 | Materials, lights, meshes | `node bench/shaders.mjs out/source.html desktop --audit --race`: 0 may differ |
-| Looks | `node bench/looks.mjs --page before=old.html --page after=out/source.html` |
+| Menus, texts, anything a screen shows | `node bench/flows.mjs out/source.html`: opens every menu, races, a rainy first race, split screen |
+| Looks | `node bench/looks.mjs --page before=old.html --page after=out/source.html`, or `bare-looks.mjs` with the same options |
 | Speed | `node bench/without.mjs --versus --against old.html --only "as it is"`: two builds taking turns, right on a busy computer too |
 | Loading, start-up | `node bench/load.mjs` and `node bench/engines.mjs` (Safari's and Firefox's engines) |
 
+- `flows.mjs` and `bare-looks.mjs` run the whole game in Node, on Linux with `mesa-vulkan-drivers` (or a real driver) and
+  `BARE=` a folder with npm's `webgpu`, `jsdom` and `@napi-rs/canvas`. They can't show CSS, sound, WebGL or VR.
 - The browser checks use 52in1 and my-game-audio, checked out beside this folder (README, Measuring).
 - `vr.mjs` needs `iwer.js` in this folder, which isn't in git: Meta's emulator (npm `iwer`) bundled as one script, followed
   by `review-layer.js` from game-performance-log.

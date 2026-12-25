@@ -277,7 +277,7 @@ var Game = class {
     if (globalThis.__matrixFast || v.showReady || track?.id !== "coast" || track.dir !== 1) return false;
     if (this.behindAt >= 0) return true;
     const show = this.rehearsal = { stopped: false, now: ["road_view", 60, t("tools.preview"), "ready"] };
-    show.done = prepareShow(v, this.world, show).catch((error) => {
+    show.done = prepareShow(v, v.active ?? this.world, show).catch((error) => {
       if (!window.boot.failed) window.boot.fail(error);
     }).then(() => this.rehearsal = null);
     return true;
@@ -288,7 +288,9 @@ var Game = class {
   }
   /**
    * What the menu on show leads to, if the player goes on: what `race` they'd start, and which `car` they'd find in the
-   * garage. While nobody touches anything it's got ready, a step at a time.
+   * garage. While nobody touches anything it's got ready, a step at a time, and the menu's picture goes on moving. On a
+   * phone some of a course's steps would hold up that picture, and a tap, for a third of a second and more: there only the
+   * cars are got ready, and another course waits for the loading screen.
    */
   likely = null;
   ahead = null;
@@ -297,12 +299,18 @@ var Game = class {
     if (!this.likely || now - this.idle < 1200 || this.phase !== "title" && this.phase !== "club" && this.phase !== "options" || this.rest || this.rehearsal || this.films.run || this.behindAt >= 0) return;
     // Once for each time they pause: they may have chosen something else since.
     if (this.lookedAt === this.idle) return;
+    const v = this.view;
+    // The title opens with a move of the camera. Nothing may hold that up.
+    if (this.phase === "title" && v.furnished.tick < 4) return;
     this.lookedAt = this.idle;
-    const v = this.view, { race, car: car2 } = this.likely, w = makeWorld(race());
-    if (this.ahead?.w && sameField(this.ahead.w, w)) return;
+    const { race, car: car2 } = this.likely, spec = race(), here = v.road?.track;
+    const near2 = !globalThis.__matrixLite || here && here.id === spec.route && here.dir < 0 === !!spec.reverse, w = near2 && makeWorld(spec);
+    if (w && this.ahead?.w && sameField(this.ahead.w, w)) return;
     this.giveUp();
-    const wanted = !v.stocked(w, 0), ahead = this.ahead = { w: wanted ? w : null, stopped: false, now: ["road", 11, "", "cars"] };
-    if (!v.resident(w.track)) v.showReady = false;
+    const wanted = w && !v.stocked(w, 0);
+    if (!wanted && !car2) return;
+    const ahead = this.ahead = { w: wanted ? w : null, stopped: false, now: ["road", 11, "", "cars"] };
+    if (wanted && !v.resident(w.track)) v.showReady = false;
     const work = async () => {
       if (wanted) await buildRace(v, w, this.settings.shake, ahead.say, true, ahead);
       ahead.w = null;
@@ -319,7 +327,8 @@ var Game = class {
       if (this.rest === ahead) await window.boot.detail(...now2);
     };
     ahead.done = work().catch((error) => {
-      if (error !== ahead && !window.boot.failed) window.boot.fail(error);
+      // Given up, it may have stumbled over what's no longer there.
+      if (!ahead.stopped && !window.boot.failed) window.boot.fail(error);
     }).then(() => {
       if (this.rest === ahead) this.rest = null;
       if (this.ahead === ahead) this.ahead = null;
@@ -786,7 +795,7 @@ var Game = class {
     const stands = this.phase === "pause" || this.phase === "replay" && this.review.stands() || this.phase === "photo" && this.photo.stands();
     if (!stands) this.held = 0;
     this.foresee(now);
-    const still = this.ahead && now - this.idle > 600 && !this.view.redraw || this.rest && (this.next || this.phase === "title" && ++this.stills > 3 && !this.view.redraw) || this.rehearsal && !this.rehearsal.stopped ||
+    const still = this.rest && (this.next || this.phase === "title" && ++this.stills > 3 && !this.view.redraw) || this.rehearsal && !this.rehearsal.stopped ||
       // Nothing moves behind the pause menu: ten pictures a second, for the settings that change it.
       stands && !this.view.redraw && this.held++ > 3 && this.held % 6 !== 0;
     if (["title", "club", "pause", "replay", "photo"].includes(this.phase)) this.view.redraw = false;

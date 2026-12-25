@@ -150,9 +150,19 @@ var View = class {
     const c = w.cars[i], sig = signature(c.entry), high = this.drawnWell(c, i), slim = high && this.several(w);
     return (m) => m.high === high && (!slim || m.slim) && signature(m.e) === sig;
   }
-  /** On a phone a race is on: no room for a course that was got ready for another. */
+  /** On a phone the course before goes before another is built: there's no room for both. Only behind the loading screen. */
+  makeRoom(w) {
+    if (!globalThis.__matrixLite || this.resident(w.track)) return;
+    this.furnished?.dropSpare();
+    this.road?.dispose();
+    this.road?.root.removeFromParent();
+    this.road = null;
+  }
+  /** On a phone a race is on: no room for what was got ready or kept for another. */
   spareCourse(w) {
     if (!globalThis.__matrixLite) return;
+    this.furnished?.dropSpare();
+    idlePrints.clear();
     if (this.pending?.track !== w.track) this.cancelPrepare();
     if (this.previous?.track !== w.track) {
       this.previous?.dispose();
@@ -254,7 +264,7 @@ var View = class {
   due = 0;
   retain(old) {
     this.parked = [];
-    let units = 0;
+    let units = 0, full = 0;
     const most = Math.max(this.due, globalThis.__matrixLite ? 10 : this.session ? 18 : 34);
     for (const car2 of old) {
       car2.root.removeFromParent();
@@ -265,7 +275,10 @@ var View = class {
         m.needsUpdate = true;
       }
       const cost = car2.high ? 3 : 1;
-      if (units + cost <= most && (this.session || !car2.e.ghost)) {
+      // One that's drawn in full takes ten megabytes: on a phone the last two of them stay.
+      const room = !car2.high || !globalThis.__matrixLite || this.due || full < 2;
+      if (room && units + cost <= most && (this.session || !car2.e.ghost)) {
+        full += +car2.high;
         this.parked.push(car2);
         units += cost;
       } else {

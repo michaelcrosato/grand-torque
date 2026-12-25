@@ -59,7 +59,7 @@ function gates(w, c, old, dt = DT, metres = dt * c.speed) {
     if (a.finish >= 0) break;
   }
   a.credit = clamp(c.s, a.gateS, Math.max(a.gateS, nextGate(c, r) - 1e-3));
-  if (Math.abs(c.d) < c.p.half - 1.1 && Math.abs(angle(c.yaw - c.p.yaw)) < 0.55 && c.speed > 0.9 && !c.shield && c.service.state === "out" && delta >= 0) {
+  if (Math.abs(c.d) < c.p.half - 1.1 && Math.abs(angle(c.yaw - c.p.yaw)) < 0.55 && c.speed > 0.9 && !c.shield && !guided(c) && delta >= 0) {
     a.safe = Math.min(c.s, a.credit);
   }
 }

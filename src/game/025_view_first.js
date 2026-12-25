@@ -86,6 +86,12 @@ async function introduce(view, chosen, { loose = [], progress, eyes, say }) {
     type: T2.HalfFloatType, colorSpace: T2.LinearSRGBColorSpace, samples
   }));
   const jobs = [], shadow = view.light.light.shadow;
+  const settle = () => {
+    const done = Promise.all(jobs).finally(() => targets.forEach((target) => target.dispose()));
+    done.catch(() => {});
+    // Wrapped, so that awaiting brew() waits for the work done here and not for the graphics card's.
+    return { done };
+  };
   let step6 = 1;
   for (let i = 0, some; i < chosen.length && !window.boot.failed; i += some.length) {
     const began = performance.now();
@@ -119,13 +125,15 @@ async function introduce(view, chosen, { loose = [], progress, eyes, say }) {
     // New shaders take their time to be written, known ones hardly any.
     const took = performance.now() - began;
     step6 = took < 15 ? Math.min(24, step6 * 2) : took > 40 ? Math.max(1, step6 >> 1) : step6;
-    if (say) await say();
-    else await breathe(eyes ? 7 : 70);
+    try {
+      if (say) await say();
+      else await breathe(eyes ? 7 : 70);
+    } catch (stop) {
+      settle();
+      throw stop;
+    }
   }
-  const done = Promise.all(jobs).finally(() => targets.forEach((target) => target.dispose()));
-  done.catch(() => {});
-  // Wrapped, so that awaiting brew() waits for the work done here and not for the graphics card's.
-  return { done };
+  return settle();
 }
 async function buildRoad(v, track, from, to) {
   let step = 0;
@@ -175,7 +183,14 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
   // Of the race before, what's still there may be of use. As a whole it's gone.
   v.active = null;
   const { r, rig } = v, waits = [], place = t("course." + w.track.id);
-  const start = async () => waits.push((await brew(v, [v.scene])).done);
+  // Somebody else's race may be on by now.
+  const go = () => {
+    if (task.stopped) throw task;
+  };
+  const start = async () => {
+    waits.push((await brew(v, [v.scene])).done);
+    go();
+  };
   const own2 = async () => {
     const wait = () => say("cars", hidden ? 32 : 4, t("event.drive"), "road");
     v.setLight(w);
@@ -192,6 +207,8 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
   await say("road", 11, place, "cars");
   // Pictures on their way are worth a moment's wait: drawing them here takes longer.
   await Promise.race([globalThis.__torqueReady.fetched, new Promise((resolve) => setTimeout(resolve, 300))]);
+  go();
+  if (hidden) v.makeRoom(w);
   for (let step = 1; !v.resident(w.track); step++) {
     v.prepareCourse(w.track);
     await say("road", 11 + 21 * (1 - Math.exp(-step / 14)), place, "cars");
@@ -200,12 +217,15 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
   if (hidden) await own2();
   else await start();
   v.due = w.cars.length + 2;
-  for (const i of w.cars.keys()) {
-    const wait = () => say("cars", 33 + i * 8 / w.cars.length, t("event.drive"), "road_light");
-    await wait();
-    await inSteps(v.carSteps(w, i), wait);
+  try {
+    for (const i of w.cars.keys()) {
+      const wait = () => say("cars", 33 + i * 8 / w.cars.length, t("event.drive"), "road_light");
+      await wait();
+      await inSteps(v.carSteps(w, i), wait);
+    }
+  } finally {
+    v.due = 0;
   }
-  v.due = 0;
   v.setCars(w);
   await say("road_light", 42, place, "road_view");
   await start();
@@ -229,29 +249,27 @@ async function buildRace(v, w, skipSweep, say, hidden, task = {}) {
   try {
     v.road.quay?.update(skipSweep ? -3 : -5);
     v.compose(w, 1, 0, 0, { sweep: 0 });
-    // The first pictures from inside, behind and outside send the graphics card everything around the grid.
+    // The first pictures from outside, behind and inside send the graphics card everything around the grid, and no more
+    // than that: the rest of the course follows as it comes into sight.
     // After the first race the cars' insides and the way round them are known.
-    const brief = globalThis.__matrixLite || v.raced, modes = brief ? ["cockpit", "rear", "chase"] : ["cockpit", "bonnet", "bumper", "rear", "chase"];
-    for (const way of [1, -1]) {
-      const { x, y, z, yaw } = w.cars[0], dx2 = Math.cos(yaw) * way, dz = Math.sin(yaw) * way;
-      v.compose(w, 1, 0, 0, { direct: (cam) => {
-        cam.position.set(x - dx2 * 5, y + 2, z - dz * 5);
-        cam.lookAt(x, y + 1, z);
-        cam.fov = 75;
-      } });
-      await sendSight(v, () => say("road_view", 45, t("menu.view"), "ready"));
-    }
+    const brief = globalThis.__matrixLite || v.raced, lite = globalThis.__matrixLite;
+    // On a phone what's behind the car, or in its mirrors, comes when it's looked at: it's ten megabytes and more.
+    const modes = lite && v.raced ? [rig.mode] : ["rear", "chase", "cockpit", ...brief ? [] : ["bonnet", "bumper"]];
     for (const [i, mode] of modes.entries()) {
       await say("road_view", 45 + i, t("menu.view"), "ready");
       rig.mode = mode === "rear" ? "chase" : mode;
       rig.look.rear = mode === "rear";
       rig.reset();
+      v.compose(w, 1, 0, 0);
+      await sendSight(v, () => say("road_view", 45 + i, t("menu.view"), "ready"));
       draw(v, () => v.frame(w, 1, 0, 0));
     }
     // Then what the camera sees on its way round the grid, before the lights.
-    if (!brief && !skipSweep) for (const sweep of [0, 0.25, 0.5, 0.75, 1]) {
+    if (!skipSweep) for (const sweep of brief ? [0, 0.5, 1] : [0, 0.25, 0.5, 0.75, 1]) {
       await say("road_view", 50, t("menu.view"), "ready");
-      draw(v, () => v.frame(w, 1, 0, 0, { sweep }));
+      v.compose(w, 1, 0, 0, { sweep });
+      await sendSight(v, () => say("road_view", 50, t("menu.view"), "ready"));
+      if (!brief) draw(v, () => v.frame(w, 1, 0, 0, { sweep }));
     }
     while (catchUp()) await say("road_view", 50, t("menu.view"), "ready");
     v.raced = true;

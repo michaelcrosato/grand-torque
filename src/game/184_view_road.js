@@ -122,6 +122,7 @@ var TrackView = class {
     this.town.cloth.commit();
     yield;
     if (t2.id === "ridge") this.ridge = new Ridge(root, t2, this.land, fast, stone, trees);
+    yield;
     bluff(root, this.land, this.town, stone, fast);
     yield;
     if (probe) this.horizon = new Horizon(root, this.land, track, probe, this.coast.ferry);
@@ -176,7 +177,7 @@ var TrackView = class {
     if (this.weave && this.weave !== this.school) this.weave.dispose();
     this.horizon?.dispose();
     this.field.dispose();
-    this.atlas.dispose();
+    this.atlas?.dispose();
     destroy(this.root);
   }
 };

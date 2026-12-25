@@ -424,6 +424,10 @@ var Shelf = class {
       this.free(o, k);
     }
   }
+  clear() {
+    for (const [k, o] of this.kept) this.free(o, k);
+    this.kept.clear();
+  }
 };
 var prints = /* @__PURE__ */ new Map();
 /** Pictures that the last course or car was painted with, a few million pixels of them: the next one wants many again. */

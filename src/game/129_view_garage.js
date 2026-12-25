@@ -182,8 +182,12 @@ var Garage = class {
     } finally {
       if (!done) car2?.dispose();
     }
-    this.spare?.car.dispose();
+    this.dropSpare();
     this.spare = { id, car: car2 };
+  }
+  dropSpare() {
+    this.spare?.car.dispose();
+    this.spare = null;
   }
   *mounting(e2 = entry("sera", 0, 0)) {
     const id = this.idOf(e2);
@@ -198,6 +202,8 @@ var Garage = class {
     this.spare = this.car ? { id: this.key, car: this.car } : null;
     this.key = id;
     this.car = car2;
+    // It may have been put away while a line-up was on.
+    car2.root.visible = true;
     car2.e = structuredClone(e2);
     car2.m.paint.color.set(e2.look.paint);
     this.scene.add(this.car.root);

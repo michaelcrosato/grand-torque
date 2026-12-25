@@ -59,9 +59,9 @@ var Kit = class {
   card(key2, x, y, z, w, h, face4, pitch2 = 0, color5 = 16777215) {
     this.unit("panel", color5, x, y, z, w, h, 1, key2, rot.setFromEuler(orient.set(pitch2, Math.PI / 2 - face4, 0, "YXZ")), false);
   }
-  decal(key2, w, h, draw, lit = false, cut2 = 0, common = false) {
+  decal(key2, w, h, draw, lit = false, cut2 = 0, common = false, later = false) {
     if (this.materials.has(key2)) return;
-    const map = common ? sharedTexture(this.root, `sign/${key2}/${w}/${h}`, () => fabric(w, h, draw)) : fabric(w, h, draw);
+    const map = common ? sharedTexture(this.root, `sign/${key2}/${w}/${h}`, () => fabric(w, h, draw)) : fabric(w, h, draw, true, false, "", later);
     const props = { map, alphaTest: cut2, side: T7.DoubleSide };
     // A sign lies millimetres in front of its board. From far away the graphics chip can't tell the two apart.
     if (!cut2) Object.assign(props, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });

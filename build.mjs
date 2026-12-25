@@ -53,10 +53,11 @@ const swap = (from, to) => { if (page.split(from).length !== 2) throw new Error(
 const lines = Object.keys(JSON.parse(read('src', 'data/lines.json')).lines).filter((id) => !id.startsWith('dev.'));
 const most = Object.keys(languages).filter((id) => lines.filter((line) => line in (languages[id].lines ?? {})).length >= lines.length * 0.9);
 swap('<script type="application/json" id="game-translations">{{data/translations.json}}</script>', `<script type="application/json" id="game-translations" data-files="${NAME}/lang/" data-stamp="${stamp(all)}" data-have="${Object.keys(languages).join(' ')}" data-languages="${most.join(' ')}"></script>`);
-swap('<script id="ready-made">', `<link rel="modulepreload" href="${gameUrl}">\n<script id="ready-made" data-files="${NAME}/" data-stamp="${readyStamp}">`);
+swap('<script>{{page/shakedown.js}}</script>', `<link rel="modulepreload" href="${gameUrl}">\n<script>{{page/shakedown.js}}</script>`);
+swap('<script id="ready-made">', `<script id="ready-made" data-files="${NAME}/" data-stamp="${readyStamp}">`);
 page = page.replace(/<script id="mga-engine"([^>]*)>\{\{page\/engine\.js\}\}<\/script>/, (_, attrs) => `<script id="mga-engine"${attrs} async src="${soundUrl}"></script>`);
 // Async: it starts as soon as it's here. What follows it in the page is a record nobody playing needs.
-swap('<script type="module">{{game}}</script>', `<script type="module" async src="${gameUrl}"></script>`);
+swap('<script type="module">{{game}}</script>', `<script type="module" async src="${gameUrl}" onerror="boot.fail('','network')"></script>`);
 swap('<style>{{page/style.css}}</style>', `<style>${quick ? read('src', 'page/style.css') : run('esbuild', ['--minify', '--loader=css'], read('src', 'page/style.css')).trim()}</style>`);
 page = page.replace(/(<script(?: id="ready-made"[^>]*)?>)([\s\S]*?)(<\/script>)/g, (all2, open, js, close) => {
   if (js.includes('{{page/session.js}}')) return all2; // the site's own client, kept as it was given

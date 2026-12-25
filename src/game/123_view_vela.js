@@ -38,12 +38,12 @@ function berlinetta(p, s) {
     };
     grid(p, black4, 16, 9, slot3);
     for (let j = 1; j <= 4; j++) line(p, m.trim, Array.from({ length: 13 }, (_, i) => slot3(0.051 + i / 12 * 0.612, j * 0.162, 5e-3)), 7e-3, 5, 12);
-    for (const v of [0, 1]) line(p, m.paint, Array.from({ length: 23 }, (_, i) => slot3(i / 22, v, 1e-3)), 0.02, 9, 23);
+    for (const v of [0, 1]) line(p, m.paint, Array.from({ length: 23 }, (_, i) => slot3(i / 22, v, 1e-3 - 0.042 * smooth(0.6, 1, i / 22))), 0.02, 9, 23);
     line(p, m.paint, Array.from({ length: 18 }, (_, i) => slot3(0, i / 17, 2e-3)), 0.033, 10, 18);
     line(p, carbon, [[-0.915, 0.143, sign * 0.949], [-0.446, 0.128, sign * 0.932], [0.109, 0.119, sign * 0.895], [0.818, 0.126, sign * 0.921]], 0.029, 8, 31);
     const spine = (u, v) => {
       const x = lerp(-0.335, -1.906, u), z = lerp(0.676, 0.798, u) + Math.sin(u * Math.PI) * 0.073;
-      const y = lerp(1.109, 0.815, u) + Math.sin(u * Math.PI) * 0.034;
+      const y = lerp(1.109, 0.815, u) + Math.sin(u * Math.PI) * 0.034 - 0.09 * smooth(0.8, 1, u);
       const burst = Math.pow(Math.sin(u * Math.PI), 2.7);
       const dy2 = (0.069 - 0.029 * burst + 0.023 * u) * Math.cos(v * TAU);
       const dz = (0.097 - 0.058 * burst + 0.023 * u) * Math.sin(v * TAU);

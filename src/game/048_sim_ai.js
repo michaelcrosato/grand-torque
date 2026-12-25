@@ -215,9 +215,9 @@ function wayOut(w, c) {
   }
   return moves.length ? moves : null;
 }
-/** In reverse the pedals change places. And reverse goes in only when the brake has been let go for a moment. */
+/** In reverse the pedals change places, while the car goes backwards. And reverse goes in only when the brake has been let go for a moment. */
 function halt(c, cmd) {
-  cmd[c.gear < 0 ? "gas" : "brake"] = c.speed > 0.3 ? 0.9 : 0;
+  cmd[c.gear < 0 && c.u <= 0 ? "gas" : "brake"] = c.speed > 0.3 ? 0.9 : 0;
 }
 function crawl(c, cmd, way, push) {
   if (c.u * way < -0.3) halt(c, cmd);

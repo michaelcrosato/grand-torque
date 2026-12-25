@@ -2,15 +2,13 @@
 const T81=__webgpu;
 function mineral(n) {
   const seed = 4901;
+  const lattices = {};
   function field2(x, y, w, h) {
+    const known = lattices[w] ??= hashes(w, h, seed);
     const a = Math.floor(x), b = Math.floor(y);
-    const i = (a + w) % w, j = (b + h) % h, u = (i + 1) % w, v = (j + 1) % h;
+    const i = (a + w) % w, j = (b + h) % h * w, u = (i + 1) % w, v = (b + h + 1) % h * w;
     const t3 = smooth(0, 1, x - a);
-    return lerp(
-      lerp(hash(i + seed, j), hash(u + seed, j), t3),
-      lerp(hash(i + seed, v), hash(u + seed, v), t3),
-      smooth(0, 1, y - b)
-    );
+    return lerp(lerp(known[j + i], known[j + u], t3), lerp(known[v + i], known[v + u], t3), smooth(0, 1, y - b));
   }
   const map = new Uint8Array(n * n * 4);
   for (let y = 0, j = 0; y < n; y++) for (let x = 0; x < n; x++, j += 4) {

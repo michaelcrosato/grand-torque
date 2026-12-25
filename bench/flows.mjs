@@ -2,7 +2,7 @@
  * flows.mjs — walks through the game without a browser (bare.mjs says what that needs): every menu there is, a race and a
  * lesson, a replay, photos, split screen, and the rainy first race of the landing page. Fails on anything thrown, on
  * graphics the chip would refuse, on a line there isn't, and on a menu without a way back.
- *   node bench/flows.mjs [out/source.html] [--part menus,race,rain,split] [--lang de] [--query graphics=lite]
+ *   node bench/flows.mjs [out/source.html] [--part menus,race,rain,split] [--share 0/5] [--lang de] [--query graphics=lite]
  */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -13,11 +13,14 @@ const file = path.resolve(args[0] && !args[0].startsWith('--') ? args[0] : 'out/
 
 if (parts.length > 1) {
   let bad = 0;
-  await Promise.all(parts.map((part) => new Promise((done) => {
-    const k = spawn(process.execPath, [import.meta.filename, file, '--part', part, ...['lang', 'query'].flatMap((o) => one(o) ? ['--' + o, one(o)] : [])]);
+  // The menus take as long as the rest together: five walks through them, each its own share.
+  const jobs = parts.flatMap((part) => part === 'menus' ? [0, 1, 2, 3, 4].map((n) => [part, '--share', n + '/5']) : [[part]]);
+  const run = (job) => new Promise((done) => {
+    const k = spawn(process.execPath, [import.meta.filename, file, '--part', ...job, ...['lang', 'query'].flatMap((o) => one(o) ? ['--' + o, one(o)] : [])]);
     let said = ''; k.stdout.on('data', (b) => said += b); k.stderr.on('data', (b) => said += b);
     k.on('exit', (code) => { if (code) bad++; console.log(said.replace(/warning:\s*Calling \[\w+ \([^)]*\)\]\.Draw with an index count of 0 is unusual\./g, '').replace(/^Warning: max.*$/gm, '').replace(/\n\s*\n+/g, '\n').trim()); done(); });
-  })));
+  });
+  await Promise.all([0, 1, 2, 3].map(async () => { while (jobs.length) await run(jobs.shift()); }));
   console.log(bad ? `${bad} parts went wrong` : 'every way through works'); process.exit(bad ? 1 : 0);
 }
 
@@ -61,7 +64,7 @@ if (part === 'menus') {
     }
     return true;
   };
-  const mute = (c) => c.label === undefined && L.t('menu.' + c.key) === 'menu.' + c.key, todo = [[]];
+  const mute = (c) => c.label === undefined && L.t('menu.' + c.key) === 'menu.' + c.key, todo = [[]], [mine, shares] = one('share', '0/1').split('/').map(Number), branches = [];
   while (todo.length && problems.length < 30) {
     const keys = todo.shift(), way = ['title', ...keys].join(' > ');
     let there; await guard(way, async () => { there = await go(keys); await run(2); }); if (!there) continue;
@@ -70,7 +73,7 @@ if (part === 'menus') {
     if (!panel?.back && !['title', 'vrpage'].includes(name)) problems.push(`${way}: no way back from "${name}"`);
     if (choices.some(mute)) problems.push(`${way}: a line without words: ${choices.filter(mute).map((c) => c.key)}`);
     for (let i = 0; i < choices.length && g.menu.panel === panel; i++) await guard(`${way} (${choices[i].key})`, async () => { g.menu.focus(i); if (choices[i].adjust) for (const way2 of [1, -1]) for (let n = 0; n < 8; n++) g.menu.adjust(way2); await run(1, false); });
-    for (const { key, disabled, adjust } of choices) if (!leave.has(key) && !disabled && !adjust) todo.push([...keys, key]);
+    for (const { key, disabled, adjust } of choices) if (!leave.has(key) && !disabled && !adjust && (keys.length !== 1 || branches.push(key) % shares === mine)) todo.push([...keys, key]);
   }
   console.log(`menus: ${seen.size} of them opened (${[...new Set([...seen].map((s) => s.split(':')[0]))].join(' ')})`);
 }

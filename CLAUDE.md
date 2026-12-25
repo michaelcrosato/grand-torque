@@ -36,6 +36,7 @@ Run what your change can break. `rivals.mjs`, `flows.mjs`, `bare-vr.mjs` and `ba
 | Menus, texts, anything a screen shows | `node bench/flows.mjs out/source.html`: opens every menu, races, a rainy first race, split screen |
 | Looks | `node bench/looks.mjs --page before=old.html --page after=out/source.html`, or `bare-looks.mjs` with the same options |
 | Speed | `node bench/without.mjs --versus --against old.html --only "as it is"`: two builds taking turns, right on a busy computer too |
+| What is kept between visits | `node bench/profiles.mjs`: damaged careers, needs no browser |
 | Loading, start-up | `node bench/load.mjs` and `node bench/engines.mjs` (Safari's and Firefox's engines) |
 
 - `flows.mjs` and `bare-looks.mjs` run the whole game in Node, on Linux with `mesa-vulkan-drivers` (or a real driver) and

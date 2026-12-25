@@ -6,10 +6,16 @@ function highlands(level, fast) {
   const repeat = 20 + level * 7;
   const cols = new Float32Array(n * 3), cover = new Float32Array(n), strata = new Float32Array(n), soil = new Float32Array(n);
   const near = 1 - level * 0.5;
-  let u = 0, v = 0;
+  let u = 0, v = 0, dx2, dz, a, b;
   const geo = gridGeo(steps2, layers, (i, j) => {
-    const angle2 = TAU * (i % steps2) / steps2, dx2 = Math.cos(angle2), dz = Math.sin(angle2), q2 = j / layers;
-    const a = fbm(dx2 * 4 + level * 17, dz * 4, 6), b = fbm(dx2 * 12, dz * 12 + level * 3, 5);
+    const q2 = j / layers;
+    if (!j) {
+      const angle2 = TAU * (i % steps2) / steps2;
+      dx2 = Math.cos(angle2);
+      dz = Math.sin(angle2);
+      a = fbm(dx2 * 4 + level * 17, dz * 4, 6);
+      b = fbm(dx2 * 12, dz * 12 + level * 3, 5);
+    }
     const open = smooth(0.969, 0.32, dz), channel2 = smooth(0.115, 0.608, Math.abs(dx2 - 0.235));
     const weight = (0.13 + open * 0.87) * lerp(1, channel2, smooth(0.74, 0.9, dz));
     const massif = smooth(0.15, 0.82, a) * 0.71 + 0.26 * b + 0.126;

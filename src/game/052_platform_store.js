@@ -293,7 +293,16 @@ var Store = class {
       this.warn();
     }
     this.db = online ? Promise.resolve(null) : this.open();
-    if (!online) addEventListener("storage", (e2) => this.share(e2));
+    if (!online) {
+      addEventListener("storage", (e2) => this.share(e2));
+      // Back to this page with the browser's own button: it slept through whatever was saved since.
+      addEventListener("pageshow", (e2) => {
+        if (e2.persisted) try {
+          this.share({ key: ROOTKEY + "profile", newValue: localStorage.getItem(ROOTKEY + "profile") });
+        } catch {
+        }
+      });
+    }
   }
   online;
   real = initProfile();
@@ -362,7 +371,12 @@ var Store = class {
     if (key2 !== this.prior) return;
     try {
       if (!db) throw new Error();
-      const tx = db.transaction(bucket, "readwrite");
+      let tx;
+      try {
+        tx = db.transaction(bucket, "readwrite");
+      } catch {
+        tx = (await (this.prefs = preferenceDB(true))).transaction(bucket, "readwrite");
+      }
       tx.objectStore(bucket).put(data, slot);
       tx.onabort = tx.onerror = () => {
         this.prior = "";
@@ -396,16 +410,25 @@ var Store = class {
       }
     });
   }
+  /** A phone may cut the archive's connection while the page is put away. Then what `work` does is done on a new one. */
+  async archive(work) {
+    try {
+      return await work(await this.db);
+    } catch {
+      const db = await (this.db = this.open());
+      if (!db) throw new Error("archive");
+      return work(db);
+    }
+  }
   async read(key2) {
     if (this.mem.has(key2)) return this.mem.get(key2);
-    const db = await this.db;
-    if (!db || this.online) return null;
+    if (!await this.db || this.online) return null;
     try {
-      return await new Promise((resolve, reject) => {
+      return await this.archive((db) => new Promise((resolve, reject) => {
         const req = db.transaction("media").objectStore("media").get(key2);
         req.onsuccess = () => resolve(req.result ?? null);
         req.onerror = reject;
-      });
+      }));
     } catch {
       this.warn();
       return null;
@@ -416,9 +439,8 @@ var Store = class {
     if (this.sandbox && !key2.startsWith("practice-")) return;
     this.mem.set(key2, item);
     // False: it's only here until the page closes.
-    const db = await this.db;
-    if (db) try {
-      await new Promise((resolve, reject) => {
+    if (await this.db) try {
+      await this.archive((db) => new Promise((resolve, reject) => {
         const tx = db.transaction("media", "readwrite");
         const bucket2 = tx.objectStore("media");
         if (item === null) bucket2.delete(key2);
@@ -426,7 +448,7 @@ var Store = class {
         tx.oncomplete = () => resolve();
         tx.onabort = tx.onerror = reject;
         tx.commit?.();
-      });
+      }));
       if (this.mem.get(key2) === item) this.mem.delete(key2);
       return true;
     } catch {

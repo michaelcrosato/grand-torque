@@ -208,7 +208,7 @@ function powertrain(w, c, cmd, dt) {
       c.canReverse = false;
       c.reverseHold = 0;
     }
-  } else if (cmd.gas > 0.18 && c.speed < 0.15) {
+  } else if (cmd.gas > 0.18 && (c.speed < 0.15 || c.u > 0)) {
     changeGear(c, 1);
   }
   const dir3 = c.gear < 0 ? -1 : 1;

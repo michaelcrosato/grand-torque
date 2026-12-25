@@ -48,7 +48,7 @@ function graphics(k) {
       }
     }
     enamel2(g, w, h);
-  });
+  }, false, 0, false, true);
   k.decal("club-wall", 1024, 184, (g, w, h) => {
     g.fillStyle = "#152935";
     g.fillRect(0, 0, w, h);
@@ -57,7 +57,7 @@ function graphics(k) {
     g.strokeRect(9, 9, w - 18, h - 18);
     clubText(g, w, h, "#f9f3e4");
     enamel2(g, w, h);
-  });
+  }, false, 0, false, true);
   k.decal("sketch", 768, 432, (g, w, h) => {
     g.fillStyle = "#25435a";
     g.fillRect(0, 0, w, h);

@@ -25,7 +25,7 @@ function make() {
       }
     }
     ctx.putImageData(rgba, 0, 0);
-  }, false);
+  }, false, false, "", true);
 }
 var Sprites = class {
   constructor(root, n = 8192) {

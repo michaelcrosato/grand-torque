@@ -162,12 +162,12 @@ function brina(p, s) {
       line(p, m.rubber, join, 35e-4);
     }
     grid(p, m.paint, 5, 5, (u, v) => [tail2 + 5e-3 + (0.193 - 0.045 * v) * u + 0.048 * v, 0.903 + 0.191 * v, sign * (0.693 - 0.026 * v)], sign === 1);
-    box(p, m.carbon, 0.166, 0.178, 0.024, tail2 + 0.085, 1, sign * 0.68, 8e-3).rotation.z = 0.252;
+    box(p, m.carbon, 0.166, 0.238, 0.024, tail2 + 0.085, 0.962, sign * 0.68, 8e-3).rotation.z = -0.1;
   }
-  grid(p, m.paint, 28, 12, (u, v) => {
+  for (const under of [0, 6e-3]) grid(p, m.paint, 28, 12, (u, v) => {
     const z = 2 * u - 1, arch = 0.062 * Math.pow(Math.abs(z), 3);
-    return [tail2 + 0.01 + v * 0.198 - arch, 1.083 - 0.028 * v + arch * 0.694, hw * 0.871 * z];
-  });
+    return [tail2 + 0.01 + v * 0.198 - arch, 1.083 - 0.028 * v + arch * 0.694 - under * Math.sin(Math.PI * v), hw * 0.871 * z];
+  }, under > 0);
   line(p, m.paint, Array.from({ length: 23 }, (_, i) => {
     const z = i / 11 - 1, a = 0.062 * Math.abs(z) ** 3;
     return [tail2 + 0.014 - a, 1.075 + a * 0.694, z * 0.87 * hw];

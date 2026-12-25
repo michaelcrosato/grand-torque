@@ -1,6 +1,7 @@
 // src/view/garage.ts
 var Garage = class {
-  constructor(r) {
+  /** `bare`: without what's outside its gate, which is a step of its own while the loading screen is up. */
+  constructor(r, bare = false) {
     this.r = r;
     this.light = new Lighting(this.scene, r, false, true);
     this.task(false);
@@ -14,6 +15,10 @@ var Garage = class {
     this.scene.onBeforeRender = (_, __, eye) => {
       if (eye === mirror) oblique(this.cam, eye, deck2, this.r.coordinateSystem);
     };
+    if (!bare) this.outside();
+  }
+  outside() {
+    const shadows = !globalThis.__matrixFast;
     this.sea = new WaterView(this.harbor, 3100, true);
     this.beacon = lighthouse(this.harbor, -51, 1, 177, false, this.sea.lights);
     this.ferry = ship(this.harbor, false, this.sea.lights);

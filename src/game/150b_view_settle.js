@@ -192,10 +192,10 @@ function countVerts({ s, first, corners }) {
     stamps = new Uint32Array(s.n);
     stampNow = 0;
   }
-  const mark = ++stampNow, id = s.g.index;
+  const mark = ++stampNow, id = s.g.index?.array;
   let n = 0;
   for (let c = first; c < first + corners; c++) {
-    const v = id ? id.getX(c) : c;
+    const v = id ? id[c] : c;
     if (stamps[v] !== mark) {
       stamps[v] = mark;
       n++;
@@ -212,7 +212,8 @@ function bakeTile({ pieces, verts, corners }, plain, second) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   let map = null, v = 0, c = 0;
   for (const { s, matrix, j, first, corners: count2, part } of pieces) {
-    const { o, g, n } = s, { position: a, normal: b, uv: uv8, uv1: uv9, color: dye } = g.attributes, m = o.material, id = g.index;
+    const { o, g, n } = s, { position: a, normal: b, uv: uv8, uv1: uv9, color: dye } = g.attributes, m = o.material, id = g.index?.array;
+    const A = sideBySide(a, 3), N = sideBySide(b, 3), T = tex && sideBySide(uv8, 2), T2 = tex2 && sideBySide(uv9, 2);
     tint2.copy(m.color);
     if (s.crowd) {
       const c2 = o.instanceColor.array;
@@ -221,10 +222,10 @@ function bakeTile({ pieces, verts, corners }, plain, second) {
       tint2.b *= c2[j * 3 + 2];
     }
     // An instance is tinted by its geometry's own colours too, as the game baked it.
-    const dyed = dye && (s.crowd || m.vertexColors), look = plain ? Math.round(m.roughness * 255) * 256 + Math.round(m.metalness * 255) : 0;
+    const dyed = dye && (s.crowd || m.vertexColors), look = plain ? Math.round(m.roughness * 255) * 256 + Math.round(m.metalness * 255) : 0, D = dyed ? sideBySide(dye, 3) : null, { r: r0, g: g0, b: b0 } = tint2;
     const e2 = matrix.elements, q2 = nm.getNormalMatrix(matrix).elements, flip = matrix.determinant() < 0;
     const write = (i) => {
-      const x = a.getX(i), y = a.getY(i), z = a.getZ(i), k = v * 3;
+      const x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2], k = v * 3;
       const X = pos[k] = e2[0] * x + e2[4] * y + e2[8] * z + e2[12];
       const Y = pos[k + 1] = e2[1] * x + e2[5] * y + e2[9] * z + e2[13];
       const Z = pos[k + 2] = e2[2] * x + e2[6] * y + e2[10] * z + e2[14];
@@ -234,13 +235,13 @@ function bakeTile({ pieces, verts, corners }, plain, second) {
       if (X > hi[0]) hi[0] = X;
       if (Y > hi[1]) hi[1] = Y;
       if (Z > hi[2]) hi[2] = Z;
-      const u = b.getX(i), w = b.getY(i), t2 = b.getZ(i);
+      const u = N[i * 3], w = N[i * 3 + 1], t2 = N[i * 3 + 2];
       const nx = q2[0] * u + q2[3] * w + q2[6] * t2, ny = q2[1] * u + q2[4] * w + q2[7] * t2, nz = q2[2] * u + q2[5] * w + q2[8] * t2;
       const l = 32767 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
       nor[v * 4] = Math.round(nx * l);
       nor[v * 4 + 1] = Math.round(ny * l);
       nor[v * 4 + 2] = Math.round(nz * l);
-      const r = dyed ? tint2.r * dye.getX(i) : tint2.r, gr = dyed ? tint2.g * dye.getY(i) : tint2.g, bl = dyed ? tint2.b * dye.getZ(i) : tint2.b;
+      const r = D ? r0 * D[i * 3] : r0, gr = D ? g0 * D[i * 3 + 1] : g0, bl = D ? b0 * D[i * 3 + 2] : b0;
       if (plain) {
         tone[v * 4] = Math.min(65535, Math.round(r * 16383.75));
         tone[v * 4 + 1] = Math.min(65535, Math.round(gr * 16383.75));
@@ -250,13 +251,13 @@ function bakeTile({ pieces, verts, corners }, plain, second) {
         tone[k] = r;
         tone[k + 1] = gr;
         tone[k + 2] = bl;
-        if (uv8) {
-          tex[v * 2] = uv8.getX(i);
-          tex[v * 2 + 1] = uv8.getY(i);
+        if (T) {
+          tex[v * 2] = T[i * 2];
+          tex[v * 2 + 1] = T[i * 2 + 1];
         }
-        if (tex2 && uv9) {
-          tex2[v * 2] = uv9.getX(i);
-          tex2[v * 2 + 1] = uv9.getY(i);
+        if (T2) {
+          tex2[v * 2] = T2[i * 2];
+          tex2[v * 2 + 1] = T2[i * 2 + 1];
         }
       }
       return v++;
@@ -266,13 +267,13 @@ function bakeTile({ pieces, verts, corners }, plain, second) {
       if (!map || map.length < n) map = new Int32Array(n);
       map.fill(-1, 0, n);
       for (let i = first; i < first + count2; i++) {
-        const w = id ? id.getX(i) : i;
+        const w = id ? id[i] : i;
         if (map[w] < 0) map[w] = write(w);
         index2[c++] = map[w];
       }
     } else {
       for (let i = 0; i < n; i++) write(i);
-      if (id) for (let i = 0; i < count2; i++) index2[c++] = base2 + id.array[i];
+      if (id) for (let i = 0; i < count2; i++) index2[c++] = base2 + id[i];
       else for (let i = 0; i < count2; i++) index2[c++] = base2 + i;
     }
     if (flip) for (let i = from; i < c; i += 3) {

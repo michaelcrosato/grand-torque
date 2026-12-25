@@ -44,7 +44,7 @@ function beads() {
       g.fill();
       g.restore();
     }
-  }));
+  }, true, false, "", true));
 }
 var WindScreen = class {
   clock = N10.uniform(0);

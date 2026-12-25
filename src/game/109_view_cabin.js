@@ -29,7 +29,7 @@ function dial(owner, max11, red, div4, legend, accent2) {
       g.fillRect(-m * 0.5, -224, m, thick2 ? 31 : 14);
       g.restore();
       if (thick2) {
-        g.font = "bold " + (max11 > 100 ? "32" : "38") + "px Arial";
+        g.font = "bold " + (div4 > 12 ? "26" : max11 > 100 ? "32" : "38") + "px Arial";
         g.fillText(String(Math.round(max11 * k)), Math.sin(a) * 161, -Math.cos(a) * 161);
       }
     }
@@ -100,7 +100,7 @@ var Cabin = class {
         box(seat2, leather, 0.14, 0.417, 0.079, 0.084, 0.192, r * 0.191, 0.038).rotation.z = 0.158;
         box(seat2, m.trim, 0.029, 0.11, 0.027, -0.036, 0.387, r * 0.083, 6e-3);
         if (high) {
-          line(seat2, piping2, [[0.138, 0.041, r * 0.205], [0.159, 0.201, r * 0.21], [0.096, 0.366, r * 0.186], [0.032, 0.433, r * 0.109]], 35e-4);
+          line(seat2, piping2, [[0.181, 0.04, r * 0.191], [0.155, 0.203, r * 0.191], [0.129, 0.366, r * 0.191], [0.112, 0.396, r * 0.191], [0.071, 0.403, r * 0.191]], 35e-4);
           for (let k = 0; k < 6; k++) box(seat2, canvas, 6e-3, 0.025, 0.111, 0.161 - k * 0.011, 0.055 + k * 0.046, r * 0.062, 2e-3);
         }
       }

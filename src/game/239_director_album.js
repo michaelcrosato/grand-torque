@@ -6,7 +6,8 @@ var title = (p) => t("photo.name", { car: photoName(p), spot: locationOf(p.frame
 var optics2 = (p) => t("photo.eyes", { length: Math.round(p.lens.focal), stop: p.lens.aperture, value: p.lens.ev.toFixed(1) });
 /** A copy outside the game: a phone's own share sheet where there is one, a file in the downloads elsewhere. */
 async function takeOut(p) {
-  const name2 = photoName(p).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-") + "-" + new Date(p.stamp || Date.now()).toISOString().slice(0, 10) + ".jpg";
+  const taken = new Date(p.stamp || Date.now());
+  const name2 = photoName(p).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-") + "-" + new Date(+taken - taken.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) + ".jpg";
   const blob = await (await fetch(p.jpeg)).blob(), file = new File([blob], name2, { type: "image/jpeg" });
   if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) try {
     return await navigator.share({ files: [file] });

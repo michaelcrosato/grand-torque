@@ -55,6 +55,8 @@ function assemble(w, c, dt) {
     c.brain.moves = null;
   }
 }
+/** How hard the limiter brakes whoever comes into the pit lane too fast, in m/s². */
+var limiterBrake = 40;
 function service(w, c, cmd, dt = DT) {
   if (!w.spec.service) return false;
   const j = c.service, r = w.track, dir3 = r.dir, rel = r.rel(c.s);
@@ -77,7 +79,7 @@ function service(w, c, cmd, dt = DT) {
   const box12 = j.box - rel;
   const wait = j.state === "leave" && inTraffic(w, c, rel);
   const bound2 = j.state === "in" ? Math.max(0, box12) : wait ? Math.max(0, 151 - rel) : j.state === "box" ? 0 : Infinity;
-  let limit = pit.limit;
+  let limit = pit.limit, most = Math.sqrt(bound2 * 2 * limiterBrake);
   for (const o of w.cars) {
     if (o === c || !o.active || o.ghost || !guided(o)) continue;
     const gap = r.rel(o.s - c.s);
@@ -87,6 +89,7 @@ function service(w, c, cmd, dt = DT) {
     if (gap > 0 && !docked) {
       limit = Math.min(limit, Math.sqrt(o.speed * o.speed + Math.max(0, (gap - 7) * 16)));
       if (gap < 7) limit = Math.min(limit, Math.max(0, o.speed + (gap - 7) * 3));
+      most = Math.min(most, gap < 7 ? limit : Math.sqrt(o.speed * o.speed + (gap - 7) * 2 * limiterBrake));
     }
   }
   function line5(x) {
@@ -95,7 +98,8 @@ function service(w, c, cmd, dt = DT) {
     return wait ? d2 : lerp(d2, 4.96, smooth(148, pit.exit - 6, x));
   }
   const before = c.speed;
-  const request = Math.min(limit, approach(before, pit.limit, dt * 5.8), Math.sqrt(Math.max(0, bound2) * 13));
+  const wanted = Math.min(limit, approach(before, pit.limit, dt * 5.8), Math.sqrt(Math.max(0, bound2) * 13));
+  const request = j.state === "in" ? Math.min(most, Math.max(wanted, before - limiterBrake * dt)) : wanted;
   const budget2 = request * dt;
   if (j.state === "in" && bound2 < 1e-5) {
     j.state = "box";

@@ -71,6 +71,7 @@ var Player = class {
     await Promise.all(compiling);
     if (r.ended) return;
     await v.prepareGrid(w, r.seat, this.settings.shake);
+    while (catchUp() && !r.ended) await breathe();
     if (r.ended) return;
     this.draw(0);
     await v.r.waitForGPU();

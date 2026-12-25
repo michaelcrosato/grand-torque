@@ -10,7 +10,8 @@ class SeatedVR {
     this.g = g;
     try {
       const kept = JSON.parse(localStorage.getItem(this.key));
-      for (const k of Object.keys(this.likes)) if (typeof kept?.[k] === typeof this.likes[k]) this.likes[k] = kept[k];
+      const ends = { lock: [60, 180], sharp: [0, 1], found: [0.5, 0.93], room: [0.6, 1], raise: [-0.12, 0.12] };
+      for (const k of Object.keys(this.likes)) if (typeof kept?.[k] === typeof this.likes[k]) this.likes[k] = ends[k] ? clamp(kept[k], ...ends[k]) : kept[k];
     } catch {}
   }
   key = "grand-tour-de-torque:vr:" + location.pathname;
@@ -297,6 +298,7 @@ class SeatedVR {
     await this.say("road_light", 16, t("menu.garage"), "title_view");
     const { done } = await brew(garage, [garage.scene], void 0, this.eyes);
     await this.prepare(g.world, 20);
+    while (catchUp()) await this.say("road_view", 50, t("menu.garage"), "ready");
     await done;
     this.course = g.world.track;
     this.menu.show(null);

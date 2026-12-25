@@ -243,6 +243,7 @@ They use Playwright from my-game-audio and 52in1's library shelf, checked out be
 | `bare-looks.mjs` | The same without a browser or a graphics card: the game in Node, drawn by Chrome's WebGPU code (`bare.mjs`). Slow with full graphics: minutes a picture on a processor |
 | `flows.mjs` | The same way, a player's paths: every menu, race after race, the rainy first race, lessons, split screen |
 | `bare-vr.mjs` | The same way, a visit with a headset on: pointing at the boards, in and out at bad moments, hands on the wheel, twelve races' memory. A stand-in headset, no pictures |
+| `profiles.mjs` | The same way, what a visitor's browser has kept: a career from another build, and thousands of damaged ones. Does the game start, is everything good still there? |
 | `rivals.mjs` | 117 races without drawing them, a second each: pile-ups, cars held up, knocks |
 | `without.mjs` | What each part of the picture costs a weak device, by leaving it out |
 | `engines.mjs` | Safari's and Firefox's engines: menu, race, and what the shakedown makes of them |

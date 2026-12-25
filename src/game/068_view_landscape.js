@@ -213,11 +213,13 @@ function groundCover(fast, hill = false) {
   const size4 = fast ? 256 : 512;
   const m = tile(fabric(size4, size4, (g, w, h) => {
     const pixels2 = g.createImageData(w, h), data = pixels2.data;
+    const lattices = {};
     const field2 = (u, v, n) => {
+      const known = lattices[n] ??= hashes(n, n);
       const x = u * n, z = v * n, a = Math.floor(x) % n, b = Math.floor(z) % n;
-      const c = (a + 1) % n, d = (b + 1) % n;
+      const c = (a + 1) % n, d = (b + 1) % n * n, e2 = b * n;
       const s = smooth(0, 1, x - a), t2 = smooth(0, 1, z - b);
-      return lerp(lerp(hash(a, b), hash(c, b), s), lerp(hash(a, d), hash(c, d), s), t2);
+      return lerp(lerp(known[e2 + a], known[e2 + c], s), lerp(known[d + a], known[d + c], s), t2);
     };
     for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
       const u = i / w, v = j / h, k = (j * w + i) * 4;
@@ -238,11 +240,13 @@ function groundCover(fast, hill = false) {
 function flutes(n) {
   const height3 = new Float32Array(n * n);
   const albedo = new Uint8Array(4 * n * n), normal = new Uint8Array(4 * n * n);
+  const lattices = {};
   const field2 = (x, y, w, h) => {
+    const known = lattices[w] ??= hashes(w, h, 741);
     const i = Math.floor(x), j = Math.floor(y);
-    const a = (i + w) % w, b = (j + h) % h, c = (a + 1) % w, d = (b + 1) % h;
+    const a = (i + w) % w, b = (j + h) % h, c = (a + 1) % w, d = (b + 1) % h * w, e2 = b * w;
     const u = smooth(0, 1, x - i);
-    return lerp(lerp(hash(a + 741, b), hash(c + 741, b), u), lerp(hash(a + 741, d), hash(c + 741, d), u), smooth(0, 1, y - j));
+    return lerp(lerp(known[e2 + a], known[e2 + c], u), lerp(known[d + a], known[d + c], u), smooth(0, 1, y - j));
   };
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     const u = i / n, v = j / n, k = j * n + i;

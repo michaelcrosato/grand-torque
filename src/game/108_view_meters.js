@@ -96,7 +96,7 @@ function bolster(p, e2, m, x, y, z, hw, needles, mount) {
     }
   }
   if (key2 === "leto") {
-    box(p, clip, 0.039, 0.108, 0.248, x - 0.191, y - 0.138, 0, 0.027);
+    box(p, clip, 0.039, 0.108, 0.248, x - 0.191, y - 0.138, 0, 0.027).rotation.z = -0.32;
     for (let j = 0; j < 4; j++) box(p, m.trim, 0.012, 0.018, 0.029, x - 0.17, y - 0.063, -0.061 + j * 0.042, 4e-3);
   }
   if (key2 === "vela") {

@@ -7,12 +7,18 @@ function cloudField(n = 512) {
   const density = new Float32Array(n * n), d = new Uint8Array(n * n * 4);
   const octave = (f, scale2, seed) => {
     const lattice2 = Float32Array.from({ length: f * f }, (_, j) => hash(j % f + seed, Math.floor(j / f) - seed));
-    const div4 = f / n;
-    for (let y = 0; y < n; y++) {
+    const div4 = f / n, left2 = new Uint16Array(n), right = new Uint16Array(n), across = new Float64Array(n);
+    for (let x = 0; x < n; x++) {
+      const i = x * div4, u = left2[x] = Math.floor(i);
+      right[x] = (u + 1) % f;
+      across[x] = smooth(0, 1, i - u);
+    }
+    for (let y = 0, k = 0; y < n; y++) {
       const j = y * div4, v = Math.floor(j), ty = smooth(0, 1, j - v), row2 = f * v, next = f * ((v + 1) % f);
-      for (let x = 0; x < n; x++) {
-        const i = x * div4, u = Math.floor(i), r = (u + 1) % f, tx = smooth(0, 1, i - u);
-        density[y * n + x] += scale2 * lerp(lerp(lattice2[row2 + u], lattice2[row2 + r], tx), lerp(lattice2[next + u], lattice2[next + r], tx), ty);
+      for (let x = 0; x < n; x++, k++) {
+        const u = left2[x], r = right[x], tx = across[x], a = lattice2[row2 + u], b = lattice2[next + u];
+        const c = a + (lattice2[row2 + r] - a) * tx, e2 = b + (lattice2[next + r] - b) * tx;
+        density[k] += scale2 * (c + (e2 - c) * ty);
       }
     }
   };

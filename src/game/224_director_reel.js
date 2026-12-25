@@ -68,7 +68,8 @@ function roadside(r, p, s, side2, eye) {
     const near = smooth(10, 4, Math.hypot(ds, over - p.d));
     const h = lerp(eye, Math.max(3.81, eye), near);
     pos = r.pos(at3, over, lerp(h, Math.min(2.7, h), ceiling));
-    if (Math.abs(ds) < 10) break;
+    const short = smooth(10, 16, Math.abs(ds));
+    if (!short) break;
     let room = 1;
     for (let j = 1; j <= 7; j++) {
       const u = j / 8, station = p.s + ds * u, seg = r.at(station);
@@ -76,10 +77,10 @@ function roadside(r, p, s, side2, eye) {
       const d = z * seg.fx - x * seg.fz;
       const margin = Math.min(seg.left + d, seg.right - d), head = y - height(seg, d);
       room = Math.min(room, margin - 0.82, (head - 0.26) * 2.09);
-      if (shelter(r, station) > 0.28) room = Math.min(room, 4.86 - head);
+      room = Math.min(room, 4.86 - head + 40 * Math.max(0, 0.28 - shelter(r, station)));
     }
     if (room > 0.98) break;
-    ds *= lerp(0.53, 0.97, smooth(-2, 1, room));
+    ds *= lerp(1, lerp(0.53, 1, smooth(-2, 0.98, room)), short);
   }
   return pos;
 }
@@ -118,6 +119,7 @@ var Reel = class {
   elapsed = 0;
   cuts = 0;
   key = "";
+  stand;
   bar = "";
   screen = -1;
   events;
@@ -154,7 +156,7 @@ var Reel = class {
   }
   edit(mode, clock2, highlight) {
     const f = this.f, w = f.world, t2 = f.time, rate2 = f.rate, d = duration2(f.tape);
-    const id = [mode, f.focus, rate2, w.cars[f.focus].serial, !!highlight].join(".");
+    const id = [mode, f.focus, w.cars[f.focus].serial, !!highlight].join(".");
     const music = clock2 && clock2.playing && clock2.time > 0 ? clock2.cue + clock2.bar : "";
     const elapsed = t2 - this.screen;
     const start2 = this.key !== id || elapsed < 0 || elapsed > 0.235;
@@ -182,12 +184,30 @@ var Reel = class {
     }
     return this.take;
   }
+  /** Now and then the best place for the camera is suddenly a few metres further on: it glides there. */
+  glide(pos) {
+    const { stand: old, take, f: { time } } = this, now = { take, time, pos, off: V(), going: V(), hops: 0 }, dt = time - (old?.time ?? time);
+    if (old?.take === take && dt === 0) return V().copy(pos).add(old.off);
+    if (old?.take === take && dt > 0 && dt < 0.25) {
+      const speed = V().copy(pos).sub(old.pos).divideScalar(dt), gap = V().copy(old.pos).addScaledVector(old.going, dt).sub(pos);
+      now.off.copy(old.off);
+      if (old.hops >= 0 && gap.length() > 0.3 + 60 * dt * dt) {
+        now.off.add(gap);
+        now.hops = old.hops + 1;
+      }
+      now.off.multiplyScalar(Math.exp(-4 * dt));
+      // The speed of a leap isn't the camera's own: only one that lasts is.
+      now.going.copy(speed.length() < 90 && (!now.hops || now.hops > 3) ? speed : old.going);
+    } else now.hops = -1;
+    this.stand = now;
+    return V().copy(pos).add(now.off);
+  }
   shot(mask) {
     const { f, take } = this, i = f.focus, w = f.world;
     if (take.view !== "track") return { focus: i };
     if (w.cars[i].now.boxTime >= 0) return { focus: i, track: take.number };
     return { focus: i, direct: (cam, poses) => {
-      const p = poses[i], pos = roadside(w.track, p, take.s, take.side, take.eye);
+      const p = poses[i], pos = this.glide(roadside(w.track, p, take.s, take.side, take.eye));
       pan(cam, pos, p, poses[take.other], mask);
     } };
   }

@@ -5,8 +5,16 @@ function hash(ix, iz) {
   n = Math.imul(n ^ n >>> 15, 2221713035);
   return ((n ^ n >>> 16) >>> 0) / 4294967296;
 }
+/** The hashes at the corners of a lattice, `w` by `h`: a picture asks for each of them hundreds of times. */
+function hashes(w, h, seed = 0) {
+  const all = new Float64Array(w * h);
+  for (let z = 0, i = 0; z < h; z++) for (let x = 0; x < w; x++, i++) all[i] = hash(x + seed, z);
+  return all;
+}
 function noise(x, z) {
-  const ix = Math.floor(x), iz = Math.floor(z), u = smooth(0, 1, x - ix), v = smooth(0, 1, z - iz);
+  const ix = Math.floor(x), iz = Math.floor(z), a = x - ix, b = z - iz;
+  // smooth(0, 1, a), of what is between them already.
+  const u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b);
   return lerp(lerp(hash(ix, iz), hash(ix + 1, iz), u), lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), u), v);
 }
 function fbm(x, z, count2 = 5) {

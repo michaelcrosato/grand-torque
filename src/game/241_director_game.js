@@ -307,7 +307,10 @@ var Game = class {
   furnish(go) {
     if (this.view.furnished || !this.view.road) return false;
     this.sound.stopMotors();
-    this.later(buildTitle(this.view, this.say).then(() => this.photo.album.refresh()));
+    this.later(buildTitle(this.view, this.say).then(async () => {
+      this.photo.album.refresh();
+      while (catchUp()) await this.say("title_view", 50, t("menu.garage"), "ready");
+    }));
     this.finish(go);
     return true;
   }
@@ -706,10 +709,12 @@ var Game = class {
     this.physics = performance.now() - before;
     // While the race is put together behind it, or the films rehearsed, the title is a still.
     if (this.rehearsal && this.view.redraw) this.wake();
+    const stands = this.phase === "pause" || this.phase === "replay" && this.review.stands() || this.phase === "photo" && this.photo.stands();
+    if (!stands) this.held = 0;
     const still = this.rest && this.phase === "title" && ++this.stills > 3 && !this.view.redraw || this.rehearsal && !this.rehearsal.stopped ||
       // Nothing moves behind the pause menu: ten pictures a second, for the settings that change it.
-      this.phase === "pause" && !this.view.redraw && this.held++ > 3 && this.held % 6 !== 0;
-    if (["title", "club", "pause"].includes(this.phase)) this.view.redraw = false;
+      stands && !this.view.redraw && this.held++ > 3 && this.held % 6 !== 0;
+    if (["title", "club", "pause", "replay", "photo"].includes(this.phase)) this.view.redraw = false;
     if (!still) this.render(dt);
     this.debug.tick(raw, this.physics, this.input.inputAt, -1);
     // Two to four pictures at once say nothing about what one takes.

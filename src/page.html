@@ -66,6 +66,19 @@
   }
 }
 </script>
+<script>
+// On their way before anything else here has a say. After the import map: a browser takes none once a module was asked for.
+{
+  const imports = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
+  const gpu = new URL(imports['three/webgpu'], document.baseURI);
+  for (const url of [gpu, new URL('three.core.min.js', gpu), imports['three/tsl']]) {
+    const link = document.createElement('link');
+    link.rel = 'modulepreload';
+    link.href = url;
+    document.head.append(link);
+  }
+}
+</script>
 <script>{{page/shakedown.js}}</script>
 <script>{{page/graphics.js}}</script>
 <script id="ready-made">{{page/ready.js}}</script>
@@ -450,6 +463,9 @@
   }) };
   var slow = 0;
   var replacing = false;
+  // Phones take the graphics chip away from a page that's put away. That says nothing against how it was drawing.
+  let away = -Infinity;
+  document.addEventListener("visibilitychange", () => { away = document.hidden ? Infinity : performance.now(); });
   var activeStep = -1;
   let safeRetry = false;
   function offer(graphics = false) {
@@ -652,7 +668,8 @@
       if (n === 0 && !window.AIHub.active) slow = window.setTimeout(() => {
         if (activeStep !== 0 || window.boot.failed) return;
         $("future").textContent = t("boot.slow");
-        offer();
+        // With the game here and at work, what isn't coming is the graphics chip.
+        offer(!!window.boot.onStop);
       }, 11e3);
       await paint();
     },
@@ -738,7 +755,7 @@
       $("stage").textContent = t(running ? "boot.interrupt" : "boot.error");
       $("step").textContent = "!";
       $("future").textContent = label;
-      offer(why === "device" || why === "graphics" || (why === "help" && !running && activeStep === 3));
+      offer(why === "device" && performance.now() - away > 5000 || why === "graphics" || (why === "help" && !running && activeStep === 3));
     }
   };
   void window.boot.stage(0).catch(() => {

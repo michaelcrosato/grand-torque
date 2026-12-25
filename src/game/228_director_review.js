@@ -165,6 +165,7 @@ var Review = class {
   show = (selected = 0) => {
     const g = this.g, f = this.film;
     this.reel = new Reel(f);
+    this.sight = "";
     g.resetUI();
     g.phase = "replay";
     g.sound.cue(f.world.weather.rain > 0.115 ? "rain" : "race");
@@ -275,6 +276,13 @@ var Review = class {
         }
       }, { capture: true, once: true, signal: this.showAgain.signal });
     }
+  }
+  sight = "";
+  /** Whether the picture is what it was a frame ago. */
+  stands() {
+    const f = this.film, was = this.sight;
+    this.sight = [f.playing, f.time, f.focus, this.mode, this.menu.hide].join();
+    return !f.playing && was === this.sight;
   }
   render(dt) {
     const g = this.g, f = this.film, reel = this.reel, w = f.world;

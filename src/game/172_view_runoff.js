@@ -61,10 +61,14 @@ function stripe(root, r, side2, m, columns, get, omit, step = 1) {
   const n = Math.ceil(r.n / step), k = columns - 1, sample = (i) => r.sample(Math.min(i * step, r.n));
   const uv8 = new Float32Array((n + 1) * columns * 2), color5 = new Float32Array((n + 1) * columns * 3);
   const water = new Float32Array(uv8.length), tint2 = new T80.Color();
+  let dye;
   const v0 = 0.5 / Math.ceil(r.L / 4);
   const geo = gridGeo(n, k, (i, j) => {
     const p = sample(i), [d, h, u, v, t3, f] = get(p, Math.min(i * step, r.n), j), index2 = i * columns + j, x = side2 * d;
-    tint2.setHex(t3).multiplyScalar(f).toArray(color5, index2 * 3);
+    if (dye !== t3) tint2.setHex(dye = t3);
+    color5[index2 * 3] = tint2.r * f;
+    color5[index2 * 3 + 1] = tint2.g * f;
+    color5[index2 * 3 + 2] = tint2.b * f;
     uv8[index2 * 2] = u;
     uv8[index2 * 2 + 1] = v;
     water[index2 * 2] = 0.5 + side2 * 0.42857;

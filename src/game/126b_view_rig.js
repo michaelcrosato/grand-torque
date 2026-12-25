@@ -329,27 +329,28 @@ function bakeParts(list, material, rigged = false) {
   for (const p of list) {
     const { o, rel, bone } = p, g2 = o.geometry, { position: a, normal: n, uv: tex, color: dye } = g2.attributes;
     const e2 = rel.elements, q2 = nm.getNormalMatrix(rel).elements, flip = rel.determinant() < 0;
+    const A = sideBySide(a, 3), N = sideBySide(n, 3), T = uv8 && sideBySide(tex, 2), D = colors2 && sideBySide(dye, 3);
     for (let i = 0; i < a.count; i++) {
-      const k = v + i, x = a.getX(i), y = a.getY(i), z = a.getZ(i);
+      const k = v + i, x = A[i * 3], y = A[i * 3 + 1], z = A[i * 3 + 2];
       pos[k * 3] = e2[0] * x + e2[4] * y + e2[8] * z + e2[12];
       pos[k * 3 + 1] = e2[1] * x + e2[5] * y + e2[9] * z + e2[13];
       pos[k * 3 + 2] = e2[2] * x + e2[6] * y + e2[10] * z + e2[14];
-      if (n) {
-        const u = n.getX(i), w = n.getY(i), t2 = n.getZ(i);
+      if (N) {
+        const u = N[i * 3], w = N[i * 3 + 1], t2 = N[i * 3 + 2];
         const nx = q2[0] * u + q2[3] * w + q2[6] * t2, ny = q2[1] * u + q2[4] * w + q2[7] * t2, nz = q2[2] * u + q2[5] * w + q2[8] * t2;
         const l = (rigged ? 32767 : 1) / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1), j = k * at3;
         nor[j] = rigged ? Math.round(nx * l) : nx * l;
         nor[j + 1] = rigged ? Math.round(ny * l) : ny * l;
         nor[j + 2] = rigged ? Math.round(nz * l) : nz * l;
       }
-      if (uv8 && tex) {
-        uv8[k * 2] = tex.getX(i);
-        uv8[k * 2 + 1] = tex.getY(i);
+      if (T) {
+        uv8[k * 2] = T[i * 2];
+        uv8[k * 2 + 1] = T[i * 2 + 1];
       }
       if (colors2) {
-        colors2[k * 3] = dye ? dye.getX(i) : 1;
-        colors2[k * 3 + 1] = dye ? dye.getY(i) : 1;
-        colors2[k * 3 + 2] = dye ? dye.getZ(i) : 1;
+        colors2[k * 3] = D ? D[i * 3] : 1;
+        colors2[k * 3 + 1] = D ? D[i * 3 + 1] : 1;
+        colors2[k * 3 + 2] = D ? D[i * 3 + 2] : 1;
       }
       if (part) {
         part[k * 4] = bone;
@@ -358,9 +359,9 @@ function bakeParts(list, material, rigged = false) {
         part[k * 4 + 3] = p.stride ?? 0;
       }
     }
-    const id = g2.index, m = id?.count ?? a.count;
+    const id = g2.index?.array, m = id?.length ?? a.count;
     for (let i = 0; i < m; i += 3) {
-      const u = v + (id ? id.getX(i) : i), w = v + (id ? id.getX(i + 1) : i + 1), t2 = v + (id ? id.getX(i + 2) : i + 2);
+      const u = v + (id ? id[i] : i), w = v + (id ? id[i + 1] : i + 1), t2 = v + (id ? id[i + 2] : i + 2);
       index2[c] = u;
       index2[c + 1] = flip ? t2 : w;
       index2[c + 2] = flip ? w : t2;

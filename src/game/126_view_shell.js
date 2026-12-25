@@ -26,7 +26,17 @@ var Shell = class {
   arch;
   nose;
   tail;
+  /** The cross-sections worked out so far, while the body is built: most are asked for several times. */
+  cuts = /* @__PURE__ */ new Map();
   section(x) {
+    let cut2 = this.cuts?.get(x);
+    if (!cut2) {
+      cut2 = this.slice(x);
+      this.cuts?.set(x, cut2);
+    }
+    return cut2;
+  }
+  slice(x) {
     const m = this.d, miro = this.e.model === "miro", brina2 = this.e.model === "brina";
     const width = this.hw * smoothLookup(m.body, x, 1), top3 = smoothLookup(m.body, x, 2), shoulder2 = smoothLookup(m.body, x, 3);
     const wheelDist = Math.min(...m.axles.map((v) => Math.abs(x - v)));
@@ -164,8 +174,8 @@ var Shell = class {
     for (const end2 of [-1, 1]) {
       const x = end2 === 1 ? this.nose : this.tail, sec = this.section(x);
       const cap = [];
-      for (const [y, z] of [...sec.ring.slice(0, 19)].reverse()) cap.push([x, y, -sec.width * z]);
-      for (const [y, z] of sec.ring.slice(1, 19)) cap.push([x, y, sec.width * z]);
+      for (const [y, z] of sec.ring.slice(0, -2).reverse()) cap.push([x, y, -sec.width * z]);
+      for (const [y, z] of sec.ring.slice(1, -2)) cap.push([x, y, sec.width * z]);
       cap.push(cap[0]);
       mesh(root, gridGeo(cap.length - 1, 3, (i, j) => [x + end2 * 0.015 * (1 - j / 3), lerp(0.42, cap[i][1], j / 3), cap[i][2] * j / 3], end2 > 0), paint2);
     }
@@ -173,7 +183,9 @@ var Shell = class {
     const [cowl, , , rearGlass] = d.glass;
     recess(root, d, dark3, rearGlass + 0.05, cowl - 0.05, floorHeight(d) - 0.03, 0.043, d.width * 0.843);
     const spine = (this.rear + rearGlass) * 0.5 + 0.19, backLen = Math.max(0.05, this.rear - rearGlass + 0.47) * 0.5;
-    recess(root, d, rubber2, spine - backLen, spine + backLen, 0.625, 0.28, d.width * 0.746);
+    // Under the lowest of the decks, the Vela's, or its corners come through.
+    const lid = this.e.model === "vela" ? 0.215 : 0.28;
+    recess(root, d, rubber2, spine - backLen, spine + backLen, 0.485 + lid * 0.5, lid, d.width * 0.746);
     grid(root, rubber2, 10, 18, (u, v) => {
       const x = lerp(cowl - 0.276, cowl + 0.015, u), z = (v * 2 - 1) * this.hw * 0.858;
       const y = this.surface(x, z)[1];
@@ -193,6 +205,7 @@ var Shell = class {
     this.features(root);
     tailpipes(root, this);
     if (this.e.setup.aero) bodyKit(root, this);
+    this.cuts = null;
     if (this.high) batch(root);
     else {
       const trim5 = mat(16777215, 0.37, 0.31, { side: T52.DoubleSide, vertexColors: true });
@@ -244,6 +257,8 @@ var Shell = class {
     const roof = this.panel(b - 0.05, a + 0.03, top3);
     mesh(p, this.panel(deck2 - 0.04, b - 0.05, top3), m.glass);
     mesh(p, roof, m.paint);
+    // Its lining: the back of the paint isn't drawn.
+    if (!this.e.ghost) grid(p, mat(5987420, 0.93), 8, 14, (u, v) => top3(lerp(b - 0.05, a + 0.03, u), v * 2 - 1, -0.014));
     mesh(p, this.panel(a + 0.03, cowl + 0.04, top3), m.glass);
     for (const x of [a + 0.03, b - 0.05]) line(p, m.rubber, Array.from({ length: 21 }, (_, i) => top3(x, i * 0.1 - 1, 2e-3)), 0.012);
     for (const sign of [-1, 1]) {
@@ -262,8 +277,8 @@ var Shell = class {
         const pts = Array.from({ length: 35 }, (_, j) => point(lerp(from, to, j / 34), q2, z));
         line(p, m2, pts, r, 7, 34);
       };
-      rail(deck2 + 0.03, cowl - 0.01, 1, m.dark, 0.037);
-      rail(deck2 + 0.03, cowl - 0.01, 1, edgeMat, driver ? 0.026 : 0.03, 0.019);
+      rail(deck2 - 0.05, cowl - 0.01, 1, m.dark, 0.037);
+      rail(deck2 - 0.05, cowl - 0.01, 1, edgeMat, driver ? 0.026 : 0.03, 0.019);
       rail(deck2 + 0.07, cowl - 0.05, 0.095, m.dark, 0.025);
       rail(deck2 + 0.03, cowl - 0.055, 0.135, driver ? m.chrome : m.trim, 8e-3, 7e-3);
       const pillar = this.e.model === "leto" ? -0.323 : this.e.model === "brina" ? -0.292 : lerp(a, b, 0.74);

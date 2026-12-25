@@ -100,7 +100,9 @@ async function buildRoad(v, track, from, to) {
 async function buildTitle(v, say, meanwhile) {
   const { r } = v;
   await say("cars", 4, t("location.club"), "title_view");
-  const garage = v.garage = new Garage(r);
+  const garage = v.garage = new Garage(r, true);
+  await say("cars", 12, t("location.club"), "title_view");
+  garage.outside();
   await say("cars", 16, t("location.club"), "title_view");
   garage.mount();
   garage.lightAt("morning");
@@ -179,6 +181,7 @@ async function buildRace(v, w, skipSweep, say, hidden) {
       await say("road_view", 50, t("menu.view"), "ready");
       draw(v, () => v.frame(w, 1, 0, 0, { sweep }));
     }
+    while (catchUp()) await say("road_view", 50, t("menu.view"), "ready");
   } finally {
     restore();
     target?.dispose?.();

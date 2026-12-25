@@ -369,6 +369,10 @@ var Photo = class {
       s.renderFrom(cam);
     }
   }
+  /** Whether the picture is what it was a frame ago. */
+  stands() {
+    return !this.dirty && !this.group;
+  }
   render(dt) {
     const v = this.view, film = this.group, g = this.g;
     const base2 = v.r.toneMappingExposure;

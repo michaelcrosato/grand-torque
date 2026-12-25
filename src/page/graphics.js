@@ -51,7 +51,7 @@
   let tested = null, tries = 0;
   if (plain) try {
     const last = JSON.parse(localStorage.getItem(testKey));
-    if (last?.version === version && last.screen === screenSize && Date.now() - last.at < 45 * 864e5 && last.at <= Date.now()) {
+    if (last?.version === version && (!last.pixels || last.pixels >= 1e5) && last.screen === screenSize && Date.now() - last.at < 45 * 864e5 && last.at <= Date.now()) {
       if (last.took) tested = last;
       else tries = last.tries;
     }
@@ -199,13 +199,3 @@
   };
   globalThis.__torqueGraphics.decided = decide();
 })();
-{
-  const imports = JSON.parse(document.querySelector('script[type=importmap]').textContent).imports;
-  const gpu = new URL(imports['three/webgpu'], document.baseURI);
-  for (const url of [gpu, new URL('three.core.min.js', gpu), imports['three/tsl']]) {
-    const link = document.createElement('link');
-    link.rel = 'modulepreload';
-    link.href = url;
-    document.head.append(link);
-  }
-}

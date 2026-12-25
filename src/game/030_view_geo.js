@@ -85,22 +85,69 @@ function line(p, m, points, r, n = 5, samples = points.length, loop = false) {
   return mesh(p, new T3.TubeGeometry(curve, budget ? Math.ceil(samples * 0.63) : samples, r, budget ? 4 : n, loop), m);
 }
 function gridGeo(n, k, point, reverse = false, uv8) {
-  const g = new T3.BufferGeometry(), verts = new Float32Array((n + 1) * (k + 1) * 3), tex = new Float32Array((n + 1) * (k + 1) * 2);
-  const indices = [];
-  for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) {
-    const ix = i * (k + 1) + j;
-    verts.set(point(i, j), ix * 3);
-    tex.set(uv8 ? uv8(i, j) : [i / n, j / k], ix * 2);
+  const g = new T3.BufferGeometry(), count2 = (n + 1) * (k + 1), verts = new Float32Array(count2 * 3), tex = new Float32Array(count2 * 2);
+  const indices = count2 > 65535 ? new Uint32Array(n * k * 6) : new Uint16Array(n * k * 6);
+  let o = 0;
+  for (let i = 0, a = 0; i <= n; i++) for (let j = 0; j <= k; j++, a++) {
+    const p = point(i, j);
+    verts[a * 3] = p[0];
+    verts[a * 3 + 1] = p[1];
+    verts[a * 3 + 2] = p[2];
+    if (uv8) {
+      const q2 = uv8(i, j);
+      tex[a * 2] = q2[0];
+      tex[a * 2 + 1] = q2[1];
+    } else {
+      tex[a * 2] = i / n;
+      tex[a * 2 + 1] = j / k;
+    }
     if (i === n || j === k) continue;
-    const a = ix, b = a + k + 1, c = b + 1, d = a + 1;
-    if (reverse) indices.push(a, c, b, a, d, c);
-    else indices.push(a, b, c, a, c, d);
+    const b = a + k + 1, c = b + 1, d = a + 1;
+    indices[o] = indices[o + 3] = a;
+    indices[o + 1] = reverse ? c : b;
+    indices[o + 2] = reverse ? b : c;
+    indices[o + 4] = reverse ? d : c;
+    indices[o + 5] = reverse ? c : d;
+    o += 6;
   }
   g.setAttribute("position", new T3.BufferAttribute(verts, 3));
   g.setAttribute("uv", new T3.BufferAttribute(tex, 2));
-  g.setIndex(indices);
-  g.computeVertexNormals();
+  g.setIndex(new T3.BufferAttribute(indices, 1));
+  g.setAttribute("normal", new T3.BufferAttribute(facings(verts, indices), 3));
   return g;
+}
+/** What computeVertexNormals() makes of these triangles, to the last bit, in a fraction of the time. */
+function facings(p, triangles) {
+  const out2 = new Float32Array(p.length);
+  for (let i = 0; i < triangles.length; i += 3) {
+    const a = triangles[i] * 3, b = triangles[i + 1] * 3, c = triangles[i + 2] * 3;
+    const cx = p[c] - p[b], cy = p[c + 1] - p[b + 1], cz = p[c + 2] - p[b + 2], ax = p[a] - p[b], ay = p[a + 1] - p[b + 1], az = p[a + 2] - p[b + 2];
+    const x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+    out2[a] += x;
+    out2[a + 1] += y;
+    out2[a + 2] += z;
+    out2[b] += x;
+    out2[b + 1] += y;
+    out2[b + 2] += z;
+    out2[c] += x;
+    out2[c + 1] += y;
+    out2[c + 2] += z;
+  }
+  for (let i = 0; i < out2.length; i += 3) {
+    const x = out2[i], y = out2[i + 1], z = out2[i + 2], l = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    out2[i] = x * l;
+    out2[i + 1] = y * l;
+    out2[i + 2] = z * l;
+  }
+  return out2;
+}
+/** An attribute's numbers, `size4` to a vertex: its own array where they lie like that already. */
+function sideBySide(a, size4) {
+  if (!a) return null;
+  if (a.isBufferAttribute && !a.normalized && a.itemSize === size4) return a.array;
+  const out2 = new Float64Array(a.count * size4);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < size4; c++) out2[i * size4 + c] = a.getComponent(i, c);
+  return out2;
 }
 /** The same shape with each corner kept once: Three's round ones repeat theirs for every face that meets there. */
 function weld(g) {
@@ -144,10 +191,20 @@ function handOver(g) {
   return g;
 }
 /**
+ * Pictures that no opening view shows: drawn once the menu is there (see buildRace), or when they're first looked at. In
+ * the order they were asked for, as if there had been no waiting: some draw their dice from the same cup.
+ */
+var postponed = [];
+function catchUp() {
+  const next = postponed.shift();
+  next?.();
+  return next;
+}
+/**
  * A texture drawn here, or on a phone the same drawing ready made: the few that take a phone long to draw come as
  * pictures in one small file (see tools/ready.mjs). `made` is its name there. If it hasn't come, it's drawn.
  */
-function fabric(w, h, draw, srgb = true, live = false, made = "") {
+function fabric(w, h, draw, srgb = true, live = false, made = "", later = false) {
   const picture = made && globalThis.__torqueReady?.take(made);
   if (picture) {
     const tex = new T3.Texture(picture);
@@ -178,26 +235,32 @@ function fabric(w, h, draw, srgb = true, live = false, made = "") {
     el5.width = el5.height = 1;
     return surface2;
   };
-  const surface = paint(), tex = new T3.DataTexture(new Uint8Array(width * height3 * 4), width, height3);
+  const surface = later ? null : paint(), tex = new T3.DataTexture(later ? null : new Uint8Array(width * height3 * 4), width, height3);
   if (srgb) tex.colorSpace = T3.SRGBColorSpace;
   tex.minFilter = T3.LinearMipmapLinearFilter;
   tex.magFilter = T3.LinearFilter;
   tex.generateMipmaps = true;
   tex.anisotropy = globalThis.__matrixLite ? 2 : 8;
-  pixels(surface, tex);
+  if (surface) {
+    pixels(surface, tex);
+  } else tex.needsUpdate = true;
   if (live) {
     tex.userData.surface = surface;
     return tex;
   }
-  surface.canvas.width = surface.canvas.height = 1;
+  if (surface) surface.canvas.width = surface.canvas.height = 1;
   // The graphics chip has its own copy, so this one goes. Should it ever be asked for again, it's drawn again.
   let { data } = tex.image;
+  const again = () => {
+    if (data) return;
+    const surface2 = paint();
+    data = flipped(surface2);
+    surface2.canvas.width = surface2.canvas.height = 1;
+  };
+  if (later) postponed.push(again);
   tex.image = { width, height: height3, get data() {
-    if (!data) {
-      const again = paint();
-      data = flipped(again);
-      again.canvas.width = again.canvas.height = 1;
-    }
+    if (postponed.includes(again)) while (catchUp() !== again) {}
+    again();
     return data;
   } };
   tex.onUpdate = () => {
@@ -244,30 +307,36 @@ function batch(parent, descend = false, combine3) {
     const pos = new Float32Array(count2 * 3), nor = new Float32Array(count2 * 3), uv8 = new Float32Array(count2 * 2), idx = count2 > 65535 ? new Uint32Array(ic) : new Uint16Array(ic);
     const colors2 = m.vertexColors ? new Float32Array(count2 * 3) : null;
     let offset = 0, first = 0, casts = false, receives = false;
-    const point = V(), matrix = new T3.Matrix4(), normal = new T3.Matrix3();
+    const matrix = new T3.Matrix4(), normal = new T3.Matrix3(), e2 = matrix.elements, q2 = normal.elements;
     for (const v of objects) {
       matrix.multiplyMatrices(parentInv, v.matrixWorld);
       normal.getNormalMatrix(matrix);
-      const g2 = v.geometry, p = g2.attributes.position, n = g2.attributes.normal, tex = g2.attributes.uv;
+      const g2 = v.geometry, p = g2.attributes.position, P = sideBySide(p, 3), N = sideBySide(g2.attributes.normal, 3), tex = sideBySide(g2.attributes.uv, 2);
+      const { r, g: gr, b } = v.material.color;
       for (let i = 0; i < p.count; i++) {
-        const addr = (offset + i) * 3;
-        point.fromBufferAttribute(p, i).applyMatrix4(matrix);
-        pos[addr] = point.x;
-        pos[addr + 1] = point.y;
-        pos[addr + 2] = point.z;
-        if (colors2) v.material.color.toArray(colors2, addr);
-        if (n) {
-          point.fromBufferAttribute(n, i).applyNormalMatrix(normal);
-          nor[addr] = point.x;
-          nor[addr + 1] = point.y;
-          nor[addr + 2] = point.z;
+        const addr = (offset + i) * 3, x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], w = 1 / (e2[3] * x + e2[7] * y + e2[11] * z + e2[15]);
+        pos[addr] = (e2[0] * x + e2[4] * y + e2[8] * z + e2[12]) * w;
+        pos[addr + 1] = (e2[1] * x + e2[5] * y + e2[9] * z + e2[13]) * w;
+        pos[addr + 2] = (e2[2] * x + e2[6] * y + e2[10] * z + e2[14]) * w;
+        if (colors2) {
+          colors2[addr] = r;
+          colors2[addr + 1] = gr;
+          colors2[addr + 2] = b;
+        }
+        if (N) {
+          const u = N[i * 3], s = N[i * 3 + 1], t2 = N[i * 3 + 2];
+          const nx = q2[0] * u + q2[3] * s + q2[6] * t2, ny = q2[1] * u + q2[4] * s + q2[7] * t2, nz = q2[2] * u + q2[5] * s + q2[8] * t2;
+          const l = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+          nor[addr] = nx * l;
+          nor[addr + 1] = ny * l;
+          nor[addr + 2] = nz * l;
         }
         if (tex) {
-          uv8[(offset + i) * 2] = tex.getX(i);
-          uv8[(offset + i) * 2 + 1] = tex.getY(i);
+          uv8[(offset + i) * 2] = tex[i * 2];
+          uv8[(offset + i) * 2 + 1] = tex[i * 2 + 1];
         }
       }
-      if (g2.index) for (let j = 0; j < g2.index.count; j++) idx[first++] = offset + g2.index.getX(j);
+      if (g2.index) for (let j = 0, id = g2.index.array; j < id.length; j++) idx[first++] = offset + id[j];
       else for (let j = 0; j < p.count; j++) idx[first++] = offset + j;
       offset += p.count;
       casts ||= v.castShadow;

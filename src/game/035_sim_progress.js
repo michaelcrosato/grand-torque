@@ -95,8 +95,8 @@ function rank(w) {
   if (w.goal || w.spec.rule === "trial" || w.spec.rule === "practice") return;
   const multi = w.spec.rule === "team" || w.spec.rule === "versus";
   const humans = order.filter((c) => c.entry.seat >= 0);
-  if (w.grace < 0 && (multi ? order : humans).some((c) => c.timing.finish >= 0)) w.grace = w.time + (multi ? 45 : 8);
-  if (w.grace >= 0 && w.time >= w.grace || order.every((c) => c.timing.finish >= 0)) w.over = true;
+  if (w.grace < 0 && (multi ? order : humans).some((c) => c.timing.finish >= 0)) w.grace = w.time + (multi ? 45 : 14);
+  if (w.grace >= 0 && w.time >= w.grace || order.every((c) => c.timing.finish >= 0) && (multi || w.time >= w.grace - 12)) w.over = true;
 }
 function teamScore(w) {
   const field2 = w.order;

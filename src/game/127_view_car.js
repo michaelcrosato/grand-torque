@@ -76,6 +76,7 @@ var CarView = class {
     this.high = high;
     this.id = e2.id;
     this.root.name = e2.model + "-" + e2.id;
+    this.root.layer = -2;
     const d = cars_default[e2.model], m = this.m = makeFinish(e2, high, this.coverage);
     this.glass = m.glass;
     const shell = new Shell(e2, m, high && !globalThis.__matrixSafe);
@@ -127,7 +128,10 @@ var CarView = class {
       if (o instanceof T53.Mesh) o.castShadow = o.material === m.paint || o.material === rubber2 || o.material === m.rubber;
     });
     if (e2.ghost) this.ghostStyle();
-    else this.rig();
+    else {
+      this.rig();
+      this.frame.before = () => this.roll();
+    }
   }
   /** Draws the car as a few meshes. See rig.ts. */
   rig() {
@@ -145,8 +149,14 @@ var CarView = class {
       split: high ? [[cabin.pilot], w.flatMap((o) => [o.mount.root, o.hub])] : [],
       keep: [...this.pods, ...cabin.places],
       // Not for the driver's own: from the seat, the backs of its panels would show.
-      double: !high
+      double: !high,
+      eye: high ? V(d.cockpit[0] + this.offset, d.cockpit[1], d.cockpit[2]) : void 0
     });
+    if (!high && globalThis.__matrixLite && !globalThis.__torqueVR) this.thin();
+  }
+  /** Gets it ready to be drawn with fewer triangles from afar. */
+  thin() {
+    this.root.traverse((o) => o instanceof T53.Mesh && thinOut(o, this.root));
   }
   frame;
   e;
@@ -234,6 +244,21 @@ var CarView = class {
     this.pose(v);
     if (course2 && !this.e.ghost) this.contact.at(v, course2);
     this.body.position.y = seated ? 0 : 75e-5 * Math.sin(t2 * v.rpm * 0.024);
+    const working = v.boxTime >= 0 || box12 !== void 0 && (v.pit === "in" || v.pit === "leave");
+    this.rolled = v;
+    this.seated = seated;
+    // A rival's wheels and springs wait until somebody sees them.
+    if (this.high || working || this.team || !this.frame) this.roll();
+    if (working && !this.e.ghost) this.crew();
+    this.team?.update(v, tyre, request, course2, box12);
+  }
+  rolled = null;
+  seated = false;
+  /** Turns the wheels, and has the springs follow the road. */
+  roll() {
+    const v = this.rolled, d = cars_default[this.e.model], { seated } = this;
+    if (!v) return;
+    this.rolled = null;
     for (let i = 0; i < 4; i++) {
       const sign = i % 2 ? 1 : -1, wh = this.wheels[i], z = sign * d.track * 0.5;
       const steer = i < 2 ? Math.atan2(d.base * Math.tan(v.steer), d.base - z * Math.tan(v.steer)) : 0;
@@ -244,9 +269,6 @@ var CarView = class {
       if (!seated) wh.mount.set(v.stroke[i], steer);
       wh.rotor.rotation.z = wh.spin.rotation.z = -v.spin[i] * sign;
     }
-    const working = v.boxTime >= 0 || box12 !== void 0 && (v.pit === "in" || v.pit === "leave");
-    if (working && !this.e.ghost) this.crew();
-    this.team?.update(v, tyre, request, course2, box12);
   }
   /** On a phone the wheels, brakes and springs are over half of the player's car. No camera on the car itself sees them. */
   showWheels(on) {

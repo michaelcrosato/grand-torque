@@ -70,7 +70,7 @@ function race(g, job) {
   const input = hands(player, g, w, dice(spec.seed)), rivals = w.cars.filter((c) => w.auto || c.entry.seat < 0), of = new Map(rivals.map((c) => [c.entry.id, { s: c.s, t: 0 }]));
   const out = { job, km: 0, rivals: rivals.length, done: 0, held: [], piles: [], knocks: 0, resets: 0, walls: 0 }; let pile = null;
   const at = (s) => Math.round(((s % w.track.L) + w.track.L) % w.track.L);
-  // A race ends eight seconds after its player; here everybody gets to finish. Rivals keep to a slow player's pace, so give them time.
+  // A race ends fourteen seconds after its player; here everybody gets to finish. Rivals keep to a slow player's pace, so give them time.
   for (let i = 0; w.time < 900 && !(rivals.every((c) => c.timing.finish >= 0)); i++) {
     g.step(w, [input()]); if (w.over) { w.over = false; w.grace = Infinity; }
     for (const e of w.events) { if (e.kind === 'contact') out.knocks++; if (of.has(e.actor)) { if (e.kind === 'reset') out.resets++; if (e.kind === 'rail') out.walls++; } } w.events.length = 0;

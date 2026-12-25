@@ -3,7 +3,10 @@ var reactions = calls_default.actions;
 var CallSheet = class {
   dates = /* @__PURE__ */ new Map();
   gates = [];
+  /** The tick until which the last line stays up. */
+  busy = 0;
   start(a) {
+    this.busy = 0;
     this.dates.clear();
     for (const c of calls_default.timed) {
       if (c.event && a.id !== c.event || c.weather && a.weather !== c.weather || c.service && !a.service) continue;
@@ -23,10 +26,16 @@ var CallSheet = class {
       const gate = this.gates[i];
       if (was < gate.at && c.s >= gate.at) {
         this.gates.splice(i, 1);
+        if (w.tick < this.busy) break;
+        this.busy = w.tick + 444;
         return gate.line;
       }
     }
-    return this.dates.get(w.tick);
+    for (const [tick, line5] of this.dates) if (w.tick >= Math.max(tick, this.busy)) {
+      this.dates.delete(tick);
+      this.busy = w.tick + 444;
+      return line5;
+    }
   }
 };
 

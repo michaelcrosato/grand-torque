@@ -45,7 +45,9 @@ var SplitView = class {
         const uv8 = g.attributes.uv;
         for (let i = 0; i < uv8.count; i++) uv8.setY(i, 1 - uv8.getY(i));
         uv8.needsUpdate = true;
-        const quad2 = mesh(this.scene, g, unlit(16777215, { map: tex.texture, depthWrite: false, depthTest: false }), 0, 0, 0, false);
+        const plain = r.present ? new T94.MeshBasicNodeMaterial({ depthWrite: false, depthTest: false, fog: false, toneMapped: false }) : unlit(16777215, { map: tex.texture, depthWrite: false, depthTest: false });
+        if (r.present) plain.fragmentNode = __tsl.renderOutput(__tsl.texture(tex.texture), r.toneMapping, r.outputColorSpace);
+        const quad2 = mesh(this.scene, g, plain, 0, 0, 0, false);
         target = this.targets[j] = { tex, quad: quad2, pixel: b };
       }
       target.tex.setSize(Math.max(1, w), Math.max(1, h));
@@ -100,7 +102,8 @@ var SplitView = class {
       car2.interior(false);
     }
     r.setRenderTarget(null);
-    r.render(this.scene, this.composite);
+    if (r.present) r.present(this.scene, this.composite);
+    else r.render(this.scene, this.composite);
   }
   dispose() {
     this.v.shadeless(null);

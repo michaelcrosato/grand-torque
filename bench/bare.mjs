@@ -3,6 +3,8 @@
  * on @napi-rs/canvas, and its 3D picture through Dawn, Chrome's own WebGPU, as a Node module (webgpu). With Mesa's
  * software driver (mesa-vulkan-drivers) no graphics card is needed either.
  *
+ * Opens out/source.html as well as the page players get, out/<name>.html with its folder.
+ *
  * What it can't show: layout and CSS, sound, WebGL, VR, and how fast anything is on a real device.
  *
  *   BARE=<folder with node_modules/{webgpu,jsdom,@napi-rs/canvas}>
@@ -30,8 +32,10 @@ export async function openPage(file, { query = 'inspect&lang=en', width = 960, h
   const scripts = [];
   const bare = html.replace(/<script([^>]*)>([\s\S]*?)<\/script>/g, (all, attrs, code) => {
     if (/application\/json|importmap/.test(attrs)) return all;
-    scripts.push({ attrs, code });
-    return `<script data-n="${scripts.length - 1}" type="text/plain"${/id="[^"]*"/.exec(attrs)?.[0] ? ' ' + /id="[^"]*"/.exec(attrs)[0] : ''}></script>`;
+    // The built page has its game and its sound in files beside it.
+    const src = /\bsrc="([^"?]+)/.exec(attrs)?.[1];
+    scripts.push({ attrs, code: src ? readFileSync(path.join(path.dirname(file), src), 'utf8') : code });
+    return `<script data-n="${scripts.length - 1}" type="text/plain" ${(attrs.match(/\b(id|src|data-[\w-]+)="[^"]*"/g) ?? []).join(' ')}></script>`;
   });
   const dom = new JSDOM(bare, { url: 'http://localhost/games/game.html?' + query, pretendToBeVisual: false, virtualConsole: new VirtualConsole() });
   const w = dom.window, doc = w.document;
@@ -146,6 +150,9 @@ export async function openPage(file, { query = 'inspect&lang=en', width = 960, h
   const at = { three: three + 'three.webgpu.js', 'three/webgpu': three + 'three.webgpu.js', 'three/tsl': three + 'three.tsl.js' };
   registerHooks({ resolve(id, ctx, next) { return at[id] ? { url: pathToFileURL(at[id]).href, shortCircuit: true } : id.startsWith('three/addons/') ? { url: pathToFileURL(path.join(three, '../examples/jsm', id.slice(13))).href, shortCircuit: true } : next(id, ctx); } });
   before?.(G);
+  // A language of its own file is written into the page as it's being read: it comes right after the script that asked for it.
+  const written = [];
+  doc.write = (text) => { for (const [, src] of text.matchAll(/<script src="([^"?]+)/g)) written.push(src); };
   const dir = mkdtempSync(path.join(tmpdir(), 'grand-torque-bare-'));
   try {
     for (const [i, { attrs, code }] of scripts.entries()) {
@@ -153,6 +160,7 @@ export async function openPage(file, { query = 'inspect&lang=en', width = 960, h
       if (!code.trim()) continue;
       Object.defineProperty(doc, 'currentScript', { configurable: true, value: doc.querySelector(`script[data-n="${i}"]`) });
       vm.runInThisContext(code, { filename: `page-${i}.js` });
+      for (const src of written.splice(0)) vm.runInThisContext(readFileSync(path.join(path.dirname(file), src), 'utf8'), { filename: src });
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
   const until = async (test, ms = 240000) => { const t = Date.now(); while (!test()) { if (Date.now() - t > ms) throw new Error('waited too long for ' + test); await new Promise((r) => setTimeout(r, 20)); } };

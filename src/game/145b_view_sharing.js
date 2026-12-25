@@ -255,6 +255,16 @@ function oneSky(renderer) {
     context.iblIrradiance.addAssign(soft.mul(Math.PI).mul(strength));
   };
 })();
+/**
+ * Without a map of where light doesn't reach, all of it does. Three works that out for every pixel, and always comes to
+ * the same.
+ */
+(() => {
+  const model = T62S.PhysicalLightingModel?.prototype, shade = model?.ambientOcclusion;
+  if (shade) model.ambientOcclusion = function(builder) {
+    if (builder.material.aoMap || builder.material.aoNode) shade.call(this, builder);
+  };
+})();
 /** What the graphics card would have to compile for this object: two objects alike in this need one program. */
 function programOf(o) {
   const m = o.material, channels = /* @__PURE__ */ new Set();

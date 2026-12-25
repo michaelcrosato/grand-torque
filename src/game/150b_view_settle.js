@@ -13,6 +13,8 @@ const tileLoad = () => globalThis.__matrixLite ? 54e3 : 42e3;
 var Neighbourhood = class extends T64S.Mesh {
   sizes = null;
   ends = null;
+  /** Whether nothing will ever change its material or its corners: so it is on a course, not in the garage. */
+  fixed = false;
   /** Leaves out the pieces too small to see from here. */
   onBeforeRender(renderer, scene, camera) {
     const { sizes: sizes2, ends, geometry: { drawRange, boundingSphere: ball } } = this;
@@ -184,6 +186,99 @@ function* settleScenery(root, shadows, done = (g) => g) {
     if (o.isInstancedMesh) o.dispose();
   }
   prune(root, new Set([root]));
+}
+/** Where something that stands still is, for good: closer than the ball around it, which three looks at. */
+(() => {
+  const { prototype } = T64S.Frustum, { intersectsObject } = prototype;
+  prototype.intersectsObject = function(o) {
+    return intersectsObject.call(this, o) && (!o.room || this.intersectsBox(o.room));
+  };
+})();
+/** Shapes that a wood far away can do with, by the corners of the ones they stand for. */
+const farShapes = /* @__PURE__ */ new WeakMap(), pairs = /* @__PURE__ */ new WeakMap();
+/** This part of a wood is drawn with the simpler shape once half a metre is less than a pixel or so. */
+function thinWood(o) {
+  const g = o.geometry, near = g.attributes.position, lean = farShapes.get(near);
+  if (!lean) return;
+  let both = pairs.get(near);
+  if (!both) {
+    pairs.set(near, both = { attributes: {} });
+    for (const k in lean.attributes) {
+      const a = g.attributes[k], b = lean.attributes[k], array = new Float32Array(a.array.length + b.array.length);
+      array.set(a.array);
+      array.set(b.array, a.array.length);
+      both.attributes[k] = new T64S.BufferAttribute(array, a.itemSize);
+    }
+    both.near = g.index.count;
+    both.index = new T64S.BufferAttribute(Uint16Array.from([...g.index.array, ...Array.from(lean.index.array, (i) => i + near.count)]), 1);
+  }
+  for (const k in both.attributes) g.setAttribute(k, both.attributes[k]);
+  g.setIndex(both.index);
+  if (!o.boundingSphere) o.computeBoundingSphere();
+  const middle = o.boundingSphere.center.clone().applyMatrix4(o.matrixWorld), { radius: radius2 } = o.boundingSphere, eye = V();
+  o.onBeforeRender = (renderer, scene, camera) => {
+    const height3 = renderer.getRenderTarget()?.height ?? renderer.domElement.height;
+    const far = eye.setFromMatrixPosition(camera.matrixWorld).distanceTo(middle) - radius2;
+    if (2 * far > 0.7 * camera.projectionMatrix.elements[5] * height3) g.setDrawRange(both.near, both.index.count - both.near);
+    else g.setDrawRange(0, both.near);
+  };
+}
+const stretches = 24, sight = /* @__PURE__ */ new T64S.Frustum(), lookout = /* @__PURE__ */ new T64S.Matrix4();
+function settleIn(o, known) {
+  const g = o.geometry, id = g?.index, at3 = g?.attributes.position;
+  if (o instanceof Crowd) thinWood(o);
+  if (!(o instanceof T64S.Mesh) || o.isInstancedMesh || o.room || !o.frustumCulled || o.userData.live || !id || id.usage !== T64S.StaticDrawUsage || at3.usage !== T64S.StaticDrawUsage || at3.isInterleavedBufferAttribute) return;
+  if (o instanceof Neighbourhood) {
+    o.room = g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+    return;
+  }
+  const n = id.count, point = V();
+  if (n < 900 || !id.array.length || !at3.array.length || Number.isFinite(g.drawRange.count) || known.has(g)) return;
+  known.add(g);
+  const roomOf = (from, to) => {
+    const room = new T64S.Box3();
+    for (let i = from; i < to; i++) room.expandByPoint(point.fromBufferAttribute(at3, id.getX(i)));
+    return room.applyMatrix4(o.matrixWorld);
+  };
+  if (n < 24e3 || o.castShadow || Array.isArray(o.material)) {
+    o.room = roomOf(0, n);
+    return;
+  }
+  // The road is one draw, all the way round. Of that only what's in the picture is asked for: from the first of these
+  // stretches that shows to the last, across the finish line if need be, which is why the list is there twice.
+  const run = Math.ceil(n / 3 / stretches) * 3, rooms = [];
+  for (let from = 0; from < n; from += run) rooms.push(roomOf(from, Math.min(n, from + run)));
+  o.room = rooms.reduce((all, room) => all.union(room), new T64S.Box3());
+  const count2 = rooms.length, round2 = rooms[0].clone().expandByScalar(1).intersectsBox(rooms[count2 - 1]);
+  if (round2) {
+    const twice = new id.array.constructor(n * 2);
+    twice.set(id.array);
+    twice.set(id.array, n);
+    g.setIndex(new T64S.BufferAttribute(twice, 1));
+  }
+  g.setDrawRange(0, n);
+  o.onBeforeRender = (renderer, scene, camera) => {
+    let gap = 0, end2 = 0, dark3 = 0;
+    if (!camera.isArrayCamera) {
+      sight.setFromProjectionMatrix(lookout.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+      const shows = rooms.map((room) => sight.intersectsBox(room));
+      if (!round2) {
+        const first = Math.max(0, shows.indexOf(true)), last = shows.lastIndexOf(true) + 1;
+        g.setDrawRange(first * run, Math.min(n, last * run) - first * run);
+        return;
+      }
+      // What's left out is the longest stretch without any of it in sight.
+      for (let i = 0; i < count2 * 2; i++) {
+        dark3 = shows[i % count2] ? 0 : Math.min(count2, dark3 + 1);
+        if (dark3 > gap) {
+          gap = dark3;
+          end2 = i + 1;
+        }
+      }
+    }
+    const from = end2 % count2 * run, to = (end2 - gap + count2) % count2 * run;
+    g.setDrawRange(from, gap === count2 ? 0 : to > from ? to - from : to + n - from);
+  };
 }
 var stamps = new Uint32Array(0);
 var stampNow = 0;

@@ -76,10 +76,21 @@ var ContactShade = class {
     const s = this.surface = mesh(root, q2, m, 0, 0, 0, false);
     s.name = "Pavement contact";
     s.renderOrder = 1;
+    s.onBeforeRender = () => this.lay();
   }
+  car = null;
+  road = null;
   at(v, r) {
-    const a = this.attribute, ob = this.surface;
+    const ob = this.surface;
     ob.quaternion.copy(ob.parent.quaternion).invert().multiply(this.yaw.setFromAxisAngle(yawAxis, -v.yaw));
+    this.car = v;
+    this.road = r;
+  }
+  /** Fits it to the road, once somebody sees it. */
+  lay() {
+    const { attribute: a, car: v, road: r } = this;
+    if (!v) return;
+    this.car = null;
     const c = Math.cos(v.yaw), s = Math.sin(v.yaw);
     let near = mod(Math.round(v.s / r.ds), r.n);
     const below = v.y + v.jack * 0.145;

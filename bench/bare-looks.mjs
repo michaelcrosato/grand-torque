@@ -32,7 +32,7 @@ if (one('draw')) {
   await hush();
   const r = pitwall.view.r, render = r.render;
   let draws = 0, triangles = 0;
-  r.render = function (...a) { if (window.__quiet) return; const v = render.apply(this, a); return v; };
+  r.render = function (...a) { if (window.__quiet && a[0].fog) return; const v = render.apply(this, a); return v; };
   for (const id of scenes) {
     window.__quiet = true; page.said.length = 0;
     r.info.autoReset = false;

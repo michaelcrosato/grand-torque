@@ -17,6 +17,7 @@ var Effects = class {
   live;
   poses = [];
   frames = [];
+  tip = { rubber: 0, patch: [patch(), patch(), patch(), patch()] };
   wetness = 0;
   value = 1;
   dark = 0;
@@ -39,7 +40,8 @@ var Effects = class {
     this.dark = w.spec.light === "night" ? 1 : w.spec.light === "dusk" ? 0.543 : w.spec.light === "sunset" ? 0.249 : 0;
     this.value = 1 - this.dark * 0.79 - 0.12 * w.weather.cloud;
   }
-  draw(w, cam, focus, inside = false, mirror = false) {
+  /** `still`: the camera stands beside the road, it doesn't travel with the car. */
+  draw(w, cam, focus, inside = false, mirror = false, still = false) {
     const h = this.live;
     const pool = this.pool, t2 = w.time, stats = this.stats;
     stats.skid = stats.spray = stats.smoke = stats.dust = stats.spark = stats.rain = stats.glow = stats.exhaust = 0;
@@ -59,6 +61,7 @@ var Effects = class {
         this.plume(m, a, age2, seed + i * 758, gravel, own, inside || mirror);
       }
     });
+    this.fresh(w);
     for (const spark of h.impacts) {
       const age2 = t2 - spark.t;
       if (age2 < 0 || age2 > 0.679) continue;
@@ -74,8 +77,24 @@ var Effects = class {
         this.stats.spark++;
       }
     }
-    this.rain(w, focus, inside, mirror);
+    this.rain(w, focus, inside, mirror, still);
     pool.end();
+  }
+  /** Tyres leave a mark twenty times a second. From the last one on, it goes to where the tyre is now. */
+  fresh(w) {
+    const { live, poses, pool, tip } = this, marks = live.slots[mod(live.last, history)];
+    if (marks) for (let i = 0; i < marks.length; i++) {
+      const b = marks[i], c = w.cars[i], p = poses[i];
+      if (!b || c.ghost || !c.active || b.serial !== p.serial || p.speed < 1.83 || sq(p.x - pool.camera.x) + sq(p.z - pool.camera.z) > 145 ** 2) continue;
+      tip.rubber = b.rubber;
+      for (let j = 0; j < 4; j++) {
+        const q2 = b.patch[j], m = tip.patch[j];
+        if (q2.slide < 0.144) continue;
+        updatePatch(p, c, w, j, m);
+        const along = (m.x - q2.x) * b.vx + (m.z - q2.z) * b.vz;
+        if (m.slide > 0.144 && m.wet < 0.91 && m.kind !== "gravel" && m.kind !== "grass" && along > 0 && along < 4 * sq(b.speed) * DT * 6) this.rubber(tip, b, j, 0);
+      }
+    }
   }
   rubber(a, b, i, age2) {
     const p = a.patch[i], q2 = b.patch[i];
@@ -326,17 +345,19 @@ var Effects = class {
       }
     }
   }
-  rain(w, focus, inside, mirror) {
-    const p = this.poses[focus];
-    if (!p || w.weather.rain < 4e-3) return;
-    const exposure = 1 - shelter(w.track, p.s);
-    const amount = w.weather.rain * exposure;
-    if (amount < 4e-3) return;
-    const pool = this.pool, q2 = pool.camera, v = pool.view, t2 = w.time;
+  rain(w, focus, inside, mirror, still) {
+    const p = this.poses[focus], amount = w.weather.rain;
+    if (!p || amount < 4e-3) return;
+    const pool = this.pool, q2 = pool.camera, v = pool.view, t2 = w.time, r = w.track;
+    // Near a tunnel each drop has to know for itself whether it falls inside: from the one one sees the other.
+    const here = r.project(q2.x, q2.z, p.s, 9 + Math.ceil(Math.hypot(q2.x - p.x, q2.z - p.z) / r.ds));
+    const roofs = [-20, 0, 20].map((ds) => shelter(r, here.s + ds));
+    if (Math.min(...roofs) === 1) return;
+    const roof = Math.max(...roofs) > 0, d = w.cars[focus].data, ahead = d.base * (1 - d.front) - d.axles[0];
     const n = Math.round(amount * (mirror ? 1937 : pool.n < 7500 ? 4150 : 6750));
     const length7 = mirror ? 20 : 29, height3 = 16;
     const rainX = wind.x, rainZ = wind.z;
-    const vx = rainX - (p.vx ?? 0), vz = rainZ - (p.vz ?? 0);
+    const vx = rainX - (still ? 0 : p.vx ?? 0), vz = rainZ - (still ? 0 : p.vz ?? 0);
     const head = lightNeed(w, p);
     const co = Math.cos(p.yaw), si = Math.sin(p.yaw);
     const own = raindrops();
@@ -351,12 +372,15 @@ var Effects = class {
       y = (y - Math.floor(y) - 0.5) * height3;
       const depth = x * v.x + y * v.y + z * v.z;
       if (depth < (inside || mirror ? 1.766 : 0.639) || depth > length7 * 0.53 || y < -q2.y + p.y - 3 || Math.abs(x * pool.right.x + z * pool.right.z) > depth * 2.47 + 0.24) continue;
+      if (roof && Math.abs(here.d + z * here.fx - x * here.fz) < 14 && shelter(r, here.s + x * here.fx + z * here.fz) > a) continue;
       const size4 = 339e-5 + 67e-4 * b;
       const mask = smooth(length7 * 0.49, 6, Math.sqrt(x * x + z * z)) * smooth(inside ? 1.67 : 0.573, 3.9, depth);
       if (mask < 8e-3) continue;
       const px2 = x + q2.x - p.x, pz = z + q2.z - p.z;
       const forward = co * px2 + si * pz, side2 = co * pz - si * px2;
       const high = y + q2.y - p.y - forward * p.pitch;
+      // Not in the car.
+      if (high < d.glass[4] && Math.abs(side2) < d.width * 0.43 && forward > d.glass[3] + ahead && forward < d.glass[0] + ahead) continue;
       const lit = head * smooth(1.99, 5, forward) * smooth(3.4, 1.33, high) * smooth(4.3, 2, Math.abs(side2));
       const light4 = this.value * (1.095 + 0.98 * a) + lit * 2.63;
       const opacity = mask * (0.133 + 0.299 * b + lit * 0.296);

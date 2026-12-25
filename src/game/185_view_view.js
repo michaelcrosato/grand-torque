@@ -199,6 +199,8 @@ var View = class {
       car2.sync(c.now, 0);
       return car2;
     });
+    // Players on one screen see one another from afar.
+    if (globalThis.__matrixLite && !globalThis.__torqueVR && this.cars.filter((o) => o.high).length > 1) for (const car2 of this.cars) if (car2.high) car2.thin();
     this.retain(old);
     this.active = w;
     this.rig.reset();
@@ -383,7 +385,7 @@ var View = class {
       this.settled(() => this.rig.drawMirror(this.cars[i], this.r, this.scene, this.camera));
     }
     this.reflect(w, p, cam);
-    this.fx.draw(w, cam, i, inside);
+    this.fx.draw(w, cam, i, inside, false, !mirror);
   }
   frame(w, f, t2, dt, shot = {}) {
     this.placed = false;

@@ -16,7 +16,9 @@ function easeOff(w, c) {
   if (w.auto || w.goal || c.entry.seat >= 0 || c.timing.finish >= 0) return 1;
   // In a team race each has one of the players to race against, the quick and the slow.
   const human = w.order.find((o) => o.entry.seat >= 0 && (c.entry.pair < 0 || o.entry.id === c.entry.pair));
-  if (!human || human.timing.finish >= 0) return b.ease;
+  if (!human) return b.ease;
+  // Once every player is home, the rest drives home as quick as it can.
+  if (human.timing.finish >= 0) return b.ease = w.cars.some((o) => o.entry.seat >= 0 && o.active && o.timing.finish < 0) ? b.ease : approach(b.ease, 1, 4 * DT * 0.06);
   if (b.want === void 0) {
     const quick = (o) => o.brain.pace * Math.pow(o.data.power / o.data.mass, 0.15);
     b.want = 2 - 1.1 * w.cars.filter((o) => o.entry.seat < 0 && quick(o) > quick(c)).length;
@@ -60,7 +62,7 @@ function company(w, c) {
     const ahead = mid2 - long - me.half, behind = -mid2 - long - me.half;
     // Nobody can touch a car that has just been put back on the road; later they can.
     if (Math.max(o.shield, c.shield) > (ahead > 0 ? ahead / Math.max(1, u - along) : 0)) continue;
-    list.push({ d: o.d + body.center * si, wide: wide + me.width + 0.32, ahead, behind, along, across: o.vz * o.p.fx - o.vx * o.p.fz, spun: co < 0.8 });
+    list.push({ d: o.d + body.center * si, wide: wide + me.width + 0.32, ahead, behind, along, across: o.vz * o.p.fx - o.vx * o.p.fz, spun: co < 0.8, late: w.time < 10 && along < 1 });
   }
   return list;
 }
@@ -108,7 +110,10 @@ function chooseLane(w, c, list, factor, top) {
         else if (Math.abs(off) < n.wide || off * (d - there) < 0) {
           // It has to get clear of this one first, and there may not be the time.
           const late = (n.wide - off * Math.sign(d - there)) / Math.max(0.6, crossing(u)) + 0.35 - Math.max(0, n.ahead) / Math.max(1, u - n.along);
-          if (late > 0) cost += Math.min(14, late * 5);
+          if (late > 0) {
+            cost += Math.min(14, late * 5);
+            if (Math.abs(off) >= n.wide) room = Math.min(room, Math.max(0, n.ahead) + n.along * time);
+          }
         }
       } else if (n.behind > 0 && Math.abs(d - n.d) < n.wide && Math.abs(c.d - n.d) > n.wide - 0.35 && n.behind < 1 + (n.along - u) * 1.4) cost += 16;
     }
@@ -134,17 +139,23 @@ function chooseLane(w, c, list, factor, top) {
 var crossing = (speed) => Math.min(3.4, speed * lerp(0.6, 0.24, smooth(4, 12, speed)));
 /** No faster than stops this car in time behind whoever is in its way. */
 function mind(c, list, d, most, mu, standing) {
-  const u = Math.max(0, c.u), sideways = Math.max(0.5, crossing(u) * 0.9);
+  const u = Math.max(0, c.u), sideways = Math.max(0.5, crossing(u) * 0.9), lean = Math.sin(angle(c.yaw - c.p.yaw)), nose = 2.1 * (lean - clamp(lean, -0.1, 0.1));
   for (const n of list) {
     if (n.ahead < -0.6) continue;
     const reach2 = Math.max(0, n.ahead) / Math.max(0.1, u - n.along), spun = n.spun && n.ahead > 0 && n.along < u, at3 = whereabouts(n, d, clamp(reach2, 0.4, spun ? 1.8 : 0.8), 1.5);
     // Whoever has spun soon stands, wherever on the road that is.
     if (spun) most = Math.min(most, Math.sqrt(64 + 0.4 * sq(Math.max(0, n.along)) + mu * G * n.ahead));
-    const now = n.wide - 0.12 - Math.abs(c.d - at3);
+    // On its way round somebody who's late off the grid, a car stands at an angle: its nose needs the room.
+    const now = n.wide - 0.12 - (n.late ? Math.min(Math.abs(c.d - at3), Math.abs(c.d + nose - at3), Math.abs(d + nose - at3)) : Math.abs(c.d - at3));
     // Past somebody in trouble it goes carefully: they may be about to move.
     if (n.ahead > 0 && n.along < 8 && n.along < 0.4 * u && Math.min(Math.abs(c.d - at3), Math.abs(d - at3)) < n.wide + 2.4) most = Math.min(most, Math.sqrt(sq(Math.max(0, n.along) + 13) + mu * G * n.ahead));
-    if (Math.abs(d - at3) > n.wide - 0.12 && (now <= 0 || reach2 > now / sideways + 0.4)) continue;
-    if (now <= 0 && Math.abs(d - at3) > n.wide - 0.5) continue;
+    if (now <= 0 && (c.d - at3) * (d - at3) < 0) {
+      // Over to its other side, behind it.
+      if (n.ahead < 0.7 || reach2 > (2 * n.wide - 0.24 - now) / sideways + 0.4) continue;
+    } else {
+      if (Math.abs(d - at3) > n.wide - 0.12 && (now <= 0 || reach2 > now / sideways + 0.4)) continue;
+      if (now <= 0 && Math.abs(d - at3) > n.wide - 0.5) continue;
+    }
     const pacing = Math.max(0, n.along), keep = lerp(standing, 1.1, clamp(pacing / 2.5)) + 0.15 * pacing;
     most = Math.min(most, n.ahead > keep ? Math.sqrt(pacing * pacing + 2 * 0.5 * mu * G * (n.ahead - keep)) : Math.max(0, pacing - 1.2 * (keep - n.ahead)));
   }
@@ -276,6 +287,10 @@ function ai(w, c) {
     if (entering) {
       hold = lerp(c.p.line, track.dir * (c.p.half + 1.12), smooth(pit.entry - 106, pit.entry + 12, rel + u * 0.5));
       top = Math.min(top, 29);
+      for (const n of list) if (n.ahead < 0.7 && n.behind < 0.7 && (n.d - c.d) * track.dir > 0 && (hold - n.d) * track.dir > -n.wide) {
+        hold = n.d - track.dir * n.wide;
+        top = Math.min(top, Math.max(9, n.along - 1.5));
+      }
     } else ({ hold, squeezed } = chooseLane(w, c, list, factor, Math.max(top, 4)));
     if (hold !== null) for (const at3 of [0, 5, 11, 18, 27, 38, 52]) {
       const q2 = track.nearest(c.s + u * 0.12 + at3);

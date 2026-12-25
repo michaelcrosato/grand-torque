@@ -47,18 +47,24 @@ function pineTexture(root) {
   })));
   map.anisotropy = 2;
   const surface4 = mat(16515058, 1, 0, { map, vertexColors: true });
-  const g = new T74.IcosahedronGeometry(0.5, 1), p = g.attributes.position;
-  const rgb = new Float32Array(p.count * 3), v = V();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const scale2 = 0.739 + 0.497 * noise(v.x * 9 + v.y * 4, v.z * 14);
-    p.setXYZ(i, v.x * scale2, v.y * scale2, v.z * scale2);
-    new T74.Color(16776165).multiplyScalar(0.93 + 1.165 * (0.49 + v.y) + 0.51 * (scale2 - 0.98)).toArray(rgb, i * 3);
-  }
-  g.setAttribute("color", new T74.BufferAttribute(rgb, 3));
+  const clump = (detail, size4) => {
+    const g = new T74.IcosahedronGeometry(0.5, detail), p = g.attributes.position;
+    const rgb = new Float32Array(p.count * 3), v = V();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const scale2 = 0.739 + 0.497 * noise(v.x * 9 + v.y * 4, v.z * 14), far = scale2 * size4;
+      p.setXYZ(i, v.x * far, v.y * far, v.z * far);
+      new T74.Color(16776165).multiplyScalar(0.93 + 1.165 * (0.49 + v.y) + 0.51 * (scale2 - 0.98)).toArray(rgb, i * 3);
+    }
+    g.setAttribute("color", new T74.BufferAttribute(rgb, 3));
+    return weld(g);
+  };
   return (k) => {
     k.materials.set("needles", surface4);
-    k.shapes.set("clump", weld(g));
+    const near = clump(1, 1);
+    // A rounder shape has more to it than one of 20 faces with the same corners.
+    if (globalThis.__matrixLite && !globalThis.__torqueVR) farShapes.set(near.attributes.position, clump(0, 1.09));
+    k.shapes.set("clump", near);
     return k;
   };
 }

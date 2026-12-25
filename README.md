@@ -144,6 +144,14 @@ of them, every frame. Now a car is a few meshes whose parts move by a table of n
 that stands still is joined by neighbourhood, largest pieces first, so that what would be smaller than a pixel is left
 off the end (`150b_view_settle.js`).
 
+**The same questions for every draw.** For each object in each picture three.js r180 looks up what it's made of, compares
+some hundred values of its material and sends each shader its own copy of the camera and the lights. Now a draw remembers
+what it was last made from, and only what differs is sent; the camera and the lights go once for all shaders
+(`145c_view_drawing.js`). It steps aside for anything unusual, for WebGL and for another version of three.js. A rival's
+wheels and springs are worked out when the rival is drawn, and words on the instruments that stay the same are stamped from
+a picture of them. In Node the page's work for a frame of a race is 25 to 30% less, and the pictures are the same to the
+last pixel. `bench/bare-draws.mjs` runs three's own whole refresh after every draw: nothing may be left to send.
+
 **Too many shaders.** The same shader was written again for every mesh. `145b_view_sharing.js` lets everything that
 would come out the same use one, and `bench/shaders.mjs --audit --race` checks that by writing each again and
 comparing, through three races from every view.
@@ -241,6 +249,7 @@ They use Playwright from my-game-audio and 52in1's library shelf, checked out be
 | `vr.mjs` | A whole visit with a headset on, in Meta's emulator (`headset.mjs`): the controls, every menu and event, leaving at bad moments, standstills, memory |
 | `rules.mjs` | Races and lessons driven through the simulation: laps on the grass count, resets cost nothing, rivals get to the flag |
 | `bare-looks.mjs` | The same without a browser or a graphics card: the game in Node, drawn by Chrome's WebGPU code (`bare.mjs`). Slow with full graphics: minutes a picture on a processor |
+| `bare-draws.mjs` | The same way: does every draw get all that changed? |
 | `flows.mjs` | The same way, a player's paths: every menu, race after race, the rainy first race, lessons, split screen |
 | `bare-vr.mjs` | The same way, a visit with a headset on: pointing at the boards, in and out at bad moments, hands on the wheel, twelve races' memory. A stand-in headset, no pictures |
 | `profiles.mjs` | The same way, what a visitor's browser has kept: a career from another build, and thousands of damaged ones. Does the game start, is everything good still there? |

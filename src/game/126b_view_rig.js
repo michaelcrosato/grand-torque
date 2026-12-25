@@ -53,9 +53,20 @@ var Rig = class extends T53R.Mesh {
     this.receiveShadow = true;
     this.castShadow = geometry.userData.casts > 0;
   }
-  /** The first mesh of each car fills in the table, after everything it reads has moved. */
+  /** The first mesh of each car sees to what all of them show. Their table can wait until one of them is drawn. */
   updateMatrixWorld() {
-    if (this.frame.rigs[0] === this) this.frame.gather();
+    if (this.frame.rigs[0] === this) this.frame.look();
+  }
+  /** Whoever has something to do before it's drawn gets the finished table. */
+  before = () => this.frame.gather();
+  get onBeforeRender() {
+    return this.before;
+  }
+  set onBeforeRender(then) {
+    this.before = (...args) => {
+      this.frame.gather();
+      then.apply(this, args);
+    };
   }
   updateWorldMatrix() {
   }
@@ -76,6 +87,11 @@ var CarFrame = class {
   bones;
   above = [];
   shown = [];
+  /** Groups with nothing to draw in them, which three.js doesn't walk: where they are is worked out here. */
+  bare = [];
+  due = true;
+  /** What still has to be put in its place, if this car is drawn. */
+  before = null;
   materials = [];
   rigs = [];
   table;
@@ -104,11 +120,24 @@ var CarFrame = class {
     this.table = new Float32Array((rigSizes.find((n) => n >= Math.max(need, few(0, 576))) ?? need) * 4);
     carTables.set(this.table, this);
   }
+  look() {
+    const { bones, above: above2, shown } = this;
+    for (let i = 0; i < bones.length; i++) shown[i] = i === 0 || bones[i].visible && shown[above2[i]];
+    for (const rig of this.rigs) {
+      rig.geometry.boundingSphere.center.copy(this.ball.center).applyMatrix4(bones[0].matrixWorld);
+      rig.visible = rig.uses.some((i) => shown[i]);
+    }
+    this.due = true;
+  }
   gather() {
-    const { table: t2, bones, above: above2, shown } = this;
+    if (!this.due) return;
+    this.due = false;
+    this.before?.();
+    const { table: t2, bones, shown } = this;
+    for (const o of this.bare) placeBare(o, o.parent.matrixWorld);
     for (let i = 0, k = 0; i < bones.length; i++, k += 12) {
       const b = bones[i];
-      if (!(shown[i] = i === 0 || b.visible && shown[above2[i]])) {
+      if (!shown[i]) {
         t2.fill(0, k, k + 12);
         continue;
       }
@@ -140,13 +169,36 @@ var CarFrame = class {
       t2[k + 7] = m.metalness ?? 0;
       k -= 8;
     }
-    for (const rig of this.rigs) {
-      rig.geometry.boundingSphere.center.copy(this.ball.center).applyMatrix4(bones[0].matrixWorld);
-      rig.visible = rig.uses.some((i) => shown[i]);
-    }
     this.version++;
   }
+  /** Takes the groups under `root` that hold nothing off three.js's hands. Whatever is hung in one later gives it back. */
+  clear(root) {
+    const empty3 = (o) => o.type === "Group" && !Object.hasOwn(o, "updateMatrixWorld") && o.children.every(empty3);
+    for (const o of root.children) {
+      if (!empty3(o)) {
+        this.clear(o);
+        continue;
+      }
+      const wake = () => {
+        if (!o.bare) return;
+        o.bare = false;
+        delete o.updateMatrixWorld;
+        this.bare.splice(this.bare.indexOf(o), 1);
+      };
+      o.bare = true;
+      o.updateMatrixWorld = () => {};
+      o.traverse((kid) => kid.addEventListener("childadded", wake));
+      this.bare.push(o);
+    }
+  }
 };
+function placeBare(o, above2) {
+  if (!o.visible) return;
+  if (o.matrixAutoUpdate) o.matrix.compose(o.position, o.quaternion, o.scale);
+  o.matrixWorld.multiplyMatrices(above2, o.matrix);
+  const { children } = o;
+  for (let i = 0; i < children.length; i++) placeBare(children[i], o.matrixWorld);
+}
 const mapSlots = ["map", "bumpMap", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "lightMap", "emissiveMap", "alphaMap", "displacementMap", "envMap"];
 /** What a material can share a draw with: every plain one of its kind, or only itself. */
 function rigKind(m, double, dyed) {
@@ -187,8 +239,9 @@ function rigMaterial(kind, size4) {
  *   double   one draw for plain parts whether or not their back faces show
  *   keep     groups that stay though nothing is left in them, because something is hung there later
  *   ball     a sphere around everything, in `root`'s own space
+ *   eye      where it's looked at from the most: the parts nearest to it are drawn first, and hide the others
  */
-function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double = false } = {}) {
+function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double = false, eye } = {}) {
   const frame2 = new CarFrame(bones);
   const place = new Map(bones.map((b, i) => [b, i]));
   const twins = /* @__PURE__ */ new Map(), extra = /* @__PURE__ */ new Set(), apart = new Map(split.flatMap((list, i) => list.map((b) => [b, i + 1])));
@@ -228,6 +281,12 @@ function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double =
     list.push({ o, bone, rel, same, dyes });
   };
   visit(root, 0, null, 0);
+  if (eye) root.updateWorldMatrix(true, true);
+  const off = (o) => {
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const { center, radius: radius2 } = o.geometry.boundingSphere;
+    return V().copy(center).applyMatrix4(o.matrixWorld).distanceTo(eye) - radius2 * o.matrixWorld.getMaxScaleOnAxis() * 0.5;
+  };
   const jobs = [];
   for (const [kind, shelf] of groups2) for (const [key2, list] of shelf) {
     const plain = typeof kind === "string", bone = list[0].bone;
@@ -253,7 +312,8 @@ function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double =
   frame2.seal();
   const size4 = frame2.table.length / 4;
   for (const { kind, list, varied, repeat: repeat2 } of jobs) {
-    list.sort((a, b) => b.o.castShadow - a.o.castShadow);
+    if (eye) for (const p of list) p.off = off(p.o);
+    list.sort((a, b) => b.o.castShadow - a.o.castShadow || (eye ? a.off - b.off : 0));
     const plain = typeof kind === "string", g = bakeParts(list, plain ? null : kind, true);
     if (repeat2) {
       g.isInstancedBufferGeometry = true;
@@ -275,7 +335,75 @@ function fuse(root, bones, ball, { repeats = [], split = [], keep = [], double =
   prune(root, new Set([...bones, ...keep]));
   frame2.ball = ball;
   for (const rig of frame2.rigs) root.add(rig);
+  frame2.clear(root);
   return frame2;
+}
+/** How big a cube of space, in metres, is one corner of a car from further and further away. */
+const grains = [0.03, 0.06, 0.12];
+/** Triangles between fewer corners: of `spots` that lie in one cube, face one way and belong to one part, one is kept. */
+function thinned(P, { array: N, itemSize }, part, id, spots, grain, bin) {
+  const size4 = 2 ** Math.ceil(Math.log2(spots.length * 1.6)), mask = size4 - 1, key2 = new Float64Array(size4), best = new Int32Array(size4), near = new Float32Array(size4), kept = [];
+  for (let j = 0; j < spots.length; j++) {
+    const v = spots[j], k = v * 3, x = P[k] / grain + 512, y = P[k + 1] / grain + 512, z = P[k + 2] / grain + 512, a = N[v * itemSize], b = N[v * itemSize + 1], c = N[v * itemSize + 2];
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = Math.abs(a), w = Math.abs(b), t2 = Math.abs(c);
+    const way = u > w && u > t2 ? a > 0 ? 1 : 2 : w > t2 ? b > 0 ? 3 : 4 : c > 0 ? 5 : 6;
+    const name2 = ((part ? part[v * 4] * 256 + part[v * 4 + 1] : 0) * 8 + way) * 1073741824 + X * 1048576 + Y * 1024 + Z;
+    let i = Math.imul(X * 5923 + Y * 77617 + Z * 1299709 + way, 0x9e3779b1) >>> 7 & mask;
+    while (key2[i] && key2[i] !== name2) i = i + 1 & mask;
+    const off = sq(x - X - 0.5) + sq(y - Y - 0.5) + sq(z - Z - 0.5);
+    if (!key2[i]) kept.push(i);
+    if (!key2[i] || off < near[i]) {
+      key2[i] = name2;
+      best[i] = v;
+      near[i] = off;
+    }
+    bin[v] = i;
+  }
+  const out = new id.constructor(id.length);
+  let n = 0;
+  for (let i = 0; i < id.length; i += 3) {
+    const u = id[i], v = id[i + 1], w = id[i + 2], a = best[bin[u]], b = best[bin[v]], c = best[bin[w]];
+    if (a === b || b === c || a === c) continue;
+    // One that was turned over on the way is turned back.
+    let same = 0;
+    for (let k = 0; k < 3; k++) {
+      const p = (k + 1) % 3, q2 = (k + 2) % 3;
+      same += ((P[v * 3 + p] - P[u * 3 + p]) * (P[w * 3 + q2] - P[u * 3 + q2]) - (P[v * 3 + q2] - P[u * 3 + q2]) * (P[w * 3 + p] - P[u * 3 + p])) * ((P[b * 3 + p] - P[a * 3 + p]) * (P[c * 3 + q2] - P[a * 3 + q2]) - (P[b * 3 + q2] - P[a * 3 + q2]) * (P[c * 3 + p] - P[a * 3 + p]));
+    }
+    out[n++] = a;
+    out[n++] = same < 0 ? c : b;
+    out[n++] = same < 0 ? b : c;
+  }
+  return { id: out.subarray(0, n), spots: kept.map((i) => best[i]) };
+}
+/** From afar this part of `car2` is drawn with fewer triangles, never so few that it's a pixel out. */
+function thinOut(o, car2) {
+  const g = o.geometry, all = g.index?.array;
+  if (!all || all.length < 6e3 || Object.hasOwn(o, "onBeforeRender")) return;
+  const { position, normal, part } = g.attributes, bin = new Int32Array(position.count), steps = [all];
+  let spots = Int32Array.from({ length: position.count }, (_, i) => i);
+  for (const grain of grains) {
+    const step6 = thinned(position.array, normal, part?.array, steps.at(-1), spots, grain, bin);
+    steps.push(step6.id);
+    spots = step6.spots;
+  }
+  const from = [0];
+  for (const s of steps) from.push(from.at(-1) + s.length);
+  const index2 = new all.constructor(from.at(-1));
+  steps.forEach((s, i) => index2.set(s, from[i]));
+  const given = chipOnly.has(g.index);
+  g.setIndex(new T53R.BufferAttribute(index2, 1));
+  if (given) chipOnly.add(g.index);
+  g.setDrawRange(0, all.length);
+  // Each view (the picture, the mirrors) remembers its choice, so that a car at the limit doesn't flicker between two.
+  const last = /* @__PURE__ */ new Map();
+  o.onBeforeRender = (renderer, scene, camera) => {
+    const height3 = renderer.getRenderTarget()?.height ?? renderer.domElement.height, a = car2.matrixWorld.elements, b = camera.matrixWorld.elements;
+    const far = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]) - 2.5, pixel = 2 * far / (camera.projectionMatrix.elements[5] * height3);
+    const old = last.get(height3) ?? 0, i = grains.filter((grain, k) => grain < (k < old ? 0.95 : 0.88) * pixel).length;
+    last.set(height3, i);
+    g.setDrawRange(from[i], steps[i].length);
+  };
 }
 /** Leaves out the groups that no longer hold anything, so that nothing walks them every frame. */
 function prune(o, keep) {

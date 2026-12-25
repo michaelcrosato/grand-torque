@@ -72,7 +72,7 @@ var Beams = class {
     const l = this.lighting;
     if (under > 0) {
       // The whole view shares this light: near the mouth, most of what one sees is out in the day.
-      const t2 = under * (ridge ? smooth(0, 38, Math.min(s - tunnel.a, tunnel.b - s)) : 0.425);
+      const t2 = under * (ridge ? smooth(0, 38, Math.min(s - tunnel.a, tunnel.b - s)) : 0.425 * smooth(-2, 20, Math.min(s - arcade.a, arcade.b - s)));
       l.hemi.color.lerp(warm, 0.884 * t2);
       l.hemi.groundColor.lerp(warm, 0.487 * t2);
       l.hemi.intensity = lerp(l.hemi.intensity, 1.238, t2);

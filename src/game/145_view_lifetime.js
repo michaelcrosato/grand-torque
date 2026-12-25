@@ -4,8 +4,12 @@ function ownDraws(renderer) {
   if (globalThis.__matrixFast && !globalThis.__torqueVR) oneSky(renderer);
   shareBuilds(renderer);
   recordDraws(renderer);
+  leanPasses(renderer);
+  renderer.setOpaqueSort(nearFirst);
   const { _objects: cache, _nodes: nodes } = renderer;
+  quickWalk(renderer);
   if (!cache?.createRenderObject) return;
+  quickDraws(renderer);
   const create = cache.createRenderObject;
   cache.createRenderObject = function(...args) {
     const draw = create.apply(this, args);
@@ -29,6 +33,82 @@ function ownDraws(renderer) {
     }
     return draw;
   };
+}
+/**
+ * A phone's graphics chip draws a small tile at a time, and pays for all that a pass fetches from memory or leaves there.
+ * Three keeps every depth, though nobody looks at it again, and to put the finished picture on the screen it fetches the
+ * last one and its depth first, only to paint all over them.
+ */
+function leanPasses(renderer) {
+  const { backend: gpu, _renderOutput: output } = renderer;
+  if (!gpu.isWebGPUBackend || !output) return;
+  const { beginRender, _getRenderPassDescriptor: describe, _getDefaultRenderPassDescriptor: describeScreen } = gpu;
+  // Three sets these on its way to the pass. They're ours.
+  const always = (part, k, value) => Object.defineProperty(part, k, { get: () => value, set() {}, enumerable: true });
+  let context = null, last = false;
+  gpu.beginRender = function(now) {
+    context = now;
+    try {
+      return beginRender.call(this, now);
+    } finally {
+      context = null;
+    }
+  };
+  gpu._getRenderPassDescriptor = function(...args) {
+    const pass = describe.apply(this, args), target = context?.renderTarget;
+    // Whoever draws on top of what's there needs all of it.
+    if (target && renderer.autoClear) {
+      if (pass.depthStencilAttachment && !target.depthTexture) always(pass.depthStencilAttachment, "depthStoreOp", "discard");
+      for (const a of pass.colorAttachments) if (a.resolveTarget) always(a, "storeOp", "discard");
+    }
+    return pass;
+  };
+  gpu._getDefaultRenderPassDescriptor = function() {
+    const pass = describeScreen.call(this);
+    if (!last || !context || context.viewport || context.scissor) return pass;
+    const colour = { ...pass.colorAttachments[0], clearValue: { r: 0, g: 0, b: 0, a: 1 } };
+    always(colour, "loadOp", "clear");
+    return { colorAttachments: [colour] };
+  };
+  /** Puts pictures that are finished but for their colours on the screen. */
+  renderer.present = function(scene, camera) {
+    const { depth } = this;
+    last = true;
+    this.depth = false;
+    try {
+      this._renderScene(scene, camera, false);
+    } finally {
+      this.depth = depth;
+      last = false;
+    }
+  };
+  renderer._renderOutput = function(target) {
+    const { depth } = this;
+    last = !this.getRenderTarget() && !this.getOutputRenderTarget();
+    if (last) this.depth = false;
+    try {
+      return output.call(this, target);
+    } finally {
+      this.depth = depth;
+      last = false;
+    }
+  };
+}
+/**
+ * What hides a lot is drawn first, for what's behind it is then never painted: cars, the road, what stands about by how
+ * near it is, then the land, the sea and the sky.
+ */
+function nearFirst(a, b) {
+  return a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || layerOf(a.object) - layerOf(b.object) || a.z - b.z || a.id - b.id;
+}
+function layerOf(o) {
+  if (o.layer === void 0) {
+    let p = o;
+    while (p && !(p.layer < 0)) p = p.parent;
+    const ball = o.geometry?.boundingSphere;
+    o.layer = p ? p.layer : ball && !o.isInstancedMesh && ball.radius > 300 ? ball.radius : 0;
+  }
+  return o.layer;
 }
 function recordDraws(renderer) {
   const nodes = renderer._nodes;

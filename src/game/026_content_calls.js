@@ -1,7 +1,8 @@
 // src/content/calls.json
 var calls_default = {
   crossings: [
-    { at: 223, reverse: false, line: "radio.left" },
+    { at: 223, reverse: false, route: "coast", line: "radio.left" },
+    { at: 223, reverse: false, route: "ridge", line: "radio.left" },
     { at: 1084, reverse: false, route: "ridge", line: "radio.ridge" }
   ],
   timed: [

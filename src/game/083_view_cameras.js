@@ -155,6 +155,8 @@ var CameraRig = class {
       cam.rotation.set(incline, -Math.PI * 0.5 - turn, roll, "YXZ");
       cam.fov = clamp(51.6 + this.v * 0.155 + 17 * tall, 50, 81);
       keepInFrame(cam, c.data, car2.offset, p, aspect, tall);
+      // From straight behind and above, as it nearly always is, the body hides every wheel of the car.
+      if (Math.abs(angle(actual - p.yaw)) < 0.1 && arm3 < 7 && h > p.y + 1.7 && Math.abs(p.roll) < 0.12 && Math.min(...p.stroke) > -0.09) car2.showWheels(false);
     }
     if (tall > 2e-3 && this.mode === "chase" && !look.rear) cam.setViewOffset(aspect, 1, 0, tall * 0.079, aspect, 1);
     cam.updateProjectionMatrix();

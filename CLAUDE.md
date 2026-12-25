@@ -35,6 +35,7 @@ Run what your change can break. `rivals.mjs`, `flows.mjs`, `bare-vr.mjs` and `ba
 | Materials, lights, meshes | `node bench/shaders.mjs out/source.html desktop --audit --race`: 0 may differ |
 | Menus, texts, anything a screen shows | `node bench/flows.mjs out/source.html`: opens every menu, races, a rainy first race, split screen |
 | Looks | `node bench/looks.mjs --page before=old.html --page after=out/source.html`, or `bare-looks.mjs` with the same options |
+| How things are drawn (145 to 150b) | `node bench/bare-draws.mjs`: nothing may be left to send. Needs no browser |
 | Speed | `node bench/without.mjs --versus --against old.html --only "as it is"`: two builds taking turns, right on a busy computer too |
 | What is kept between visits | `node bench/profiles.mjs`: damaged careers, needs no browser |
 | Loading, start-up | `node bench/load.mjs` and `node bench/engines.mjs` (Safari's and Firefox's engines) |

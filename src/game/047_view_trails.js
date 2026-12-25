@@ -39,6 +39,8 @@ var Marks = class {
     const frame2 = mod(index2, history);
     let slot3 = this.slots[frame2];
     if (!slot3) this.slots[frame2] = slot3 = [];
+    slot3.skids = false;
+    slot3.time = t2 ? t2.offset + frameTime(t2, index2) : index2 / samplesPerSecond;
     for (let i = 0; i < w.cars.length; i++) {
       const c = w.cars[i];
       if (c.ghost || !c.active) continue;
@@ -48,13 +50,16 @@ var Marks = class {
       mark.z = p.z;
       mark.car = i;
       mark.serial = p.serial;
-      mark.time = t2 ? t2.offset + frameTime(t2, index2) : index2 / samplesPerSecond;
+      mark.time = slot3.time;
       mark.speed = p.speed;
       mark.vx = p.vx ?? p.speed * Math.cos(p.yaw);
       mark.vz = p.vz ?? p.speed * Math.sin(p.yaw);
       mark.rubber = c.data.tyreWidth;
       mark.brake = p.brake;
-      for (let j = 0; j < 4; j++) updatePatch(p, c, w, j, mark.patch[j]);
+      for (let j = 0; j < 4; j++) {
+        updatePatch(p, c, w, j, mark.patch[j]);
+        slot3.skids ||= mark.patch[j].slide > 0.144;
+      }
     }
     this.last = index2;
   }
@@ -94,7 +99,8 @@ var Marks = class {
     for (let j = 0; j < history - 1 && j <= this.last; j++) {
       const index2 = this.last - j;
       const slot3 = this.slots[mod(index2, history)], prior = this.slots[mod(index2 - 1, history)];
-      if (!slot3) continue;
+      // After a second or so only the rubber on the road is left to see.
+      if (!slot3 || !slot3.skids && this.time - slot3.time > 1.32) continue;
       for (let i = 0; i < slot3.length; i++) {
         const mark = slot3[i], prev = prior?.[i];
         if (!mark || mark.speed < 1.83 || !this.w.cars[i].active) continue;

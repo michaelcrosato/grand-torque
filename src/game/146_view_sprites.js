@@ -73,6 +73,16 @@ var Sprites = class {
   }
   quad(type, x, y, z, ax, ay, az, bx, by, bz, r, g, b, a) {
     if (this.count >= this.n || a < 3e-3) return;
+    // The corners of a puff are empty. A large one goes without them: in the rain that's a lot of nothing.
+    if (type === puff && this.count + 3 <= this.n) {
+      const near = sq(x - this.camera.x) + sq(y - this.camera.y) + sq(z - this.camera.z);
+      if (Math.max(ax * ax + ay * ay + az * az, bx * bx + by * by + bz * bz) > 144e-4 * near) {
+        this.slice(type, x, y, z, ax, ay, az, bx, by, bz, r, g, b, a, -1, 0.273, -0.273, 1);
+        this.slice(type, x, y, z, ax, ay, az, bx, by, bz, r, g, b, a, -0.273, 1, 0.273, 1);
+        this.slice(type, x, y, z, ax, ay, az, bx, by, bz, r, g, b, a, 0.273, 1, 1, 0.273);
+        return;
+      }
+    }
     // Thousands of these a frame: straight into the arrays.
     const n = this.count++, k = this.positions.array, c = this.colours.array, uv8 = this.uv.array;
     let i = n * 12;
@@ -101,6 +111,23 @@ var Sprites = class {
     uv8[i + 1] = uv8[i + 3] = v + 2e-3;
     uv8[i + 2] = uv8[i + 4] = u + 0.498;
     uv8[i + 5] = uv8[i + 7] = v + 0.498;
+  }
+  /** The part of a quad from height v0, where it's w0 wide, to v1, where it's w1. */
+  slice(type, x, y, z, ax, ay, az, bx, by, bz, r, g, b, a, v0, w0, v1, w1) {
+    const n = this.count++, k = this.positions.array, c = this.colours.array, uv8 = this.uv.array;
+    const u0 = type % 2 * 0.5 + 0.25, t0 = (type >> 1) * 0.5 + 0.25;
+    for (let i = 0; i < 4; i++) {
+      const v = i < 2 ? v0 : v1, u = (i < 2 ? w0 : w1) * (i % 3 ? 1 : -1), p = n * 12 + i * 3, q2 = n * 16 + i * 4, t2 = n * 8 + i * 2;
+      k[p] = x + ax * u + bx * v;
+      k[p + 1] = y + ay * u + by * v;
+      k[p + 2] = z + az * u + bz * v;
+      c[q2] = r;
+      c[q2 + 1] = g;
+      c[q2 + 2] = b;
+      c[q2 + 3] = a;
+      uv8[t2] = u0 + 0.248 * u;
+      uv8[t2 + 1] = t0 + 0.248 * v;
+    }
   }
   /** One colour between four corners of their own, each with an opacity: [x, y, z, a]. */
   patch(corners, r, g, b) {

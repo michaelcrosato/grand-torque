@@ -60,6 +60,7 @@ var TrackView = class {
     geom.setAttribute("uv1", new T90.BufferAttribute(bandUV, 2));
     geom.setAttribute("uv2", new T90.BufferAttribute(atlasUV, 2));
     this.wetPavement.push(mesh(root, geom, road, 0, 0, 0, false));
+    this.wetPavement[0].layer = -1;
     yield;
     runoff(root, t2, field2, fast);
     if (globalThis.__torqueVR) this.roadMeshes = root.children.slice();
@@ -130,7 +131,13 @@ var TrackView = class {
   rest() {
     const { root } = this, moving = (o) => o.userData.moves || o.children.some(moving);
     root.updateMatrixWorld(true);
+    root.traverse((o) => {
+      if (o instanceof Neighbourhood) o.fixed = true;
+    });
     const still = new Set(root.children.filter((o) => !moving(o)));
+    // The headset has a way of its own, for two eyes: see RoadSectors.
+    const known = /* @__PURE__ */ new Set();
+    if (!globalThis.__torqueVR) for (const o of still) o.traverse((kid) => settleIn(kid, known));
     root.updateMatrixWorld = function(force) {
       for (const o of this.children) if (!still.has(o)) o.updateMatrixWorld(force);
     };

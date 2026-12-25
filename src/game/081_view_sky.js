@@ -79,11 +79,14 @@ var Lighting = class {
       const optical = d2.mul(depth).mul(depth);
       Object.assign(this.scene, { fogNode: N6.fog(tint2, optical.negate().exp().oneMinus()) });
     }
-    const skyGeom = new T21.SphereGeometry(1850, 96, 48);
+    const skyGeom = new T21.SphereGeometry(1850, 20, 10);
     const dome = studio ? (this.studioSky = new HarborSky()).material : (this.air = new Atmosphere()).material;
     if (!session2) this.air?.apply(light4);
+    // Behind everything: it's drawn last, where nothing else is.
+    const spot = N6.modelViewProjection;
+    dome.vertexNode = N6.vec4(spot.xy, spot.w, spot.w);
     this.sky = mesh(scene, skyGeom, dome, 0, 0, 0, false);
-    this.sky.renderOrder = -50;
+    this.sky.renderOrder = 50;
     this.sky.frustumCulled = false;
   }
   scene;

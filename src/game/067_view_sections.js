@@ -24,9 +24,9 @@ function terrainPatches(root, geo, m, n, stride, size4) {
 }
 function groupByLocation(root, fast = false) {
   const pending = [];
-  const max11 = globalThis.__torqueVR ? 7200 : 2e4;
+  const max11 = globalThis.__torqueVR ? 7200 : few(2e4, 9e3), least = globalThis.__torqueVR ? 24 : few(820, 60);
   root.traverse((o) => {
-    if (!(o instanceof T10.InstancedMesh) || !o.instanceColor || o.instanceMatrix.usage !== T10.StaticDrawUsage || o.count < (globalThis.__torqueVR ? 24 : 820) || !o.boundingSphere || o.boundingSphere.radius < (globalThis.__torqueVR ? 95 : 181) || o.children.length) return;
+    if (!(o instanceof T10.InstancedMesh) || !o.instanceColor || o.instanceMatrix.usage !== T10.StaticDrawUsage || o.count < least || !o.boundingSphere || o.boundingSphere.radius < (globalThis.__torqueVR ? 95 : 181) || o.children.length) return;
     if (o.material.userData.live || o.material.transparent) return;
     const g = o.geometry;
     if (o.count * (g.index?.count || g.attributes.position.count) > max11 * 3) pending.push(o);

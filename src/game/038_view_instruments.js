@@ -15,6 +15,23 @@ function protectedLabel(c, brief = false) {
   if (!penalty) return t("hud.protected");
   return brief ? t("race.penalty", { n: penalty }) : t("hud.protected") + "   ·   " + t("race.penalty", { n: penalty });
 }
+/** A line of words as it was last drawn, and a picture of it once it has stayed the same for a moment. */
+var Caption = class {
+  same = 0;
+  told = [];
+  canvas = null;
+  left = 0;
+  top = 0;
+  /** Whether these are the words, and the place and the look, of the last time. */
+  is(...now) {
+    const { told } = this;
+    let same = true;
+    for (let i = 0; i < now.length; i++) if (told[i] !== now[i]) same = false;
+    this.told = now;
+    this.same = same ? this.same + 1 : 0;
+    return same;
+  }
+};
 var Dial = class {
   constructor(canvas) {
     this.canvas = canvas;
@@ -57,14 +74,47 @@ var Dial = class {
   end() {
     this.g.restore();
   }
+  /** Most words stay the same for seconds, and their soft shadows take long to draw: a picture of them does it. */
+  captions = [];
+  nth = 0;
   text(label2, x, y, size4, color5 = paper, align = "left", weight = 600, numeric2 = false, max11 = 1e3, italic = false) {
-    const g = this.g;
-    g.save();
-    g.fillStyle = color5;
+    const { g } = this, { a, b, c, d, e: e2, f } = g.getTransform();
+    if (this.nth >= 90 || b || c || g.globalAlpha !== 1) return this.write(g, label2, x, y, size4, color5, align, weight, numeric2, max11, italic);
+    const one = this.captions[this.nth++] ??= new Caption();
+    if (!one.is(label2, x, y, size4, color5, align, weight, numeric2, max11, italic, dir, a, d, e2, f) || one.same < 3) return this.write(g, label2, x, y, size4, color5, align, weight, numeric2, max11, italic);
+    if (one.same === 3) {
+      const canvas = one.canvas ??= document.createElement("canvas"), g2 = canvas.getContext("2d");
+      this.face(g2, size4, align, weight, numeric2, italic);
+      const box12 = g2.measureText(String(label2)), room = 12;
+      const across = (v) => e2 + a * (x + v), down = (v) => f + d * (y + v);
+      one.left = Math.floor(across(-box12.actualBoundingBoxLeft)) - room;
+      one.top = Math.floor(down(-box12.actualBoundingBoxAscent)) - room;
+      const wide = Math.ceil(across(box12.actualBoundingBoxRight)) + room - one.left, high = Math.ceil(down(box12.actualBoundingBoxDescent)) + room - one.top;
+      if (!(wide > 0 && high > 0 && wide * high < 6e5)) {
+        one.same = 0;
+        return this.write(g, label2, x, y, size4, color5, align, weight, numeric2, max11, italic);
+      }
+      canvas.width = wide;
+      canvas.height = high;
+      g2.setTransform(1, 0, 0, 1, 0, 0);
+      g2.clearRect(0, 0, wide, high);
+      g2.setTransform(a, 0, 0, d, e2 - one.left, f - one.top);
+      this.write(g2, label2, x, y, size4, color5, align, weight, numeric2, max11, italic);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(one.canvas, one.left, one.top);
+    g.setTransform(a, 0, 0, d, e2, f);
+  }
+  face(g, size4, align, weight, numeric2, italic) {
     g.direction = numeric2 ? "ltr" : dir;
     g.textAlign = align;
     g.textBaseline = "middle";
     g.font = (italic && !window.L.joined ? "italic " : "") + weight + " " + size4 + "px " + (numeric2 ? numbers : typeface);
+  }
+  write(g, label2, x, y, size4, color5, align, weight, numeric2, max11, italic) {
+    g.save();
+    g.fillStyle = color5;
+    this.face(g, size4, align, weight, numeric2, italic);
     g.shadowBlur = 3.5;
     g.shadowOffsetY = 1.3;
     g.shadowColor = "#0009";
@@ -104,13 +154,14 @@ var Dial = class {
     g.arc(x, y, r, start2, end2);
     g.stroke();
   }
-  minimap(track, c, cars3, x, y, width, h) {
-    const g = this.g;
-    g.save();
-    g.translate(x, y);
-    const points = track.points;
+  /** The course on the map: the same all race, so it's a picture. */
+  maps = [];
+  course(track, width, h) {
+    const { a, d, e: e2, f: f2 } = this.g.getTransform();
+    let map = this.maps.find((m) => m.track === track && m.width === width && m.h === h && m.a === a && m.d === d && m.e2 === e2 && m.f2 === f2);
+    if (map) return map;
+    const { points } = track, indices = [];
     let xmin = Infinity, xmax = -Infinity, zmin = Infinity, zmax = -Infinity;
-    const indices = [];
     for (let i = 0; i < points.length; i += 7) {
       const p = points[i];
       xmin = Math.min(xmin, p.x);
@@ -121,6 +172,12 @@ var Dial = class {
     }
     const ux = (xmin + xmax) / 2, uz = (zmin + zmax) / 2, f = Math.min(width / (xmax - xmin), h / (zmax - zmin));
     const X3 = (x2) => (x2 - ux) * f, Z3 = (z) => (z - uz) * f;
+    // As large as the course, its line and its start, on whole pixels of the instruments.
+    const wide = (xmax - xmin) * f / 2 + 14, high = (zmax - zmin) * f / 2 + 14;
+    const left2 = Math.floor(e2 - wide * a), top3 = Math.floor(f2 - high * d), canvas = document.createElement("canvas"), g = canvas.getContext("2d");
+    canvas.width = Math.max(1, Math.ceil(e2 + wide * a) - left2);
+    canvas.height = Math.max(1, Math.ceil(f2 + high * d) - top3);
+    g.setTransform(a, 0, 0, d, e2 - left2, f2 - top3);
     g.lineCap = "round";
     g.lineJoin = "round";
     g.beginPath();
@@ -148,6 +205,21 @@ var Dial = class {
       g.fillStyle = "#ffffff";
       g.fillRect(X3(0) - 4 + i % 2 * 4, Z3(points[0].z) - 8 + Math.floor(i / 2) * 4, 4, 4);
     }
+    map = { track, width, h, a, d, e2, f2, canvas, left: left2, top: top3, X: X3, Z: Z3 };
+    // One for each player who shares the screen.
+    if (this.maps.push(map) > 4) this.maps.shift();
+    return map;
+  }
+  minimap(track, c, cars3, x, y, width, h) {
+    const g = this.g;
+    g.save();
+    g.translate(x, y);
+    const { canvas, left: left2, top: top3, a, d, e2, f2, X: X3, Z: Z3 } = this.course(track, width, h);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(canvas, left2, top3);
+    g.setTransform(a, 0, 0, d, e2, f2);
+    g.lineCap = "round";
+    g.lineJoin = "round";
     for (const v of cars3) if (v !== c && v.active) {
       g.beginPath();
       g.arc(X3(v.x), Z3(v.z), 5.2, 0, TAU);
@@ -473,6 +545,7 @@ var HUD = class {
       this.room = { x: left2, y: top3, w: innerWidth - left2 - right2, h: innerHeight - top3 };
     }
     this.draw.g.clearRect(0, 0, px2, py);
+    this.draw.nth = 0;
   }
   show(w, c, ui, settings, rect = this.room) {
     const q2 = this.draw, scale2 = devicePixelRatio;
